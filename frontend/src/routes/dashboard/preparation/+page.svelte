@@ -135,7 +135,7 @@
 				<ul class="prep-pilote" aria-label="Alanbix Pilote"> <!-- i18n-ignore: product name -->
 					{#each piloteSteps as item (item.step)}
 						<li class="state-{item.state}">
-							<Icon name={item.state === 'done' ? 'check-circle' : item.state === 'failed' ? 'x-circle' : item.state === 'skipped' ? 'minus' : 'hourglass'} size={15} />
+							<Icon name={item.state === 'done' ? 'check-circle' : item.state === 'failed' ? 'x-circle' : item.state === 'skipped' || item.state === 'removed' ? 'minus' : 'hourglass'} size={15} />
 							<span class="prep-pilote-name">{$t(`prep_pilote_step_${item.step}`)}</span>
 							<span class="prep-pilote-detail">{item.detail || $t(`prep_pilote_state_${item.state}`)}</span>
 						</li>

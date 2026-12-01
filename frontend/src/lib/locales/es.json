@@ -2218,6 +2218,7 @@
   "prep_pilote_state_done": "Terminado",
   "prep_pilote_state_failed": "Error",
   "prep_pilote_state_skipped": "Paso omitido",
+  "prep_pilote_state_removed": "Limpiado después de la LAN",
   "prep_board_title": "Preparación de los jugadores",
   "prep_board_state_blocked": "bloqueados",
   "prep_board_state_running": "en curso",
