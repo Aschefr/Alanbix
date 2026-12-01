@@ -392,7 +392,7 @@ def list_languages():
         pass
     return {"languages": ["fr", "en"]}
 
-from app.routers import users, awards, tournaments, tournament_closing, room, ia, ia_models, diagnostics, dashboard, i18n, public_chat
+from app.routers import users, awards, tournaments, tournament_closing, room, ia, ia_models, diagnostics, dashboard, i18n, public_chat, lancommander
 
 app.include_router(users.router)
 app.include_router(awards.router)
@@ -410,6 +410,7 @@ app.include_router(devices.router)
 app.include_router(devices.router, prefix="/api")
 app.include_router(players.router)
 app.include_router(public_chat.router)
+app.include_router(lancommander.router)
 
 # Serve uploaded images (legacy static mount)
 from fastapi.staticfiles import StaticFiles

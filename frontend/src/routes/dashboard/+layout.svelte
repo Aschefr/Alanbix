@@ -14,11 +14,25 @@
 	import { resolveMediaUrl, isCapacitorNative, getCustomServerUrl, setCustomServerUrl } from '$lib/config';
 	import ServerConfigModal from '$lib/components/ServerConfigModal.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import AlanbixFace from '$lib/components/AlanbixFace.svelte';
+	import DashboardNav from './components/DashboardNav.svelte';
 	import { themeStore, toggleTheme } from '$lib/theme';
 	import { initMobileViewport } from '$lib/mobileViewport';
 
 	let user = { username: '...', is_admin: false };
+	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
+	let preparationEnabled = false;
+	// Once Alanbix Pilote has set this player up, the menu opens the game launcher. A link can only
+	// name a game, so it opens the launcher on one of the player's games. Not on a phone: no launcher there.
+	let launcherLink = '';
+	async function refreshPreparation() {
+		try {
+			const prep = await api.get('/lancommander/me');
+			preparationEnabled = !!prep.enabled;
+			const game = (prep.games || []).find(g => g.lancommander_id);
+			const onComputer = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+			launcherLink = prep.account && game && onComputer ? `lancommander://game/${game.lancommander_id}` : '';
+		} catch { preparationEnabled = false; launcherLink = ''; }
+	}
 	let loading = true;
 	let connectionError = '';
 	let showServerModal = false;
@@ -191,6 +205,7 @@
 			}
 			user = await api.get('/me');
 			connectWS();
+			refreshPreparation();
 			getOrRegisterDeviceToken().then(async devToken => {
 				if (devToken && isCapacitorNative()) {
 					const notifPrefs = getNotificationPreferences();
@@ -232,8 +247,10 @@
 					if (criticalTypes.includes(msg.type)) {
 						invalidateAll();
 					}
+					if (msg.type === 'lancommander_updated') refreshPreparation();
 					if (msg.type === 'config_updated') {
 						refreshEventName();
+						refreshPreparation();
 		refreshNotifPrefs();
 		if (typeof window !== 'undefined') {
 			window.addEventListener('storage', (e) => {
@@ -560,6 +577,11 @@
 			<a href="/dashboard/info" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/info')} title={$t('mobile_top_info_title')}>
 				<Icon name="clipboard" size={16} />
 			</a>
+			{#if preparationEnabled}
+				<a href="/dashboard/preparation" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} title={$t('nav_preparation')} aria-label={$t('nav_preparation')}>
+					<Icon name="check-circle" size={16} />
+				</a>
+			{/if}
 			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')}>
 				<Icon name="map" size={16} />
 			</a>
@@ -596,58 +618,7 @@
 			</div>
 		</div>
 
-		<div class="nav-links">
-			<a href="/dashboard" class="nav-item" class:active={$page.url.pathname === '/dashboard'}>
-				<span class="icon"><Icon name="home" size={19} /></span>
-				<span class="label">{$t('nav_dashboard')}</span>
-			</a>
-			<a href="/dashboard/info" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/info')}>
-				<span class="icon"><Icon name="clipboard" size={19} /></span>
-				<span class="label">{$t('nav_infos')}</span>
-			</a>
-			<a href="/dashboard/tournaments" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/tournaments')}>
-				<span class="icon"><Icon name="trophy" size={19} /></span>
-				<span class="label">{$t('nav_tournaments')}</span>
-			</a>
-			<a href="/dashboard/players" class="nav-item pm-nav" class:active={$page.url.pathname.startsWith('/dashboard/players')}>
-				<span class="icon"><Icon name="chat" size={19} /></span>
-				<span class="label">{$t('mobile_tab_messages')}</span>
-				{#if $totalMsgUnread > 0}
-					<span class="pm-count-badge" class:bounce={pmBounce}>{$totalMsgUnread}</span>
-				{/if}
-			</a>
-			<a href="/dashboard/notifications" class:active={$page.url.pathname.startsWith('/dashboard/notifications')} class="nav-item notif-nav" on:click={() => { api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {}); }}>
-				<span class="icon"><Icon name="bell" size={19} /></span>
-				<span class="label">{$t('nav_notifications')}</span>
-				{#if $notifUnreadCount > 0}
-					<span class="notif-count-badge" class:bounce={notifBounce}>{$notifUnreadCount}</span>
-				{/if}
-			</a>
-			<a href="/dashboard/ai" class:active={$page.url.pathname.startsWith('/dashboard/ai')} class="nav-item ai-nav" on:click={() => aiUnreadCount.set(0)}>
-				<span class="icon"><AlanbixFace size={22} /></span>
-				<span class="label">{$t('nav_ai_assistant')}</span>
-				{#if $aiUnreadCount > 0}
-					<span class="ai-count-badge" class:bounce={aiBounce}>{$aiUnreadCount}</span>
-				{/if}
-			</a>
-			<a href="/dashboard/map" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/map')}>
-
-				<span class="icon"><Icon name="pin" size={19} /></span>
-				<span class="label">{$t('nav_map')}</span>
-			</a>
-			<a href="/spectator" target="_blank" class="nav-item">
-				<span class="icon"><Icon name="monitor" size={19} /></span>
-				<span class="label">{$t('nav_spectator')}</span>
-			</a>
-			
-			{#if user.is_admin}
-				<div class="nav-separator"></div>
-				<a href="/dashboard/admin" class:active={$page.url.pathname.startsWith('/dashboard/admin')} class="nav-item admin">
-					<span class="icon"><Icon name="gear" size={19} /></span>
-					<span class="label">{$t('nav_administration')}</span>
-				</a>
-			{/if}
-		</div>
+		<DashboardNav {user} {preparationEnabled} {launcherLink} {notifBounce} {pmBounce} {aiBounce} />
 
 		<div class="nav-footer">
 			{#if user.is_admin && iaInstances.filter(i => i.enabled !== false).length > 0}
@@ -895,62 +866,6 @@
 		font-family: var(--font-title);
 	}
 
-	.nav-links {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		flex-grow: 1;
-	}
-
-	.nav-item {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.55rem 0.85rem;
-		text-decoration: none;
-		color: var(--text-dim);
-		border-radius: var(--radius-md);
-		transition: all 0.2s;
-	}
-
-	.nav-item:hover {
-		background: var(--hover-tint);
-		color: var(--accent);
-		transform: translateX(5px);
-	}
-
-	.nav-item .label {
-		font-size: var(--fs-nav);
-		font-weight: 600;
-	}
-	.nav-item.active {
-		background: var(--accent-soft);
-		color: var(--text-main);
-		box-shadow: inset 3px 0 0 var(--accent);
-	}
-	.nav-item.admin.active { background: rgba(251, 191, 36, 0.12); box-shadow: inset 3px 0 0 #fbbf24; }
-
-	.nav-item.admin {
-		color: #fbbf24;
-	}
-
-	.nav-item.admin:hover {
-		background: rgba(251, 191, 36, 0.1);
-		color: #fbbf24;
-		box-shadow: inset 3px 0 0 #fbbf24;
-	}
-
-	:global([data-theme="light"]) .nav-item.admin,
-	:global([data-theme="light"]) .nav-item.admin:hover {
-		color: #92400e;
-	}
-
-	.nav-separator {
-		height: 1px;
-		background: var(--glass-border);
-		margin: 1rem 0;
-	}
-
 	.nav-footer {
 		display: flex;
 		flex-direction: column;
@@ -1153,64 +1068,6 @@
 		height: 100%;
 	}
 
-	/* Notification badge */
-	.notif-nav { position: relative; }
-	.notif-count-badge {
-		position: absolute; top: 4px; right: 8px;
-		min-width: 18px; height: 18px; line-height: 18px;
-		padding: 0 5px; border-radius: 3px;
-		background: #ef4444; color: white;
-		font-size: 0.6rem; font-weight: 800; text-align: center;
-		box-shadow: 0 0 8px rgba(239,68,68,0.5);
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
-	}
-	.notif-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
-	}
-	@keyframes notif-pulse {
-		0%, 100% { opacity: 1; }
-		50% { opacity: 0.4; }
-	}
-	@keyframes notif-bounce {
-		0% { transform: scale(1); }
-		30% { transform: scale(1.5); }
-		50% { transform: scale(0.9); }
-		70% { transform: scale(1.2); }
-		100% { transform: scale(1); }
-	}
-
-	/* PM badge (same pattern as notif) */
-	.pm-nav { position: relative; }
-	.pm-count-badge {
-		position: absolute; top: 4px; right: 8px;
-		min-width: 18px; height: 18px; line-height: 18px;
-		padding: 0 5px; border-radius: 3px;
-		background: #8b5cf6; color: white;
-		font-size: 0.6rem; font-weight: 800; text-align: center;
-		box-shadow: 0 0 8px rgba(139,92,246,0.5);
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
-	}
-	.pm-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
-	}
-
-	/* AI response unread badge */
-	.ai-nav { position: relative; }
-	.ai-count-badge {
-		position: absolute; top: 4px; right: 8px;
-		min-width: 18px; height: 18px; line-height: 18px;
-		padding: 0 5px; border-radius: 3px;
-		background: var(--accent); color: white;
-		font-size: 0.6rem; font-weight: 800; text-align: center;
-		box-shadow: 0 0 8px var(--accent-glow);
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
-	}
-	.ai-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
-	}
 	/* IA Status Widget */
 	.ia-status-widget {
 		padding: 0.6rem 0.8rem; border-radius: var(--radius-md);
