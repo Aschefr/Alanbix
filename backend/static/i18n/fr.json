@@ -2215,5 +2215,6 @@
   "prep_pilote_step_games": "Jeux",
   "prep_pilote_state_running": "En cours…",
   "prep_pilote_state_done": "Terminé",
-  "prep_pilote_state_failed": "Échec"
+  "prep_pilote_state_failed": "Échec",
+  "prep_pilote_state_skipped": "Étape passée"
 }

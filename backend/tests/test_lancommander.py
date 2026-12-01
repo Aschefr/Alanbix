@@ -383,6 +383,7 @@ def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, d
     assert client.post("/lancommander/progress", json={**step, "token": "someone-else"}).status_code == 404
     assert client.post("/lancommander/progress", json={**step, "step": "format-disk"}).status_code == 400
     assert client.post("/lancommander/progress", json={**step, "state": "exploded"}).status_code == 400
+    assert client.post("/lancommander/progress", json={**step, "step": "network", "state": "skipped", "detail": ""}).status_code == 200
 
     # A new run starts from a clean slate, and the previous run's token stops working
     code = client.post("/lancommander/pairing").json()["code"]

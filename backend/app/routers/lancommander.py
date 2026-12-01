@@ -24,7 +24,7 @@ _PAIRING_MAX_FAILURES = 8
 _pairing_failures: dict[str, list[float]] = {}
 # What Alanbix Pilote says it is doing, shown live on the player's page. In memory, like the codes.
 PILOTE_STEPS = ("network", "launcher", "games")
-PILOTE_STATES = ("running", "done", "failed")
+PILOTE_STATES = ("running", "done", "failed", "skipped")
 _pilote_tokens: dict[str, int] = {}   # report token -> user id
 _pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
 PILOTE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "pilote")
