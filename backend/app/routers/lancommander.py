@@ -167,6 +167,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
     except lc.LanCommanderError as exc:
         _pairing_codes[code] = (user.id, expiry)  # the script may try again with the same code
         raise _failure(exc)
+    await ws_manager.send_to_user(user.id, {"type": "lancommander_updated", "paired": True})
     return {
         "server_url": config["url"],
         "username": user.username,

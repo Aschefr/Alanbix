@@ -1,6 +1,7 @@
 <script>
 	import Icon from '$lib/components/Icon.svelte';
 	import PublicChatReviewSetting from './PublicChatReviewSetting.svelte';
+	import AdminLanCommander from './AdminLanCommander.svelte';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy } from 'svelte';
 	import { api } from '$lib/api';
@@ -889,6 +890,19 @@
 						</div>
 					{/if}
 				</div>
+			</div>
+		</div>
+
+		<div class="sc glass sc-full">
+			<div class="sc-head">
+				<div class="sc-icon"><Icon name="gamepad" size={16} /></div>
+				<div>
+					<h3>{$t("admin_lancommander_title")}</h3>
+					<p class="sc-sub">{$t("admin_lancommander_sub")}</p>
+				</div>
+			</div>
+			<div class="sc-body">
+				<AdminLanCommander {toast} />
 			</div>
 		</div>
 

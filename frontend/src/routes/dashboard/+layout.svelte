@@ -19,6 +19,11 @@
 	import { initMobileViewport } from '$lib/mobileViewport';
 
 	let user = { username: '...', is_admin: false };
+	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
+	let preparationEnabled = false;
+	async function refreshPreparation() {
+		try { preparationEnabled = !!(await api.get('/lancommander/me')).enabled; } catch { preparationEnabled = false; }
+	}
 	let loading = true;
 	let connectionError = '';
 	let showServerModal = false;
@@ -191,6 +196,7 @@
 			}
 			user = await api.get('/me');
 			connectWS();
+			refreshPreparation();
 			getOrRegisterDeviceToken().then(async devToken => {
 				if (devToken && isCapacitorNative()) {
 					const notifPrefs = getNotificationPreferences();
@@ -234,6 +240,7 @@
 					}
 					if (msg.type === 'config_updated') {
 						refreshEventName();
+						refreshPreparation();
 		refreshNotifPrefs();
 		if (typeof window !== 'undefined') {
 			window.addEventListener('storage', (e) => {
@@ -560,6 +567,11 @@
 			<a href="/dashboard/info" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/info')} title={$t('mobile_top_info_title')}>
 				<Icon name="clipboard" size={16} />
 			</a>
+			{#if preparationEnabled}
+				<a href="/dashboard/preparation" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} title={$t('nav_preparation')} aria-label={$t('nav_preparation')}>
+					<Icon name="check-circle" size={16} />
+				</a>
+			{/if}
 			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')}>
 				<Icon name="map" size={16} />
 			</a>
@@ -609,6 +621,12 @@
 				<span class="icon"><Icon name="trophy" size={19} /></span>
 				<span class="label">{$t('nav_tournaments')}</span>
 			</a>
+			{#if preparationEnabled}
+				<a href="/dashboard/preparation" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/preparation')}>
+					<span class="icon"><Icon name="check-circle" size={19} /></span>
+					<span class="label">{$t('nav_preparation')}</span>
+				</a>
+			{/if}
 			<a href="/dashboard/players" class="nav-item pm-nav" class:active={$page.url.pathname.startsWith('/dashboard/players')}>
 				<span class="icon"><Icon name="chat" size={19} /></span>
 				<span class="label">{$t('mobile_tab_messages')}</span>
