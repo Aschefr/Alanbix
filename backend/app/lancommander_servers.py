@@ -186,6 +186,19 @@ def view(row: models.LanCommanderMatchServer) -> dict:
     }
 
 
+def servers_of_player(db: Session, user_id: int) -> List[dict]:
+    """The servers of the matches this player is in: [{match, name, address, status}]."""
+    mine = []
+    for row in db.query(models.LanCommanderMatchServer).order_by(models.LanCommanderMatchServer.id).all():
+        tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
+        match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
+        if not match or user_id not in match_facts(db, tournament, match)["user_ids"]:
+            continue
+        mine.append({"match": row.label, "name": row.name, "status": row.status,
+                     "address": f"{row.host}:{row.port}" if row.port else row.host})
+    return mine
+
+
 def _row_for(db: Session, tournament_id: int, key: tuple) -> Optional[models.LanCommanderMatchServer]:
     return db.query(models.LanCommanderMatchServer).filter(
         models.LanCommanderMatchServer.tournament_id == tournament_id,

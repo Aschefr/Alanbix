@@ -350,3 +350,24 @@ def test_teams_count_their_members(client, db_session, server):
     assert server.commands[SERVER_1] == ["maxplayers 5", "teams 2"]
     told = db_session.query(models.Notification).filter(models.Notification.category == "match_ready").count()
     assert told == 5
+
+
+# ------------------------------------------------------------------ the assistant
+def test_the_assistant_knows_where_the_players_match_is_played(client, db_session, server):
+    from app.ia_prompt import live_context_block
+    player, other = _player(db_session, "Player1"), _player(db_session, "Player3")
+    assert "LANCommander" not in live_context_block(db_session, models, player, "en")   # the link is off
+
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    db_session.add(models.TournamentParticipant(tournament_id=cup.id, user_id=player.id))
+    db_session.add(models.LanCommanderInstall(user_id=player.id, lc_game_id=GAME_A, status="installed"))
+    db_session.commit()
+    _give(client, cup, 1)
+
+    mine = live_context_block(db_session, models, player, "en")
+    assert "Games installed for this player: 1 of 1" in mine
+    assert "Server of their match Player1 vs Player2: Arena 1 (lan-server.test:27015)" in mine
+    theirs = live_context_block(db_session, models, other, "fr")
+    assert "LANCommander" in theirs and "Serveur de son match" not in theirs
