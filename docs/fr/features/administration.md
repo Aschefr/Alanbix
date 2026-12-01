@@ -73,6 +73,8 @@ L'onglet **Réglages** a deux parties : **Général** (Événement, Tournois, Ch
 
 * **Renommage de la LAN** : Le changement est sauvegardé via `PUT /admin/config/event_name` et se met à jour en temps réel sur les dashboards de tous les participants grâce au WebSocket.
 
+* **Serveur de jeux LANCommander** (section Services, facultatif) : relie Alanbix à un serveur LANCommander pour que chaque joueur voie les jeux à installer et prépare son PC avec Alanbix Pilote. Voir [Serveur de jeux LANCommander et Alanbix Pilote](lancommander.md).
+
 ![Paramètres d'Administration](../../../screenshots/fr/admin_settings.png)
 
 

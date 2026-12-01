@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Improvements
+- **Optional link with a LANCommander game server**: [LANCommander](https://github.com/LANCommander/LANCommander) hands out, installs and launches the games of a LAN. In Administration, Settings, Services, an administrator gives the server address, ties each game of Alanbix to its LANCommander game, and copies a webhook (address, signing secret, three events) into LANCommander so that installs are reported back. Nothing changes until an address is entered.
+- **"Getting ready" page for players**: once the link is on, a new menu entry shows each player the games of their open or running tournaments and whether each is installed, updated live. Alanbix opens the player's LANCommander account itself, with a generated password the player never types; the name shown in the launcher and in games is their Alanbix name.
+- **Alanbix Pilote sets the player's PC up (Windows)**: one file downloaded from that page, already holding the site address, the player's language and a one-time code valid ten minutes. It installs the LANCommander launcher from the LAN's server, signs it in without a password and has it install the games of the player's tournaments, while the page follows its progress. It is a PowerShell script with a small window, readable in a text editor.
+- **Network set up for the LAN, with the player's agreement**: Alanbix Pilote lists what it offers to change (other network cards off, automatic address, NetBIOS off, Private network, firewall open for the launcher and the games) and applies it only after a click, as the only step that asks for administrator rights. The state before is saved and "Put the network back" restores it. Skipping the step still installs the launcher and the games.
+- **A "LANCommander" menu entry** opens the launcher once the player's PC is set up. Not shown on a phone.
+- **What was tried**: the whole path with LANCommander 2.2.1 and a Windows 10 virtual machine, with a test game that has no prerequisites: account, tournament, download, network applied then put back, launcher installed and signed in, game installed and started, installs reported back. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote, and there is no Linux version yet.
+- **LANCommander in Docker**: its webhook secret is encrypted with keys kept outside its data folder (`/root/.aspnet/DataProtection-Keys`). Keep them in a volume, or installs stop being reported when the container is re-created. See the new documentation page.
+
 ## [1.46.1] - 2026-11-24
 
 ### 🐛 Fixes

@@ -73,6 +73,8 @@ The **Settings** tab has two parts: **General** (Event, Tournaments, Chat & mode
 
 * **LAN Renaming**: The change is saved via `PUT /admin/config/event_name` and updates in real time on every participant's dashboard through the WebSocket.
 
+* **LANCommander game server** (Services section, optional): links Alanbix to a LANCommander server so that each player sees the games to install and sets their PC up with Alanbix Pilote. See [LANCommander game server and Alanbix Pilote](lancommander.md).
+
 ![Administration Settings](../../../screenshots/en/admin_settings.png)
 
 ---

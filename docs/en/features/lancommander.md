@@ -1,0 +1,148 @@
+# 🎮 LANCommander game server and Alanbix Pilote
+
+[LANCommander](https://github.com/LANCommander/LANCommander) is an open-source server that hands out, installs and launches the games of a LAN, with its own game launcher on each PC. Alanbix can link to it: each player then sees what is left to install for their tournaments, and **Alanbix Pilote** sets their PC up for them.
+
+The link is **optional**. As long as no server address is entered, Alanbix behaves exactly as before.
+
+Who does what:
+* **Alanbix** knows who the player is and which tournaments they are in, so which games they need.
+* **LANCommander** installs and launches those games.
+* **Alanbix Pilote** is a small program the player downloads from Alanbix. It installs the LANCommander launcher, signs it in to the player's account and has it install the games of their tournaments.
+
+The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC.
+
+---
+
+## ✅ What you need
+
+* A LANCommander server that both the Alanbix server **and** the players' PCs can reach, at the same address. Enter an IP address (for example `http://192.168.1.50:1337`): a LAN venue often has no DNS.
+* In LANCommander, sign-ups open without approval by an administrator: Alanbix opens the players' accounts.
+* For a LAN without Internet, the launcher must be stored on the LANCommander server. Otherwise the server sends players to the Internet to download it. Put `LANCommander.Launcher-Windows-x64-v<version>.zip` in the server's `Data/Launcher` folder, then restart it.
+* The LANCommander server must be able to reach Alanbix, to report installs (see "Install tracking").
+
+---
+
+## 🔗 Linking Alanbix to LANCommander
+
+In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block:
+
+1. Enter the server address.
+2. Click **Link off** to switch it on, or **Save and test**.
+3. Alanbix tries the server and shows the result. A server that does not answer does not prevent saving the address.
+
+On the first successful try, Alanbix opens its own account on LANCommander (`alanbix-service`). It only uses it to read the list of games.
+
+As soon as the link is on, the **Get ready** entry appears in every player's menu.
+
+### Install tracking
+
+For Alanbix to know which games are installed, LANCommander has to tell it. The block shows three values to copy into LANCommander, under **Settings**, **Integrations**, **Webhooks**, **Add webhook**:
+
+| In Alanbix | In LANCommander |
+| --- | --- |
+| Address | Endpoint |
+| Signing secret | Signing secret |
+| Events | Event types: `launcher.game.install.completed`, `launcher.game.install.failed`, `launcher.game.uninstall.completed` |
+
+The address shown is the one you are reading Alanbix at. If LANCommander cannot reach Alanbix at that address (for example when both run in Docker on the same machine), enter the one that works, keeping the ending `/lancommander/webhook`.
+
+Alanbix only accepts calls signed with this secret, and less than five minutes old. Without the webhook everything else works, but games stay shown as "To install".
+
+### Linked games
+
+Under the install tracking, each game of Alanbix is tied to its LANCommander game with a drop-down list. A game left "Not linked" is not handled by Alanbix Pilote: it is installed another way, as explained on your Info page.
+
+---
+
+## 🧑‍💻 For the player: the "Getting ready" page
+
+The **Get ready** page shows three blocks:
+
+* **My tournaments**: the number of games to get ready. Only the open or running tournaments the player is in count, alone or in a team.
+* **My PC**: the **Download Alanbix Pilote** button, then the program's progress, live.
+* **My games**: each game with its state (To install, Installed, Install failed, Removed, Another way) and a button that opens it in the launcher.
+
+The page updates by itself: a finished install turns to "Installed" without a reload.
+
+Once the PC is set up, the menu gets a **LANCommander** entry that opens the launcher. It does not show on a phone.
+
+---
+
+## 🚀 Alanbix Pilote
+
+The downloaded file, `Alanbix-Pilote.cmd`, already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. The player starts it with a double-click and has nothing to type.
+
+It is a PowerShell script anyone can read in a text editor. It exists for Windows.
+
+What it does, in order:
+
+1. **Connecting to Alanbix**: it trades its code for the player's session and the list of their games.
+2. **LAN network**: it lists what it offers to change and waits for the player's agreement (see below).
+3. **Game launcher**: it downloads it from the LANCommander server, installs it in the player's profile, asks where the games should go and puts a shortcut on the Desktop.
+4. **Games of your tournaments**: it signs the launcher in to the player's account, without a password, and has it install each game.
+
+If the code has expired, the window asks for a new one: the player gets it on "Getting ready", with the link **Alanbix Pilote asks for a code**.
+
+The player can start Alanbix Pilote again at any time, for example after joining another tournament: games already installed are not downloaded again.
+
+### Windows warnings
+
+* When the file is started, Windows may show "Windows protected your PC". Pick **More info**, then **Run anyway**.
+* For the network step, Windows asks for administrator rights. The prompt names **Windows PowerShell**, verified publisher Microsoft: that is the program running the script.
+
+### The network step
+
+It reuses settings proven at LAN parties, and only applies after a click on **Apply**:
+
+* the other network cards are switched off (Wi-Fi, virtual cards, VPN), except Bluetooth and game controllers: otherwise games look for matches on the wrong card;
+* the LAN card gets its address automatically;
+* NetBIOS is turned off on that card;
+* the network becomes "Private";
+* the firewall lets the launcher and the installed games in.
+
+**Skip** leaves the step out: the launcher and the games are installed all the same. The agreement covers the whole list, not card by card.
+
+The state before is saved. At the end of the LAN, the player starts Alanbix Pilote again and clicks **Put the network back**.
+
+It is the only step that asks for administrator rights. The launcher and the games are installed as the player.
+
+---
+
+## 👤 Accounts
+
+Alanbix opens each player's LANCommander account itself, with a password it generates. The player never types it: Alanbix Pilote receives a session directly.
+
+* The name shown in the launcher and in games is the player's Alanbix name.
+* If that name is already taken on LANCommander, Alanbix opens the account under another name and keeps the Alanbix name as the displayed one. The existing account is left alone.
+* The generated password is kept in Alanbix's database, in clear. It is only used to renew the session with this LANCommander server.
+
+Signing in to Alanbix never depends on LANCommander: if it is stopped, Alanbix works normally.
+
+---
+
+## 🐳 LANCommander in Docker: keep its keys
+
+LANCommander encrypts the webhook secret with keys stored **outside** its data folder, in `/root/.aspnet/DataProtection-Keys`. If the container is re-created without them (update, port change), its log says "Signing key unavailable" and no install reaches Alanbix any more. Administration sessions are lost too.
+
+Mount that folder in a volume, next to `/app/Data`. If the keys are already lost, type the signing secret again in LANCommander's webhook.
+
+---
+
+## 🩺 Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| "LANCommander does not answer" when saving | The server is on, the address is right, and the Alanbix server can reach it. |
+| "LANCommander refused the request" | Sign-ups are open in LANCommander, without approval by an administrator. |
+| Games stay "To install" although they are installed | The webhook: address, secret, the three events, and LANCommander's log. |
+| The launcher asks for the server address again | It was installed some other way than by Alanbix Pilote, in another folder. Start Alanbix Pilote again. |
+| Alanbix Pilote fails at "Game launcher" without Internet | The launcher is not stored on the LANCommander server (see "What you need"). |
+
+---
+
+## ⚠️ Known limits
+
+* Alanbix Pilote only exists for Windows.
+* While a big game installs, the window says "game 2 of 3", not the download percentage.
+* The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.
+* LANCommander moves fast. After a server update, run a full trial with one PC before the LAN.

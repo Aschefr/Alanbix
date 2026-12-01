@@ -1,0 +1,148 @@
+# 🎮 Serveur de jeux LANCommander et Alanbix Pilote
+
+[LANCommander](https://github.com/LANCommander/LANCommander) est un serveur libre qui distribue, installe et lance les jeux d'une LAN, avec son propre lanceur de jeux sur chaque PC. Alanbix peut s'y relier : chaque joueur voit alors ce qu'il lui reste à installer pour ses tournois, et **Alanbix Pilote** prépare son PC à sa place.
+
+Ce lien est **facultatif**. Tant qu'aucune adresse de serveur n'est saisie, Alanbix se comporte exactement comme avant.
+
+Qui fait quoi :
+* **Alanbix** sait qui est le joueur et à quels tournois il est inscrit, donc quels jeux il lui faut.
+* **LANCommander** installe et lance ces jeux.
+* **Alanbix Pilote** est un petit programme que le joueur télécharge depuis Alanbix. Il installe le lanceur de LANCommander, le connecte au compte du joueur et lui fait installer les jeux de ses tournois.
+
+Le parcours a été essayé de bout en bout avec LANCommander 2.2.1, sur un PC sous Windows 10.
+
+---
+
+## ✅ Ce qu'il faut
+
+* Un serveur LANCommander joignable par le serveur Alanbix **et** par les PC des joueurs, à la même adresse. Saisissez une adresse en IP (par exemple `http://192.168.1.50:1337`) : en salle, il n'y a souvent pas de DNS.
+* Dans LANCommander, les inscriptions ouvertes sans validation par un administrateur : c'est Alanbix qui ouvre les comptes des joueurs.
+* Pour une LAN sans Internet, le lanceur doit être stocké sur le serveur LANCommander. Sinon le serveur renvoie les joueurs vers Internet pour le télécharger. Déposez `LANCommander.Launcher-Windows-x64-v<version>.zip` dans le dossier `Data/Launcher` du serveur, puis redémarrez-le.
+* Le serveur LANCommander doit pouvoir joindre Alanbix, pour lui signaler les installations (voir « Suivi des installations »).
+
+---
+
+## 🔗 Relier Alanbix à LANCommander
+
+Dans **Administration**, onglet **Réglages**, section **Services**, bloc **Serveur de jeux LANCommander** :
+
+1. Saisissez l'adresse du serveur.
+2. Cliquez sur **Lien désactivé** pour l'activer, ou sur **Enregistrer et tester**.
+3. Alanbix essaie le serveur et affiche le résultat. Un serveur qui ne répond pas n'empêche pas d'enregistrer l'adresse.
+
+Au premier essai réussi, Alanbix ouvre son propre compte sur LANCommander (`alanbix-service`). Il ne s'en sert que pour lire la liste des jeux.
+
+Dès que le lien est activé, l'entrée **Préparation** apparaît dans le menu de tous les joueurs.
+
+### Suivi des installations
+
+Pour qu'Alanbix sache quels jeux sont installés, LANCommander doit le prévenir. Le bloc affiche trois informations à recopier dans LANCommander, sous **Settings**, **Integrations**, **Webhooks**, **Add webhook** :
+
+| Dans Alanbix | Dans LANCommander |
+| --- | --- |
+| Adresse | Endpoint |
+| Secret de signature | Signing secret |
+| Événements | Event types : `launcher.game.install.completed`, `launcher.game.install.failed`, `launcher.game.uninstall.completed` |
+
+L'adresse affichée est celle par laquelle vous consultez Alanbix. Si LANCommander ne peut pas joindre Alanbix par cette adresse (par exemple quand les deux tournent dans Docker sur la même machine), saisissez celle qui convient, en gardant la fin `/lancommander/webhook`.
+
+Alanbix n'accepte que les appels signés avec ce secret, et vieux de moins de cinq minutes. Sans webhook, tout le reste fonctionne, mais les jeux restent affichés « À installer ».
+
+### Jeux reliés
+
+Sous le suivi des installations, chaque jeu d'Alanbix se relie à son jeu LANCommander par une liste déroulante. Un jeu laissé « Non relié » n'est pas pris en charge par Alanbix Pilote : il s'installe à part, comme indiqué sur votre page Infos.
+
+---
+
+## 🧑‍💻 Côté joueur : la page « Ma préparation »
+
+La page **Préparation** montre trois blocs :
+
+* **Mes tournois** : le nombre de jeux à préparer. Seuls comptent les tournois ouverts ou en cours auxquels le joueur est inscrit, seul ou en équipe.
+* **Mon PC** : le bouton **Télécharger Alanbix Pilote**, puis l'avancement du programme en direct.
+* **Mes jeux** : chaque jeu avec son état (À installer, Installé, Installation ratée, Désinstallé, À part) et un bouton qui l'ouvre dans le lanceur.
+
+La page se met à jour seule : une installation terminée passe à « Installé » sans rechargement.
+
+Une fois le PC préparé, le menu gagne une entrée **LANCommander** qui ouvre le lanceur. Elle n'apparaît pas sur téléphone.
+
+---
+
+## 🚀 Alanbix Pilote
+
+Le fichier téléchargé, `Alanbix-Pilote.cmd`, contient déjà l'adresse d'Alanbix, la langue du joueur et un code valable dix minutes, une seule fois. Le joueur le lance par un double-clic ; il n'a rien à taper.
+
+C'est un script PowerShell lisible dans n'importe quel éditeur de texte. Il existe pour Windows.
+
+Ce qu'il fait, dans l'ordre :
+
+1. **Connexion à Alanbix** : il échange son code contre la session du joueur et la liste de ses jeux.
+2. **Réseau de la LAN** : il liste ce qu'il propose de changer et attend l'accord du joueur (voir plus bas).
+3. **Lanceur de jeux** : il le télécharge depuis le serveur LANCommander, l'installe dans le profil du joueur, demande où ranger les jeux et pose un raccourci sur le Bureau.
+4. **Jeux de vos tournois** : il connecte le lanceur au compte du joueur, sans mot de passe, et lui fait installer chaque jeu.
+
+Si le code a expiré, la fenêtre demande un nouveau code : le joueur l'obtient dans « Ma préparation », par le lien **Alanbix Pilote demande un code**.
+
+Le joueur peut relancer Alanbix Pilote quand il veut, par exemple après s'être inscrit à un autre tournoi : les jeux déjà installés ne sont pas retéléchargés.
+
+### Les avertissements de Windows
+
+* Au lancement du fichier, Windows peut afficher « Windows a protégé votre ordinateur ». Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+* Pour l'étape réseau, Windows demande les droits d'administrateur. La fenêtre nomme **Windows PowerShell**, éditeur vérifié Microsoft : c'est le programme qui exécute le script.
+
+### L'étape réseau
+
+Elle reprend des réglages éprouvés en LAN, et ne s'applique qu'après un clic sur **Appliquer** :
+
+* les autres cartes réseau sont coupées (Wi-Fi, cartes virtuelles, VPN), sauf Bluetooth et manettes : sinon les jeux cherchent les parties sur la mauvaise carte ;
+* la carte de la LAN passe en adresse automatique ;
+* NetBIOS est coupé sur cette carte ;
+* le réseau passe en « Privé » ;
+* le pare-feu laisse entrer le lanceur et les jeux installés.
+
+**Passer** saute l'étape : le lanceur et les jeux s'installent quand même. L'accord vaut pour toute la liste, pas carte par carte.
+
+L'état d'avant est sauvegardé. À la fin de la LAN, le joueur relance Alanbix Pilote et clique **Remettre le réseau comme avant**.
+
+C'est la seule étape qui demande les droits d'administrateur. Le lanceur et les jeux sont installés avec le compte du joueur.
+
+---
+
+## 👤 Les comptes
+
+Alanbix ouvre lui-même le compte LANCommander de chaque joueur, avec un mot de passe qu'il génère. Le joueur ne le tape jamais : Alanbix Pilote reçoit directement une session.
+
+* Le nom affiché dans le lanceur et dans les jeux est le pseudo Alanbix du joueur.
+* Si ce pseudo est déjà pris sur LANCommander, Alanbix ouvre le compte sous un autre nom et garde le pseudo comme nom affiché. Le compte existant n'est pas touché.
+* Le mot de passe généré est conservé dans la base d'Alanbix, en clair. Il ne sert qu'à renouveler la session auprès de ce serveur LANCommander.
+
+Se connecter à Alanbix ne dépend jamais de LANCommander : si celui-ci est arrêté, Alanbix fonctionne normalement.
+
+---
+
+## 🐳 LANCommander sous Docker : gardez ses clés
+
+LANCommander chiffre le secret du webhook avec des clés rangées **hors** de son dossier de données, dans `/root/.aspnet/DataProtection-Keys`. Si le conteneur est recréé sans elles (mise à jour, changement de ports), son journal affiche « Signing key unavailable » et plus aucune installation ne remonte dans Alanbix. Les sessions d'administration sont perdues aussi.
+
+Montez ce dossier dans un volume, à côté de `/app/Data`. Si les clés sont déjà perdues, ressaisissez le secret de signature dans le webhook de LANCommander.
+
+---
+
+## 🩺 En cas de problème
+
+| Ce que vous voyez | Ce qu'il faut vérifier |
+| --- | --- |
+| « LANCommander ne répond pas » à l'enregistrement | Le serveur est allumé, l'adresse est la bonne, et le serveur Alanbix peut la joindre. |
+| « LANCommander a refusé la demande » | Les inscriptions sont ouvertes dans LANCommander, sans validation par un administrateur. |
+| Les jeux restent « À installer » alors qu'ils sont installés | Le webhook : adresse, secret, les trois événements, et le journal de LANCommander. |
+| Le lanceur redemande l'adresse du serveur | Il a été installé autrement que par Alanbix Pilote, dans un autre dossier. Relancez Alanbix Pilote. |
+| Alanbix Pilote échoue à l'étape « Lanceur de jeux » sans Internet | Le lanceur n'est pas stocké sur le serveur LANCommander (voir « Ce qu'il faut »). |
+
+---
+
+## ⚠️ Limites connues
+
+* Alanbix Pilote n'existe que pour Windows.
+* Pendant l'installation d'un gros jeu, la fenêtre indique « jeu 2 sur 3 », pas le pourcentage du téléchargement.
+* L'essai a été fait avec un jeu de test sans prérequis. L'installation de DirectX ou de Visual C++ par LANCommander n'a pas été essayée à travers Alanbix Pilote.
+* LANCommander évolue vite. Après une mise à jour du serveur, refaites un essai complet avec un PC avant la LAN.
