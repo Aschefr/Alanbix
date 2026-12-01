@@ -1,6 +1,7 @@
 <script>
 	import Icon from '$lib/components/Icon.svelte';
 	import PublicChatReviewSetting from './PublicChatReviewSetting.svelte';
+	import AdminSearxngSetting from './AdminSearxngSetting.svelte';
 	import AdminLanCommander from './AdminLanCommander.svelte';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy } from 'svelte';
@@ -36,8 +37,6 @@
 	let eventName = 'Alanbix LAN';
 	let lanWifiSsids = '';
 	let searxngUrl = 'http://searxng:8080';
-	let searxngTesting = false;
-	let searxngTestResult = null;
 	let defaultPts = { pts_winner: 1.5, pts_second: 1.3, pts_third: 1.0, pts_participation: 1.0, pts_per_match: 0.5 };
 
 	// Public Chat Admin State
@@ -312,33 +311,6 @@
 			await api.put('/admin/config/lan_wifi_ssids', { value: list });
 			toast(get(t)('admin_toast_wifi_saved'), 'success');
 		} catch { toast(get(t)('admin_error_save'), 'error'); }
-	}
-
-	async function saveSearxngUrl() {
-		try {
-			await api.put('/admin/config/searxng_url', { value: searxngUrl });
-			toast(get(t)('admin_toast_searxng_url_saved'), 'success');
-		} catch { toast(get(t)('admin_error_save'), 'error'); }
-	}
-
-	async function testSearxng() {
-		searxngTesting = true;
-		searxngTestResult = null;
-		try {
-			const res = await api.post('/admin/config/test-searxng', { url: searxngUrl });
-			if (res.ok) {
-				searxngTestResult = { ok: true, message: res.message || get(t)('admin_searxng_test_ok') };
-				toast(res.message || get(t)('admin_searxng_test_ok'), 'success');
-			} else {
-				searxngTestResult = { ok: false, message: res.error || get(t)('admin_error_unknown') };
-				toast(res.error || get(t)('admin_searxng_test_failed'), 'error');
-			}
-		} catch (err) {
-			searxngTestResult = { ok: false, message: get(t)('admin_searxng_test_network') };
-			toast(get(t)('admin_searxng_test_failed'), 'error');
-		} finally {
-			searxngTesting = false;
-		}
 	}
 
 	async function saveDefaultPts() {
@@ -871,25 +843,7 @@
 				</div>
 			</div>
 			<div class="sc-body">
-				<div class="flex-column gap-2" style="width: 100%;">
-					<div class="flex-row gap-2 searx-row" style="width: 100%;">
-						<input type="text" aria-label={$t("admin_settings_searxng_title")} bind:value={searxngUrl} on:input={() => debounceSave('searxngUrl', saveSearxngUrl)} placeholder="{$t('admin_settings_searxng_placeholder')}" style="flex:1" />
-						<button class="btn-primary" on:click={testSearxng} disabled={searxngTesting}>
-							{#if searxngTesting}
-								{$t("admin_settings_searxng_testing")}
-							{:else}
-								{$t("admin_settings_searxng_test_btn")}
-							{/if}
-						</button>
-					</div>
-					
-					{#if searxngTestResult}
-						<div class="searx-result-box {searxngTestResult.ok ? 'success' : 'error'}">
-							<Icon name={searxngTestResult.ok ? 'check-circle' : 'x-circle'} size={16} />
-							<span>{searxngTestResult.message}</span>
-						</div>
-					{/if}
-				</div>
+				<AdminSearxngSetting bind:url={searxngUrl} {toast} />
 			</div>
 		</div>
 
@@ -1354,9 +1308,6 @@
 	.btn-prompt-edit:hover { background: rgba(139,92,246,0.18); border-color: #a78bfa; box-shadow: 0 0 8px rgba(139,92,246,0.2); }
 
 	/* Instances */
-	.searx-row { flex-wrap: wrap; }
-	.searx-row input { flex: 1 1 180px !important; min-width: 0; }
-	.searx-row button { flex: 0 1 auto; }
 	.btn-add { background: rgba(59,130,246,0.1); border: 1px dashed rgba(59,130,246,0.3); color: var(--accent); border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
 	.btn-add:hover { background: rgba(59,130,246,0.2); border-style: solid; }
 	.btn-add.btn-xs { padding: 0.2rem 0.5rem; font-size: 0.75rem; border-radius: 6px; }
@@ -1569,10 +1520,6 @@
 		font-family: var(--font-main);
 	}
 
-	/* SearXNG Result */
-	.searx-result-box { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; font-family: var(--font-main); margin-top: 0.5rem; width: 100%; border: 1px solid transparent; box-sizing: border-box; }
-	.searx-result-box.success { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: var(--success); }
-	.searx-result-box.error { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
 
 	/* Danger Zone */
 	.danger-zone { border: 1px solid rgba(239, 68, 68, 0.2) !important; background: rgba(239, 68, 68, 0.03) !important; }
