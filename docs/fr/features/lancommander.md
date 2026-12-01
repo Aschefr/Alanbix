@@ -66,6 +66,8 @@ La page se met à jour seule : une installation terminée passe à « Installé 
 
 Une fois le PC préparé, le menu gagne une entrée **LANCommander** qui ouvre le lanceur. Elle n'apparaît pas sur téléphone.
 
+Ces liens fonctionnent dès qu'Alanbix Pilote a fini, même si le lanceur n'a encore jamais été ouvert. Le navigateur demande d'abord son accord : Firefox affiche « Autoriser ce site à ouvrir le lien lancommander avec LANCommander.Launcher ? ». Cochez « Toujours autoriser » pour ne plus avoir la question.
+
 ---
 
 ## 🎚️ Côté organisateurs : « Préparation des joueurs »
@@ -110,6 +112,7 @@ Le joueur peut relancer Alanbix Pilote quand il veut, par exemple après s'être
 ### Les avertissements de Windows
 
 * Au téléchargement, le navigateur peut dire que le fichier « risque d'endommager votre appareil » : choisissez **Conserver**. Il lui faut ensuite quelques secondes avant de proposer de l'ouvrir.
+* Firefox télécharge le fichier sans rien dire, puis demande « Ouvrir un fichier exécutable ? » quand on l'ouvre depuis sa liste de téléchargements : répondez **OK**.
 * Au lancement du fichier, Windows affiche « L'éditeur n'a pas pu être vérifié » (cliquez **Exécuter**) ou « Windows a protégé votre ordinateur » (choisissez **Informations complémentaires**, puis **Exécuter quand même**).
 * Pour l'étape réseau, Windows demande les droits d'administrateur. La fenêtre nomme **Windows PowerShell**, éditeur vérifié Microsoft : c'est le programme qui exécute le script.
 

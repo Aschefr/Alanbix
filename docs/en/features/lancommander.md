@@ -66,6 +66,8 @@ The page updates by itself: a finished install turns to "Installed" without a re
 
 Once the PC is set up, the menu gets a **LANCommander** entry that opens the launcher. It does not show on a phone.
 
+These links work as soon as Alanbix Pilote is done, even if the launcher has never been opened yet. The browser asks first: Firefox shows "Allow this site to open the lancommander link with LANCommander.Launcher?". Tick "Always allow" to stop being asked.
+
 ---
 
 ## 🎚️ For the organisers: "Players getting ready"
@@ -110,6 +112,7 @@ The player can start Alanbix Pilote again at any time, for example after joining
 ### Windows warnings
 
 * When it is downloaded, the browser may say the file "could harm your device": pick **Keep**. It then needs a few seconds before it offers to open it.
+* Firefox downloads the file without a word, then asks "Open executable file?" when it is opened from its downloads list: answer **OK**.
 * When the file is started, Windows shows "The publisher could not be verified" (click **Run**) or "Windows protected your PC" (pick **More info**, then **Run anyway**).
 * For the network step, Windows asks for administrator rights. The prompt names **Windows PowerShell**, verified publisher Microsoft: that is the program running the script.
 

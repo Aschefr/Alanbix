@@ -20,7 +20,7 @@
 param(
     [string]$InstallRoot,   # where the launcher goes (default: %LOCALAPPDATA%\LANCommander\LANCommander.Launcher)
     [string]$GamesDir,      # games folder; given, no question is asked
-    [switch]$NoShortcut,    # no shortcut on the Desktop
+    [switch]$NoShortcut,    # tests: no shortcut on the Desktop, no lancommander:// links declared to Windows
     [string]$Capture,       # tests: saves a picture of the window once the work ends, then closes
     [string]$CapturePanel,  # tests: saves a picture of the network agreement panel, then answers 'apply'
     [switch]$KeepConsole,   # tests: leaves the console window visible
@@ -634,6 +634,14 @@ $Work = {
         if (-not $S.NoShortcut) {
             $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'LANCommander.lnk'))
             $shortcut.TargetPath = $exe; $shortcut.WorkingDirectory = $S.LauncherDir; $shortcut.Save()
+            # The launcher only declares its lancommander:// links to Windows the first time it is opened:
+            # until then the links of Alanbix did nothing. Declared here, the same way, they work at once.
+            $link = 'HKCU:\Software\Classes\lancommander'
+            New-Item -Path "$link\DefaultIcon", "$link\shell\open\command" -Force | Out-Null
+            Set-ItemProperty -LiteralPath $link -Name '(default)' -Value 'URL:LANCommander'
+            Set-ItemProperty -LiteralPath $link -Name 'URL Protocol' -Value ''
+            Set-ItemProperty -LiteralPath "$link\DefaultIcon" -Name '(default)' -Value "`"$exe`",0"
+            Set-ItemProperty -LiteralPath "$link\shell\open\command" -Name '(default)' -Value "`"$exe`" `"%1`""
         }
         Send-Progress 'launcher' 'done' ''
     } catch {
