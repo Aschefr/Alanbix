@@ -164,6 +164,8 @@ Sous son match prêt, le joueur voit « Votre match se joue sur… », l'adresse
 
 La page d'un tournoi montre de son côté, au-dessus de l'arbre, les serveurs de ses matchs en cours : tout le monde voit quel match se joue où, et les joueurs d'un match y retrouvent le bouton **Rejoindre le match**.
 
+L'assistant IA est au courant lui aussi : sur une LAN reliée à LANCommander, il sait que les jeux passent par la page Préparation, combien le joueur en a installé, et sur quel serveur se joue son match. Un joueur peut donc lui demander « où se joue mon match ? ».
+
 ---
 
 ## 🚀 Alanbix Pilote
