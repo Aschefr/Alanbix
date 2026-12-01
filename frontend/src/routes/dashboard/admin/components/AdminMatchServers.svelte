@@ -56,6 +56,8 @@
 		if (s.match) return s.match.status; // starting, running, failed
 		return s.state === 'stopped' ? 'free' : 'manual'; // started by someone in LANCommander: left alone
 	}
+	// Alanbix's own words for a failure: the state already says it; anything else is LANCommander's message
+	const OWN_WORDS = ['stopped', 'not running', 'error', 'interrupted'];
 	const ICON = { running: 'play', starting: 'hourglass', failed: 'alert-triangle', free: 'check-circle', manual: 'lock' };
 </script>
 
@@ -80,7 +82,7 @@
 								{s.match.tournament} · {s.match.label}
 								{#if s.match.status === 'starting'} · {$t('match_servers_state_starting')}{/if}
 								{#if s.match.status === 'failed'} · {$t('match_servers_state_failed')}{/if}
-								{#if s.match.detail}<span class="ms-warn"> ({s.match.status === 'running' ? $t('match_servers_commands_missed') : s.match.detail})</span>{/if}
+								{#if s.match.detail && !OWN_WORDS.includes(s.match.detail)}<span class="ms-warn"> ({s.match.status === 'running' ? $t('match_servers_commands_missed') : s.match.detail})</span>{/if}
 							{:else}
 								{$t(`match_servers_state_${state}`)}
 							{/if}
