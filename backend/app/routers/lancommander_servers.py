@@ -10,8 +10,7 @@ from .. import auth, database, models
 from .. import lancommander as lc
 from .. import lancommander_servers as servers
 from ..websockets import manager as ws_manager
-from .awards import get_i18n_dict
-from .notifications import notify_user
+from .notifications import localized_text, notify_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/lancommander", tags=["LANCommander"])
@@ -41,15 +40,11 @@ async def _announce(db: Session, row: models.LanCommanderMatchServer) -> None:
     match = servers.find_match(tournament, (row.section, row.round, row.number)) if tournament else None
     if not match or row.status != "running" or tournament.is_hidden:
         return
-    # Stored in the language of the LAN; the app shows it in each player's language
-    config_lang = db.query(models.SystemConfig).filter(models.SystemConfig.key == "lan_default_language").first()
-    i18n = get_i18n_dict(config_lang.value if config_lang else "fr")
-    title = i18n.get("notif_match_server_title", "Serveur prêt")
-    body = i18n.get("notif_match_server_body", "Votre match de {tournament} se joue sur {server}.")
-    body = body.replace("{tournament}", tournament.name or "").replace("{server}", row.name or "")
+    title, body, meta = localized_text(db, "notif_match_server_title", "notif_match_server_body",
+                                       {"tournament": tournament.name or "", "server": row.name or ""}, icon="🎮")
     for user_id in servers.match_facts(db, tournament, match)["user_ids"]:
         await notify_user(db, user_id, "match_ready", title, body, link="/dashboard",
-                          data={"tournament_id": tournament.id, "tournament_name": tournament.name, "server": row.name})
+                          data={**meta, "tournament_id": tournament.id, "server": row.name})
 
 
 # ------------------------------------------------------------------ players
@@ -74,7 +69,9 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
     if not lc.is_enabled(config):
         return {"enabled": False}
     games = db.query(models.Game).filter(models.Game.lancommander_id.isnot(None)).order_by(models.Game.name).all()
-    result = {"enabled": True, "error": None, "games": [], "waiting": []}
+    # account: Alanbix's own on LANCommander, the one to make an administrator there
+    result = {"enabled": True, "error": None, "games": [], "waiting": [],
+              "account": (config.get("service") or {}).get("username") or lc.SERVICE_USERNAME}
     pool, states = [], {}
     try:
         pool = await servers.list_servers(db, config)

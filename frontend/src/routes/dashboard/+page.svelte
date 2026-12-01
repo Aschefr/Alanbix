@@ -9,6 +9,7 @@
 
 	import { t } from '$lib/i18nStore';
 	import { buildMyMatches } from '$lib/dashboardMatches';
+	import MatchServerJoin from '$lib/components/MatchServerJoin.svelte';
 
 	import PublicChat from '$lib/components/PublicChat.svelte';
 	import { fitPane } from '$lib/mobileViewport';
@@ -708,6 +709,7 @@
 									</button>
 								{/if}
 							</div>
+							{#if m.is_ready}<MatchServerJoin tournamentId={m.tournament_id} matchId={m.match_id} />{/if}
 
 							<!-- Quick Score Panel (Inline & Smooth) -->
 							{#if activeScoreMatchKey === m.match_key}
@@ -1062,6 +1064,7 @@
 										<Icon name="swords" size={13} /> {$t('mobile_match_view_bracket')}
 									</button>
 								</div>
+								{#if m.is_ready}<div class="mym-server"><MatchServerJoin tournamentId={m.tournament_id} matchId={m.match_id} /></div>{/if}
 								{#if activeScoreMatchKey === m.match_key}
 									<div class="mym-score">
 										{#if m.is_ffa}
@@ -2346,6 +2349,8 @@
 	.mym-status.ready { color: var(--success); border-color: var(--success); }
 	.mym-actions { display: flex; gap: 0.5rem; }
 	.mym-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap; }
+	.mym-server { flex-basis: 100%; min-width: 0; }
+	.mym-server:empty { display: none; }
 	.mym-score { flex-basis: 100%; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding-top: 0.5rem; border-top: 1px solid var(--glass-border); }
 	.mym-field { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-dim); }
 	.mym-field span { max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
