@@ -218,6 +218,7 @@ def test_code_gives_the_script_the_players_session_and_games_once(client, db_ses
     code = client.post("/lancommander/pairing").json()["code"]
     assert len(code) == 9 and code[4] == "-"
     assert client.get("/lancommander/me").json()["account"] == {"username": "Player1"}
+    assert server.users["Player1"]["alias"] == "Player1"  # else the launcher names everybody "Player"
 
     app.dependency_overrides.pop(get_current_user)  # the script has no Alanbix login
     res = client.post("/lancommander/setup", json={"code": code.lower()})

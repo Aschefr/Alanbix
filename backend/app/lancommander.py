@@ -199,12 +199,12 @@ async def player_account(db: Session, config: dict, user: models.User) -> models
 
     opened = await _open_account(url, _usernames(user.username, str(user.id)))
     who = await profile(url, opened["access_token"])
-    if opened["username"] != user.username:
-        # In games the player keeps their Alanbix name, whatever the account is called
-        try:
-            await _call("PUT", url, "/api/Profile/ChangeAlias", opened["access_token"], {"Alias": user.username})
-        except LanCommanderError as exc:
-            logger.info("LANCommander alias not set for user %s: %s", user.id, exc.detail)
+    # The alias is the name games show. Without one the launcher shows "Player" for everybody,
+    # so it is always set, to the player's Alanbix name whatever the account is called.
+    try:
+        await _call("PUT", url, "/api/Profile/ChangeAlias", opened["access_token"], {"Alias": user.username})
+    except LanCommanderError as exc:
+        logger.info("LANCommander alias not set for user %s: %s", user.id, exc.detail)
     account = models.LanCommanderAccount(
         user_id=user.id,
         lc_user_id=str(who.get("id") or "").lower(),
