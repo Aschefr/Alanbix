@@ -162,6 +162,8 @@ Le bloc **Serveurs de match** apparaît dès qu'un jeu relié a un serveur. Il m
 
 Sous son match prêt, le joueur voit « Votre match se joue sur… », l'adresse du serveur, et le bouton **Rejoindre le match**. Le bouton lance le jeu par le lanceur LANCommander de son PC, directement sur le serveur. Sur un téléphone, seule l'adresse est affichée. Le joueur reçoit aussi une notification « Serveur prêt ».
 
+La page d'un tournoi montre de son côté, au-dessus de l'arbre, les serveurs de ses matchs en cours : tout le monde voit quel match se joue où, et les joueurs d'un match y retrouvent le bouton **Rejoindre le match**.
+
 ---
 
 ## 🚀 Alanbix Pilote

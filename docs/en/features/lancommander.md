@@ -162,6 +162,8 @@ Good to know:
 
 Under their ready match, the player sees "Your match is played on…", the address of the server, and the **Join the match** button. The button starts the game through the LANCommander launcher of their PC, straight on the server. On a phone, only the address is shown. The player also gets a "Server ready" notification.
 
+A tournament's page shows, above the bracket, the servers of its current matches: everyone sees which match is played where, and the players of a match find the **Join the match** button there too.
+
 ---
 
 ## 🚀 Alanbix Pilote
