@@ -101,7 +101,7 @@ What it does, in order:
 1. **Connecting to Alanbix**: it trades its code for the player's session and the list of their games.
 2. **LAN network**: it lists what it offers to change and waits for the player's agreement (see below).
 3. **Game launcher**: it downloads it from the LANCommander server, installs it in the player's profile, asks where the games should go and puts a shortcut on the Desktop.
-4. **Games of your tournaments**: it signs the launcher in to the player's account, without a password, and has it install each game.
+4. **Games of your tournaments**: it signs the launcher in to the player's account, without a password, and has it install each game. The window shows how far each game is as a percentage, and "Getting ready" follows it ten points at a time.
 
 If the code has expired, the window asks for a new one: the player gets it on "Getting ready", with the link **Alanbix Pilote asks for a code**.
 
@@ -122,9 +122,13 @@ It reuses settings proven at LAN parties, and only applies after a click on **Ap
 * the network becomes "Private";
 * the firewall lets the launcher and the installed games in.
 
-**Skip** leaves the step out: the launcher and the games are installed all the same. The agreement covers the whole list, not card by card.
+Each card to switch off has its own box, ticked in advance: the player unticks the ones to keep on, a VPN they need for example. The rest of the list applies as a whole.
 
-The state before is saved. At the end of the LAN, the player starts Alanbix Pilote again and clicks **Put the network back**.
+**Skip** leaves the step out: the launcher and the games are installed all the same.
+
+Once the step is done, the link **Detail of the network settings** shows, line by line, what was changed on the PC.
+
+The state before is saved. At the end of the LAN, the player starts Alanbix Pilote again and clicks **Put the network back**; the detail then lists what was put back.
 
 It is the only step that asks for administrator rights. The launcher and the games are installed as the player.
 
@@ -165,6 +169,6 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 ## ⚠️ Known limits
 
 * Alanbix Pilote only exists for Windows.
-* While a big game installs, the window says "game 2 of 3", not the download percentage.
+* A game's percentage is an estimate: the launcher says nothing while it installs, so Alanbix Pilote compares the room taken on the games disk with the size the server gives. Another program writing on that disk at the same moment blurs it, and a game reinstalled over its own files stays near 0%. Without a known size, or with games kept on a network folder, the window only says "game 2 of 3".
 * The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.
 * LANCommander moves fast. After a server update, run a full trial with one PC before the LAN.

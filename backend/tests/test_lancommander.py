@@ -363,6 +363,8 @@ def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_se
     assert content.startswith("<# :\r\n@echo off") and "\n" not in content.replace("\r\n", "")
     assert "$AlanbixUrl = 'http://lan-site.test:41481'" in content and "$Lang = 'en'" in content
     assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "__LANG__" not in content
+    # the texts, kept in their own file, are back in the script, once
+    assert "__TEXTS__" not in content and content.count("$Texts = @{") == 1 and content.count("step_pair = ") == 3
 
     code = content.split("$Code = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200

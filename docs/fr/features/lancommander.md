@@ -101,7 +101,7 @@ Ce qu'il fait, dans l'ordre :
 1. **Connexion à Alanbix** : il échange son code contre la session du joueur et la liste de ses jeux.
 2. **Réseau de la LAN** : il liste ce qu'il propose de changer et attend l'accord du joueur (voir plus bas).
 3. **Lanceur de jeux** : il le télécharge depuis le serveur LANCommander, l'installe dans le profil du joueur, demande où ranger les jeux et pose un raccourci sur le Bureau.
-4. **Jeux de vos tournois** : il connecte le lanceur au compte du joueur, sans mot de passe, et lui fait installer chaque jeu.
+4. **Jeux de vos tournois** : il connecte le lanceur au compte du joueur, sans mot de passe, et lui fait installer chaque jeu. La fenêtre affiche l'avancement de chaque jeu en pourcentage, et « Ma préparation » le suit de dix en dix.
 
 Si le code a expiré, la fenêtre demande un nouveau code : le joueur l'obtient dans « Ma préparation », par le lien **Alanbix Pilote demande un code**.
 
@@ -122,9 +122,13 @@ Elle reprend des réglages éprouvés en LAN, et ne s'applique qu'après un clic
 * le réseau passe en « Privé » ;
 * le pare-feu laisse entrer le lanceur et les jeux installés.
 
-**Passer** saute l'étape : le lanceur et les jeux s'installent quand même. L'accord vaut pour toute la liste, pas carte par carte.
+Chaque carte à couper a sa case, cochée d'avance : le joueur décoche celles qu'il veut garder allumées, par exemple un VPN dont il a besoin. Le reste de la liste s'applique en bloc.
 
-L'état d'avant est sauvegardé. À la fin de la LAN, le joueur relance Alanbix Pilote et clique **Remettre le réseau comme avant**.
+**Passer** saute l'étape : le lanceur et les jeux s'installent quand même.
+
+Une fois l'étape faite, le lien **Détail des réglages réseau** montre, ligne par ligne, ce qui a été changé sur le PC.
+
+L'état d'avant est sauvegardé. À la fin de la LAN, le joueur relance Alanbix Pilote et clique **Remettre le réseau comme avant** ; le détail liste alors ce qui a été remis.
 
 C'est la seule étape qui demande les droits d'administrateur. Le lanceur et les jeux sont installés avec le compte du joueur.
 
@@ -165,6 +169,6 @@ Montez ce dossier dans un volume, à côté de `/app/Data`. Si les clés sont d�
 ## ⚠️ Limites connues
 
 * Alanbix Pilote n'existe que pour Windows.
-* Pendant l'installation d'un gros jeu, la fenêtre indique « jeu 2 sur 3 », pas le pourcentage du téléchargement.
+* Le pourcentage d'un jeu est une estimation : le lanceur ne dit rien pendant qu'il installe, Alanbix Pilote compare donc la place prise sur le disque des jeux à la taille annoncée par le serveur. Un autre programme qui écrit sur ce disque au même moment la fausse, et un jeu réinstallé par-dessus ses fichiers reste près de 0 %. Sans taille connue, ou avec des jeux rangés sur un dossier réseau, la fenêtre indique seulement « jeu 2 sur 3 ».
 * L'essai a été fait avec un jeu de test sans prérequis. L'installation de DirectX ou de Visual C++ par LANCommander n'a pas été essayée à travers Alanbix Pilote.
 * LANCommander évolue vite. Après une mise à jour du serveur, refaites un essai complet avec un PC avant la LAN.
