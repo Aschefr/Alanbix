@@ -2218,6 +2218,7 @@
   "prep_pilote_state_done": "Done",
   "prep_pilote_state_failed": "Failed",
   "prep_pilote_state_skipped": "Step skipped",
+  "prep_pilote_state_removed": "Cleaned up after the LAN",
   "prep_board_title": "Players getting ready",
   "prep_board_state_blocked": "stuck",
   "prep_board_state_running": "in progress",

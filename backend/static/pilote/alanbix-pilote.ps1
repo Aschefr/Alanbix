@@ -470,7 +470,8 @@ $Work = {
                 $result = Get-Content -LiteralPath (Join-Path $dir 'result-undo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
                 foreach ($line in @($result.log)) { Add-Line $line }
                 if (-not $result.ok) { throw $result.error }
-                Set-Step 'network' 'skipped' $S.T.undo_done   # the step no longer says "ready"
+                # The step no longer says "ready", in the window and on the player's page in Alanbix (when it can be told)
+                Set-Step 'network' 'skipped' $S.T.undo_done; Send-Progress 'network' 'removed' ''
             }
             if ($S.Clean.Games -or $S.Clean.Launcher) {
                 Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
@@ -500,7 +501,7 @@ $Work = {
                         Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
                     }
                 }
-                Set-Step 'games' 'skipped' ($S.T.clean_games_done -f $gone)
+                Set-Step 'games' 'skipped' ($S.T.clean_games_done -f $gone); Send-Progress 'games' 'removed' ''
             }
             if ($S.Clean.Launcher -and (Test-Path -LiteralPath $exe)) {
                 $S.CleanState = $S.T.clean_running_launcher
@@ -518,7 +519,7 @@ $Work = {
                     Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
                 }
                 Add-Line ($S.T.log_launcher_removed -f $S.LauncherDir)
-                Set-Step 'launcher' 'skipped' $S.T.clean_launcher_done
+                Set-Step 'launcher' 'skipped' $S.T.clean_launcher_done; Send-Progress 'launcher' 'removed' ''
             }
             $S.CleanResult = 'ok'
         } catch { $S.CleanResult = "$($_.Exception.Message)" }

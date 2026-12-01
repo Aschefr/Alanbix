@@ -144,6 +144,8 @@ Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dos
 
 Le nettoyage fonctionne sans Alanbix, donc aussi une fois rentré chez soi : le joueur relance son fichier `Alanbix-Pilote.cmd`. La connexion à Alanbix échoue, ce qui est normal loin de la LAN, et le lien de nettoyage est proposé quand même. Tant que le serveur LANCommander est joignable, les jeux sont désinstallés par le lanceur et Alanbix les affiche « Désinstallé » ; sinon leurs dossiers sont simplement supprimés.
 
+Fait à la LAN, juste après la préparation, le nettoyage est signalé à Alanbix : « Ma préparation » affiche les étapes concernées comme « Nettoyé après la LAN ». Fait plus tard, en relançant le fichier, il ne l'est pas : le code du fichier ne vaut plus.
+
 Le compte LANCommander du joueur reste sur le serveur : relancer Alanbix Pilote à la LAN suivante réinstalle tout.
 
 ---

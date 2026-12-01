@@ -144,6 +144,8 @@ Only what the launcher and Alanbix Pilote put on the PC is removed. A games fold
 
 The cleaning works without Alanbix, so also once back home: the player starts their `Alanbix-Pilote.cmd` file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
 
+Done at the LAN, right after the setup, the cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". Done later, by starting the file again, it is not: the file's code is no longer valid.
+
 The player's LANCommander account stays on the server: running Alanbix Pilote at the next LAN installs everything again.
 
 ---
