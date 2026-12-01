@@ -366,6 +366,10 @@ def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_se
     assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "__LANG__" not in content
     # the texts, kept in their own file, are back in the script, once
     assert "__TEXTS__" not in content and content.count("$Texts = @{") == 1 and content.count("step_pair = ") == 3
+    # so is the script of the scheduled task that lets later games through the firewall, as one text
+    assert "__WATCH__" not in content and content.count("$WatchScript = @'\r\n") == 1
+    watch = content.split("$WatchScript = @'\r\n")[1].split("\r\n'@\r\n")[0]
+    assert "New-NetFirewallRule" in watch and "ReparsePoint" in watch and "\r\n'@" not in watch
 
     code = content.split("$Code = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200

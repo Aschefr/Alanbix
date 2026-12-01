@@ -127,7 +127,7 @@ It reuses settings proven at LAN parties, and only applies after a click on **Ap
 * the LAN card gets its address automatically;
 * NetBIOS is turned off on that card;
 * the network becomes "Private";
-* the firewall lets the launcher and the installed games in.
+* the firewall lets the launcher and the installed games in, including the ones the player installs later from the launcher.
 
 Each card to switch off has its own box, ticked in advance: the player unticks the ones to keep on, a VPN they need for example. The rest of the list applies as a whole.
 
@@ -137,6 +137,10 @@ Once the step is done, the link **Detail of the changes** shows, line by line, w
 
 The state before is saved: the cleaning after the LAN puts it back (see below).
 
+**Games installed later.** The Windows firewall allows programs, not folders. So that a game installed afterwards from the launcher does not bring the firewall question up at its first start, Alanbix Pilote sets up a scheduled task, "Alanbix Pilote - pare-feu des jeux". Every minute, it gives a rule, for private networks only, to each new program found in a game folder that carries the launcher's mark. Its script can be read in `%ProgramData%\AlanbixPilote`, a folder only administrators can change. The cleaning after the LAN removes the task, its script and the rules.
+
+Good to know: a game started within a minute of its install can still bring the question up. And any program put in a game folder of the launcher gets its rule without Windows asking: that is the point, for the time of the LAN.
+
 It is the only step that asks for administrator rights. The launcher and the games are installed as the player.
 
 ### On Linux
@@ -145,7 +149,7 @@ It needs `python3`, present on almost every distribution. Alanbix Pilote shows i
 
 What differs from Windows:
 
-* **Network**: the step only works with NetworkManager. It switches the other connections off (Wi-Fi, VPN), one box per connection, replaces a fixed address by an automatic one, and opens the `ufw` firewall to the PCs of the LAN network when it is active. Only that last point asks for the administration password. A `firewalld` firewall is left as it is, which the detail says. When there is nothing to change, the step says so and asks nothing.
+* **Network**: the step only works with NetworkManager. It switches the other connections off (Wi-Fi, VPN), one box per connection, replaces a fixed address by an automatic one, and opens the active firewall, `ufw` or `firewalld` ("trusted" zone), to the PCs of the LAN network. Only that last point asks for the administration password. A Linux firewall knows no programs: once open to the LAN network, it lets the games installed later in as well. When there is nothing to change, the step says so and asks nothing.
 * **Launcher**: it is installed in `~/.local/share/LANCommander/LANCommander.Launcher`, with a **LANCommander** entry in the applications menu. No Desktop shortcut.
 * **Links**: the `lancommander://` links are declared to the desktop. Alanbix Pilote makes that file read-only, because the launcher writes it again each time it opens, in a way that makes it lose its session when started from a browser; the launcher then notes a harmless error in its log.
 * **Games folder**: `~/LAN games` by default.
@@ -158,7 +162,7 @@ Good to know: LANCommander itself says its launcher is mostly tested on Windows,
 
 Once its work is over, the window offers **After the LAN: clean this PC up**. The link opens three boxes:
 
-* **Put the network back as it was** (ticked): cards switched on again, original address and DNS, NetBIOS, network type, firewall rules removed. Windows asks for administrator rights again.
+* **Put the network back as it was** (ticked): cards switched on again, original address and DNS, NetBIOS, network type, firewall rules and the watch on the games folder removed. Windows asks for administrator rights again.
 * **Remove the LANCommander launcher and its shortcut** (ticked): its folder, with its session and settings, the Desktop shortcut, the one the launcher adds to the Start menu and the `lancommander://` links.
 * **Delete the games the launcher installed** (not ticked): the game folders that carry the launcher's mark, named in the box. Saves kept inside a game's folder go with it, which is why the box is not ticked in advance.
 
@@ -206,7 +210,8 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 
 ## ⚠️ Known limits
 
-* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window. Other distributions, the `firewalld` firewall, Wi-Fi and downloading from a browser on Linux were not tried.
+* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window; `firewalld` was installed there for the trial. Other distributions (Fedora for example, where `firewalld` is the stock firewall), Wi-Fi and downloading from a browser on Linux were not tried.
+* On Windows, the watch on the games folder was tried with programs copied into a test game's folder, not with a second game installed from the launcher. It only sees the games folders the launcher knows when Alanbix Pilote runs: after changing the folder in the launcher, start Alanbix Pilote again.
 * A game's percentage is an estimate: the launcher says nothing while it installs, so Alanbix Pilote compares the room taken on the games disk with the size the server gives. Another program writing on that disk at the same moment blurs it, and a game reinstalled over its own files stays near 0%. Without a known size, or with games kept on a network folder, the window only says "game 2 of 3".
 * The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.
 * LANCommander moves fast. After a server update, run a full trial with one PC before the LAN.

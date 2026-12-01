@@ -19,8 +19,8 @@ back what it did: the network, the launcher, and (only if asked) the games.
 
 The network step only works with NetworkManager, and only after the player agreed to the list shown:
 the other connections are switched off (games look for matches on the wrong one otherwise), a fixed address
-on the LAN card gives way to an automatic one, and an active ufw firewall lets the PCs of the LAN in.
-That last change is the only one that asks for administrator rights. The state before is saved.
+on the LAN card gives way to an automatic one, and an active firewall (ufw or firewalld) lets the PCs of
+the LAN in. That last change is the only one that asks for administrator rights. The state before is saved.
 
 It needs python3, and shows a window when GTK 3 for Python is there (it is on most desktops);
 otherwise everything happens in the terminal.
@@ -291,26 +291,29 @@ class Pilote:
         static = ''
         if uuid and run(['nmcli', '-g', 'ipv4.method', 'connection', 'show', uuid])[1].strip() == 'manual':
             static = run(['nmcli', '-g', 'ipv4.addresses', 'connection', 'show', uuid])[1].strip()
-        ufw = ''
+        # A firewall that is on gets one opening: the PCs of the LAN's own network (Linux firewalls know no programs)
+        inet = re.search(r'\binet (\S+)', run(['ip', '-4', '-o', 'addr', 'show', 'dev', lan])[1])
+        subnet = str(ipaddress.ip_interface(inet.group(1)).network) if inet else ''
         try:
             with open('/etc/ufw/ufw.conf', encoding='utf-8') as f:
                 enabled = re.search(r'(?m)^\s*ENABLED\s*=\s*yes', f.read()) is not None
         except OSError:
             enabled = False
-        if enabled and shutil.which('ufw'):
-            inet = re.search(r'\binet (\S+)', run(['ip', '-4', '-o', 'addr', 'show', 'dev', lan])[1])
-            if inet:
-                ufw = str(ipaddress.ip_interface(inet.group(1)).network)
-        if not others and not static and not ufw:
+        ufw = subnet if enabled and shutil.which('ufw') else ''
+        firewalld = ''
+        if subnet and shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active':
+            if subnet not in run(['firewall-cmd', '--zone=trusted', '--list-sources'])[1].split():
+                firewalld = subnet
+        if not others and not static and not ufw and not firewalld:
             return {'ready': True}
-        return {'lan': lan, 'lan_label': '%s (%s)' % (lan, kinds.get(lan, '?')), 'uuid': uuid, 'others': others, 'static': static, 'ufw': ufw,
-                'firewalld': run(['systemctl', 'is-active', 'firewalld'])[1] == 'active'}
+        return {'lan': lan, 'lan_label': '%s (%s)' % (lan, kinds.get(lan, '?')), 'uuid': uuid, 'others': others, 'static': static,
+                'ufw': ufw, 'firewalld': firewalld}
 
     def apply_network(self, plan, disable):
         if not self.read_state():
             # Saved once: a second run must not take the LAN settings for the player's own
             saved = {'date': datetime.datetime.now().isoformat(timespec='seconds'), 'lan': plan['lan'], 'uuid': plan['uuid'],
-                     'disconnected': [], 'ipv4': None, 'ufw': ''}
+                     'disconnected': [], 'ipv4': None, 'ufw': '', 'firewalld': ''}
             if plan['static']:
                 values = run(['nmcli', '-g', 'ipv4.addresses,ipv4.gateway,ipv4.dns', 'connection', 'show', plan['uuid']])[1].split('\n')
                 values += [''] * 3
@@ -332,7 +335,12 @@ class Pilote:
             state['ufw'] = plan['ufw']
             self.write_state(state)
         if plan['firewalld']:
-            self.log = self.log + [T['log_firewalld']]
+            # its "trusted" zone, now and after a restart; one command, so one question for the rights
+            self.change(T['log_firewalld_allow'].format(plan['firewalld']),
+                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
+                                     'firewall-cmd -q --zone=trusted --add-source={0}'.format(plan['firewalld'])], root=True)
+            state['firewalld'] = plan['firewalld']
+            self.write_state(state)
 
     def undo_network(self):
         state = self.read_state()
@@ -367,6 +375,10 @@ class Pilote:
             self.change(T['log_renew'].format(state['lan']), ['nmcli', 'connection', 'up', state['uuid']])
         if state.get('ufw'):
             self.change(T['log_ufw_back'].format(state['ufw']), ['ufw', 'delete', 'allow', 'from', state['ufw']], root=True)
+        if state.get('firewalld'):
+            self.change(T['log_firewalld_back'].format(state['firewalld']),
+                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --remove-source={0}; '
+                                     'firewall-cmd -q --zone=trusted --remove-source={0}'.format(state['firewalld'])], root=True)
         self.log = self.log + [T['log_state_removed']]
         if not ARGS.simulation:
             os.remove(self.state_file)
@@ -747,6 +759,8 @@ class Pilote:
             lines.append(T['net_plan_dhcp'].format(plan['static']))
         if plan['ufw']:
             lines.append(T['net_plan_ufw'].format(plan['ufw']) + ' ' + T['net_plan_root'])
+        if plan['firewalld']:
+            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + ' ' + T['net_plan_root'])
         return lines
 
     def default_games_dir(self):
