@@ -841,6 +841,7 @@ $UI.Undo.Add_Click({
         $result = Get-Content -LiteralPath (Join-Path $dir 'result-undo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
         if (-not $result.ok) { throw $result.error }
         $UI.Footer.Text = $T.undo_done; $UI.Undo.Visibility = 'Collapsed'
+        $S.Steps['network'] = @{ State = 'skipped'; Detail = $T.undo_done }   # the step no longer says "ready"
     } catch { $UI.Footer.Text = $T.undo_failed -f $_.Exception.Message }
     $UI.Undo.IsEnabled = $true
 })
