@@ -68,6 +68,28 @@ Une fois le PC préparé, le menu gagne une entrée **LANCommander** qui ouvre l
 
 ---
 
+## 🎚️ Côté organisateurs : « Préparation des joueurs »
+
+Dans **Administration**, onglet **Régie**, le bloc **Préparation des joueurs** apparaît dès que le lien est activé. Il liste les joueurs inscrits à un tournoi ouvert ou en cours dont le jeu est relié à LANCommander, ceux qui ont besoin d'un organisateur en premier :
+
+| État | Ce que ça veut dire |
+| --- | --- |
+| **Bloqué** | L'installation d'un jeu a raté, ou une étape d'Alanbix Pilote a échoué. La ligne dit laquelle, avec le message du programme. |
+| **En cours** | Alanbix Pilote travaille sur le PC du joueur. La ligne montre l'étape. |
+| **Pas prêt** | Il reste des jeux à installer. La ligne distingue le joueur qui n'a jamais lancé Alanbix Pilote de celui qui a commencé. |
+| **Prêt** | Tous ses jeux reliés sont installés. Ces joueurs sont masqués tant que vous ne cliquez pas sur **Afficher aussi les joueurs prêts**. |
+
+Chaque ligne montre le nombre de jeux installés sur le nombre à installer. Le pseudo ouvre la fiche du joueur ; l'épingle, quand il a choisi une place, la montre sur le plan de salle. Le bloc se met à jour seul.
+
+À savoir :
+
+* « Installé » vient de LANCommander, par le webhook. Sans webhook, personne ne passe à « Prêt ».
+* Une étape ratée d'Alanbix Pilote garde le joueur en « Bloqué » même si ses jeux sont installés : sans l'étape réseau, les autres risquent de ne pas voir ses parties. Il en sort en relançant Alanbix Pilote, ou au redémarrage d'Alanbix, qui ne garde pas l'avancement du programme.
+* Un programme qui n'a plus rien signalé depuis quinze minutes n'est plus compté « En cours ».
+* Les jeux non reliés ne sont pas suivis : un joueur qui n'a que des jeux « À part » n'apparaît pas.
+
+---
+
 ## 🚀 Alanbix Pilote
 
 Le fichier téléchargé, `Alanbix-Pilote.cmd`, contient déjà l'adresse d'Alanbix, la langue du joueur et un code valable dix minutes, une seule fois. Le joueur le lance par un double-clic ; il n'a rien à taper.

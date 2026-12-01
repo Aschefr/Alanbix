@@ -30,6 +30,14 @@ _pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
 PILOTE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "pilote")
 
 
+async def _notify(db: Session, user_id: int, **extra) -> None:
+    """Tells the player's own pages, and the administrators' board, that this player's preparation moved."""
+    admins = [row[0] for row in db.query(models.User.id).filter(models.User.is_admin == True)]  # noqa: E712
+    message = {"type": "lancommander_updated", "user_id": user_id}
+    await ws_manager.send_to_users([a for a in admins if a != user_id], message)
+    await ws_manager.send_to_user(user_id, {**message, **extra})
+
+
 def _enabled_config(db: Session) -> dict:
     config = lc.get_config(db)
     if not lc.is_enabled(config):
@@ -111,6 +119,64 @@ async def link_game(game_id: int, data: dict, db: Session = Depends(database.get
     db.commit()
     await ws_manager.broadcast({"type": "lancommander_updated"})
     return {"id": game.id, "name": game.name, "lancommander_id": game.lancommander_id}
+
+
+# A script that said "running" and then went silent for this long is taken as stopped
+PILOTE_SILENT_AFTER = 15 * 60
+
+
+@router.get("/overview")
+def overview(db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
+    """For the organisers: every player with a linked game to install, and where they stand.
+    blocked: an install or a step of Alanbix Pilote failed. running: Alanbix Pilote is at work.
+    ready: every linked game is installed. todo: the rest."""
+    config = lc.get_config(db)
+    if not lc.is_enabled(config):
+        return {"enabled": False}
+    needed = lc.needed_games_by_player(db)
+    installs: dict = {}
+    for row in db.query(models.LanCommanderInstall).all():
+        installs.setdefault(row.user_id, {})[row.lc_game_id] = row.status
+    accounts = {row[0] for row in db.query(models.LanCommanderAccount.user_id)}
+    now = datetime.datetime.now(datetime.timezone.utc)
+    players = []
+    for user in db.query(models.User).filter(models.User.id.in_(list(needed))).order_by(models.User.username).all():
+        games = [g for g in needed[user.id] if g["lancommander_id"]]
+        if not games:
+            continue  # only games installed another way: nothing Alanbix can follow
+        statuses = installs.get(user.id, {})
+        for game in games:
+            game["status"] = statuses.get(game["lancommander_id"], "missing")
+        progress = _pilote_progress.get(user.id) or {}
+        steps = progress.get("steps") or {}
+        try:
+            silent = (now - datetime.datetime.fromisoformat(progress["updated_at"])).total_seconds() > PILOTE_SILENT_AFTER
+        except (KeyError, ValueError):
+            silent = True
+        installed = sum(1 for g in games if g["status"] == "installed")
+        failed_games = [g["name"] for g in games if g["status"] == "failed"]
+        failed_steps = [name for name in PILOTE_STEPS if steps.get(name, {}).get("state") == "failed"]
+        # A failed step counts even with every game installed: without the network step, the others may not see them
+        if failed_games or failed_steps:
+            state = "blocked"
+        elif installed == len(games):
+            state = "ready"
+        elif not silent and any(v.get("state") == "running" for v in steps.values()):
+            state = "running"
+        else:
+            state = "todo"
+        players.append({
+            "user_id": user.id, "username": user.username, "seat_id": user.seat_id, "team_name": user.team_name,
+            "state": state, "account": user.id in accounts,
+            "installed": installed, "total": len(games),
+            "failed_games": failed_games, "failed_steps": failed_steps,
+            "steps": steps,
+            "games": [{"name": g["name"], "status": g["status"]} for g in games],
+        })
+    order = {"blocked": 0, "running": 1, "todo": 2, "ready": 3}
+    players.sort(key=lambda p: (order[p["state"]], p["username"].lower()))
+    return {"enabled": True, "players": players,
+            "counts": {state: sum(1 for p in players if p["state"] == state) for state in order}}
 
 
 # ------------------------------------------------------------------ players
@@ -212,7 +278,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
     report_token = secrets.token_urlsafe(24)
     _pilote_tokens[report_token] = user.id
     _pilote_progress[user.id] = {"steps": {}, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
-    await ws_manager.send_to_user(user.id, {"type": "lancommander_updated", "paired": True})
+    await _notify(db, user.id, paired=True)
     return {
         "server_url": config["url"],
         "username": user.username,
@@ -227,7 +293,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
 
 
 @router.post("/progress")
-async def pilote_progress(data: dict):
+async def pilote_progress(data: dict, db: Session = Depends(database.get_db)):
     """Alanbix Pilote tells where it is. Only the token it received with the player's session is accepted."""
     user_id = _pilote_tokens.get(str(data.get("token") or ""))
     if not user_id:
@@ -238,7 +304,7 @@ async def pilote_progress(data: dict):
     progress = _pilote_progress.setdefault(user_id, {"steps": {}})
     progress["steps"][step] = {"state": state, "detail": str(data.get("detail") or "")[:120]}
     progress["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    await ws_manager.send_to_user(user_id, {"type": "lancommander_updated"})
+    await _notify(db, user_id)
     return {"ok": True}
 
 
@@ -257,5 +323,5 @@ async def webhook(request: Request, db: Session = Depends(database.get_db)):
         raise HTTPException(status_code=400, detail="Not JSON")
     user_id = lc.record_install(db, event) if isinstance(event, dict) else None
     if user_id:
-        await ws_manager.broadcast({"type": "lancommander_updated", "user_id": user_id})
+        await _notify(db, user_id)
     return {"ok": True}

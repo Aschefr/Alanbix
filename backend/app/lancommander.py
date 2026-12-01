@@ -112,6 +112,18 @@ async def _call(method: str, url: str, path: str, token: Optional[str] = None, b
     return response
 
 
+def _json(response: httpx.Response, kind: type):
+    """The body, when it has the shape LANCommander gives. Anything else comes from another kind of server
+    (a wrong address that still answers 200): said as such, not as a crash."""
+    try:
+        data = response.json()
+    except ValueError:
+        data = None
+    if not isinstance(data, kind):
+        raise LanCommanderError("unreachable", "the answer is not one of a LANCommander server")
+    return data
+
+
 def _token(data: dict) -> dict:
     expires = None
     try:
@@ -128,22 +140,22 @@ def _token(data: dict) -> dict:
 
 async def register(url: str, username: str, password: str) -> dict:
     r = await _call("POST", url, "/api/Auth/Register", body={"UserName": username, "Password": password})
-    return _token(r.json())
+    return _token(_json(r, dict))
 
 
 async def login(url: str, username: str, password: str) -> dict:
     r = await _call("POST", url, "/api/Auth/Login", body={"UserName": username, "Password": password})
-    return _token(r.json())
+    return _token(_json(r, dict))
 
 
 async def profile(url: str, token: str) -> dict:
-    return (await _call("GET", url, "/api/Profile", token)).json()
+    return _json(await _call("GET", url, "/api/Profile", token), dict)
 
 
 async def list_games(url: str, token: str) -> List[dict]:
-    games = (await _call("GET", url, "/api/Games", token)).json()
+    games = _json(await _call("GET", url, "/api/Games", token), list)
     return sorted(
-        ({"id": str(g.get("id")).lower(), "title": g.get("title") or ""} for g in games if g.get("id")),
+        ({"id": str(g.get("id")).lower(), "title": g.get("title") or ""} for g in games if isinstance(g, dict) and g.get("id")),
         key=lambda g: g["title"].lower(),
     )
 
@@ -268,6 +280,30 @@ def needed_games(db: Session, user: models.User) -> List[dict]:
         })
         entry["tournaments"].append(tournament.name)
     return list(games.values())
+
+
+def needed_games_by_player(db: Session) -> dict:
+    """The same as needed_games, for every player at once: user id -> their games."""
+    tournaments = visible_tournaments(db).filter(
+        models.Tournament.status.in_(("OPEN", "RUNNING")),
+        models.Tournament.game_id.isnot(None),
+    ).order_by(models.Tournament.id).all()
+    players: dict = {}
+    for tournament in tournaments:
+        game = tournament.game
+        if not game:
+            continue
+        user_ids = {p.user_id for p in tournament.participants}
+        user_ids |= {m.user_id for team in tournament.teams for m in team.members}
+        for user_id in user_ids:
+            entry = players.setdefault(user_id, {}).setdefault(game.id, {
+                "game_id": game.id,
+                "name": game.name,
+                "lancommander_id": (game.lancommander_id or "").lower() or None,
+                "tournaments": [],
+            })
+            entry["tournaments"].append(tournament.name)
+    return {user_id: list(games.values()) for user_id, games in players.items()}
 
 
 def install_statuses(db: Session, user_id: int) -> dict:

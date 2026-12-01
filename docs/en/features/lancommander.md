@@ -68,6 +68,28 @@ Once the PC is set up, the menu gets a **LANCommander** entry that opens the lau
 
 ---
 
+## 🎚️ For the organisers: "Players getting ready"
+
+In **Administration**, **Live control** tab, the **Players getting ready** block shows as soon as the link is on. It lists the players who are in an open or running tournament whose game is linked to LANCommander, those who need an organiser first:
+
+| State | What it means |
+| --- | --- |
+| **Stuck** | A game failed to install, or a step of Alanbix Pilote failed. The line says which, with the program's message. |
+| **In progress** | Alanbix Pilote is at work on the player's PC. The line shows the step. |
+| **Not ready** | Some games are still to install. The line tells the player who never started Alanbix Pilote from the one who has. |
+| **Ready** | All their linked games are installed. These players are hidden until you click **Also show the players who are ready**. |
+
+Each line shows the number of games installed out of the number to install. The name opens the player's profile; the pin, when they have picked a seat, shows it on the room map. The block updates by itself.
+
+Good to know:
+
+* "Installed" comes from LANCommander, through the webhook. Without a webhook, nobody becomes "Ready".
+* A failed step of Alanbix Pilote keeps the player "Stuck" even with their games installed: without the network step, the others may not see their games. They leave that state by running Alanbix Pilote again, or when Alanbix restarts, as it does not keep the program's progress.
+* A program that has reported nothing for fifteen minutes is no longer counted "In progress".
+* Games that are not linked are not followed: a player who only has "Another way" games is not listed.
+
+---
+
 ## 🚀 Alanbix Pilote
 
 The downloaded file, `Alanbix-Pilote.cmd`, already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. The player starts it with a double-click and has nothing to type.
