@@ -17,7 +17,8 @@
 	let timer = null;
 	let downloaded = false;
 	// Alanbix Pilote runs on the PC: on a phone, or on a system it has no version for, the page says so
-	const onWindows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
+	const agent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+	const platform = /Windows/i.test(agent) ? 'windows' : (/Linux/i.test(agent) && !/Android/i.test(agent)) ? 'linux' : '';
 	const PILOTE_STEPS = ['network', 'launcher', 'games'];
 
 	$: games = prep?.games || [];
@@ -70,7 +71,7 @@
 		asking = true;
 		codeError = '';
 		try {
-			const res = await api.post('/lancommander/pilote', { platform: 'windows', origin: window.location.origin, lang: get(currentLang) });
+			const res = await api.post('/lancommander/pilote', { platform, origin: window.location.origin, lang: get(currentLang) });
 			const link = document.createElement('a');
 			link.href = URL.createObjectURL(new Blob([res.content], { type: 'application/octet-stream' }));
 			link.download = res.filename;
@@ -120,16 +121,16 @@
 					<h2>{$t('prep_step_pc')}</h2>
 					<p>{pcReady ? $t('prep_step_pc_done') : $t('prep_step_pc_todo')}</p>
 				</div>
-				{#if onWindows}
+				{#if platform}
 					<button type="button" class="btn-primary prep-action" disabled={asking} on:click={downloadPilote}>
 						<Icon name="download" size={15} /> {$t('prep_pilote_download')}
 					</button>
 				{/if}
 			</div>
-			{#if !onWindows}
+			{#if !platform}
 				<p class="prep-note">{$t('prep_pilote_other_system')}</p>
 			{:else if downloaded}
-				<p class="prep-note prep-next"><Icon name="info" size={15} /> {$t('prep_pilote_downloaded')}</p>
+				<p class="prep-note prep-next"><Icon name="info" size={15} /> {$t(platform === 'linux' ? 'prep_pilote_downloaded_linux' : 'prep_pilote_downloaded')}</p>
 			{/if}
 			{#if piloteSteps.length > 0}
 				<ul class="prep-pilote" aria-label="Alanbix Pilote"> <!-- i18n-ignore: product name -->
@@ -142,7 +143,7 @@
 					{/each}
 				</ul>
 			{/if}
-			{#if onWindows && !code}
+			{#if platform && !code}
 				<button type="button" class="prep-link" disabled={asking} on:click={askCode}>{$t('prep_code_btn')}</button>
 			{/if}
 			{#if code}
