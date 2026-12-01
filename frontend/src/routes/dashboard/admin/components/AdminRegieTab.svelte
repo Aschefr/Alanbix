@@ -8,6 +8,7 @@
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import { mediaThumb } from '$lib/config';
+	import AdminPreparationBoard from './AdminPreparationBoard.svelte';
 
 	export let tournaments = [];
 	export let games = [];
@@ -176,6 +177,8 @@
 			</ul>
 		{/if}
 	</section>
+
+	<AdminPreparationBoard {onOpenPlayer} />
 
 	<section class="rg-block glass">
 		<header><h2><Icon name="swords" size={16} /> {$t('regie_scores_title')}</h2>{#if toScore.length}<span class="rg-count">{toScore.length}</span>{/if}</header>

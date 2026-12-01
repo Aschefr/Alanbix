@@ -2218,5 +2218,19 @@
   "prep_pilote_state_running": "En curso…",
   "prep_pilote_state_done": "Terminado",
   "prep_pilote_state_failed": "Error",
-  "prep_pilote_state_skipped": "Paso omitido"
+  "prep_pilote_state_skipped": "Paso omitido",
+  "prep_board_title": "Preparación de los jugadores",
+  "prep_board_state_blocked": "bloqueados",
+  "prep_board_state_running": "en curso",
+  "prep_board_state_todo": "sin preparar",
+  "prep_board_state_ready": "listos",
+  "prep_board_empty": "Ningún jugador participa en un torneo cuyo juego esté enlazado con LANCommander.",
+  "prep_board_all_ready": "Todos los jugadores están listos.",
+  "prep_board_failed_steps": "Alanbix Pilote ha fallado: {steps}",
+  "prep_board_failed_games": "Instalación fallida: {games}",
+  "prep_board_todo_never": "Aún no ha iniciado Alanbix Pilote",
+  "prep_board_todo_started": "Juegos instalados: {done} de {total}",
+  "prep_board_ready": "Juegos instalados: {total}",
+  "prep_board_show_ready": "Mostrar también los jugadores listos ({count})",
+  "prep_board_hide_ready": "Ocultar los jugadores listos"
 }

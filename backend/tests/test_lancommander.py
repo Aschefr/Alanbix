@@ -148,6 +148,16 @@ def test_a_silent_server_is_reported_but_the_address_is_kept(client, server):
     assert client.get("/lancommander/config").json()["url"] == URL
 
 
+def test_another_kind_of_server_at_the_address_is_reported_not_a_crash(client, server, monkeypatch):
+    # e.g. a web page, or a service that answers 200 with something else, behind the address typed
+    for answer in (httpx.Response(200, json=True), httpx.Response(200, text="<html>hello</html>")):
+        monkeypatch.setattr(lc, "_client", lambda answer=answer: httpx.AsyncClient(transport=httpx.MockTransport(lambda request: answer)))
+        saved = client.put("/lancommander/config", json={"url": URL, "enabled": True}).json()
+        assert saved["reachable"] is False and saved["error"]["code"] == "lancommander_unreachable"
+        res = client.get("/lancommander/games")
+        assert res.status_code == 502 and res.json()["detail"]["code"] == "lancommander_unreachable"
+
+
 def test_an_address_that_is_not_http_is_refused(client, server):
     res = client.put("/lancommander/config", json={"url": "lan-server:1337", "enabled": True})
     assert res.status_code == 400
@@ -391,3 +401,85 @@ def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, d
     client.post("/lancommander/setup", json={"code": code})
     assert client.get("/lancommander/me").json()["pilote"]["steps"] == {}
     assert client.post("/lancommander/progress", json=step).status_code == 404
+
+
+# ------------------------------------------------------------------ the organisers' board
+def test_board_is_empty_handed_while_the_link_is_off(client, server):
+    assert client.get("/lancommander/overview").json() == {"enabled": False}
+
+
+def test_board_sorts_players_by_what_needs_the_organisers_first(client, db_session, server):
+    secret = _enable(client)["webhook_secret"]
+    admin = db_session.query(models.User).filter(models.User.username == "admin").first()
+    ready, blocked, running, todo, elsewhere = (_player(db_session, f"Player{i}") for i in (1, 2, 3, 4, 5))
+    for player in (ready, blocked, running, todo):
+        _tournament(db_session, player, name=f"Cup of {player.username}")
+    _tournament(db_session, elsewhere, game_name="Board Game", lc_id=None, name="Table")   # nothing to follow
+
+    def pair(player):
+        _as(player)
+        code = client.post("/lancommander/pairing").json()["code"]
+        token = client.post("/lancommander/setup", json={"code": code}).json()["report_token"]
+        return token, db_session.query(models.LanCommanderAccount).filter_by(user_id=player.id).one()
+
+    _, account = pair(ready)
+    assert client.post("/lancommander/webhook", **_signed(secret, _install_event(account))).status_code == 200
+    _, account = pair(blocked)
+    assert client.post("/lancommander/webhook", **_signed(secret, _install_event(account, "launcher.game.install.failed"))).status_code == 200
+    token, _ = pair(running)
+    client.post("/lancommander/progress", json={"token": token, "step": "launcher", "state": "running", "detail": "42 %"})
+
+    _as(admin)
+    board = client.get("/lancommander/overview").json()
+    assert board["enabled"] is True
+    assert [(p["username"], p["state"]) for p in board["players"]] == [
+        ("Player2", "blocked"), ("Player3", "running"), ("Player4", "todo"), ("Player1", "ready")]
+    assert board["counts"] == {"blocked": 1, "running": 1, "todo": 1, "ready": 1}
+    by_name = {p["username"]: p for p in board["players"]}
+    assert by_name["Player2"]["failed_games"] == ["Alpha Arena"] and by_name["Player2"]["account"] is True
+    assert by_name["Player3"]["steps"] == {"launcher": {"state": "running", "detail": "42 %"}}
+    assert by_name["Player4"]["account"] is False and (by_name["Player4"]["installed"], by_name["Player4"]["total"]) == (0, 1)
+    assert by_name["Player1"]["games"] == [{"name": "Alpha Arena", "status": "installed"}]
+
+
+def test_board_reports_a_failed_step_and_forgets_a_script_gone_silent(client, db_session, server):
+    _enable(client)
+    admin = db_session.query(models.User).filter(models.User.username == "admin").first()
+    stuck, silent = _player(db_session, "Player1"), _player(db_session, "Player2")
+    tokens = {}
+    for player in (stuck, silent):
+        _tournament(db_session, player, name=f"Cup of {player.username}")
+        _as(player)
+        code = client.post("/lancommander/pairing").json()["code"]
+        tokens[player.id] = client.post("/lancommander/setup", json={"code": code}).json()["report_token"]
+    client.post("/lancommander/progress", json={"token": tokens[stuck.id], "step": "launcher", "state": "failed", "detail": "no route"})
+    client.post("/lancommander/progress", json={"token": tokens[silent.id], "step": "games", "state": "running", "detail": ""})
+    old = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=lc_router.PILOTE_SILENT_AFTER + 60)
+    lc_router._pilote_progress[silent.id]["updated_at"] = old.isoformat()
+
+    _as(admin)
+    by_name = {p["username"]: p for p in client.get("/lancommander/overview").json()["players"]}
+    assert by_name["Player1"]["state"] == "blocked" and by_name["Player1"]["failed_steps"] == ["launcher"]
+    assert by_name["Player2"]["state"] == "todo"
+
+    # every game installed, but the network step failed: still one for the organisers
+    db_session.add(models.LanCommanderInstall(user_id=silent.id, lc_game_id=GAME_A, status="installed"))
+    db_session.commit()
+    assert {p["username"]: p["state"] for p in client.get("/lancommander/overview").json()["players"]}["Player2"] == "ready"
+    client.post("/lancommander/progress", json={"token": tokens[silent.id], "step": "network", "state": "failed", "detail": "refused"})
+    assert {p["username"]: p["state"] for p in client.get("/lancommander/overview").json()["players"]}["Player2"] == "blocked"
+
+
+def test_every_player_at_once_gives_what_each_player_gets_alone(client, db_session, server):
+    _enable(client)
+    one, two = _player(db_session, "Player1"), _player(db_session, "Player2")
+    _tournament(db_session, one, name="Arena Cup")
+    _tournament(db_session, one, name="Arena Night")
+    _tournament(db_session, two, game_name="Zeta Racer", lc_id=GAME_B, name="Race")
+    _tournament(db_session, two, game_name="Old Game", lc_id=GAME_B, status="CLOSED", name="Finished")
+    _tournament(db_session, two, game_name="Secret Game", lc_id=GAME_B, hidden=True, name="Hidden")
+
+    everyone = lc.needed_games_by_player(db_session)
+    assert set(everyone) == {one.id, two.id}
+    for player in (one, two):
+        assert everyone[player.id] == lc.needed_games(db_session, player)
