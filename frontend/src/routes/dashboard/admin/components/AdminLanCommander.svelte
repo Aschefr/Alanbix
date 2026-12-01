@@ -6,6 +6,7 @@
 	import { api } from '$lib/api';
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
+	import AdminLanCommanderServers from './AdminLanCommanderServers.svelte';
 
 	export let toast = (msg, type) => {};
 
@@ -158,6 +159,8 @@
 				</div>
 			{/if}
 		</div>
+
+		<AdminLanCommanderServers {toast} />
 	{/if}
 </div>
 
