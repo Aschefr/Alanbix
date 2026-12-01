@@ -284,6 +284,16 @@ def test_by_itself_servers_follow_the_matches(client, db_session, server):
     assert server.states[SERVER_1] == 1 and server.states[SERVER_2] == 1
 
 
+def test_a_deleted_tournament_gets_its_servers_stopped(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    _give(client, cup, 1)
+    assert client.delete(f"/tournaments/{cup.id}").status_code == 200
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    assert server.states[SERVER_1] == 1 and db_session.query(models.LanCommanderMatchServer).count() == 0
+
+
 def test_a_server_that_died_under_its_match_is_said(client, db_session, server):
     _enable(client)
     _make_admin(server)

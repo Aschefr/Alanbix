@@ -92,6 +92,66 @@ Chaque ligne montre le nombre de jeux installés sur le nombre à installer. Le 
 
 ---
 
+## 🖥️ Serveurs de jeu pour les matchs
+
+LANCommander sait aussi lancer les serveurs dédiés d'un jeu (son menu **Servers**). Alanbix peut en donner un à chaque match :
+
+1. il choisit un serveur libre du jeu du tournoi et le démarre ;
+2. il lui envoie les commandes que vous avez écrites pour ce jeu, avec le nom du match et le nombre de joueurs ;
+3. il prévient les joueurs du match et leur montre, sur leur page d'accueil, le serveur et un bouton **Rejoindre le match** ;
+4. une fois le score saisi, il arrête le serveur, qui redevient libre pour un autre match.
+
+### Ce qu'il faut dans LANCommander
+
+* **Des serveurs rattachés à leur jeu.** Dans la fiche de chaque serveur, le champ du jeu doit désigner le jeu relié à Alanbix. Le nombre de serveurs d'un jeu fixe le nombre de matchs servis en même temps.
+* **Une action de type Join sur le jeu**, dont les arguments contiennent `{ServerHost}` et `{ServerPort}`. C'est elle que le bouton **Rejoindre le match** fait lancer par le lanceur du joueur.
+* **Le rôle Administrator pour le compte d'Alanbix.** LANCommander réserve la conduite de ses serveurs à ses administrateurs. Le nom du compte à promouvoir est affiché dans Alanbix (Administration, Réglages, Services, **Serveurs de jeu pour les matchs**) ; donnez-lui le rôle dans LANCommander (Settings, Users). Rien à refaire côté Alanbix ensuite.
+
+À savoir : ce compte peut alors tout ce que peut un administrateur de LANCommander. Son mot de passe est généré par Alanbix et rangé dans sa base de données, comme ceux des comptes des joueurs.
+
+### Les réglages, jeu par jeu
+
+Au même endroit, chaque jeu relié qui a des serveurs montre :
+
+* **le mode** : « Les organisateurs lancent les serveurs depuis la Régie » (par défaut), ou « Un serveur est lancé dès qu'un match est prêt ». Dans le second cas Alanbix sert les matchs prêts dans l'ordre des tours, tant qu'il reste un serveur libre ;
+* **les commandes** envoyées au serveur au début de chaque match, une par ligne. Une ligne qui commence par `#` est une note. Ces mots sont remplacés :
+
+| Mot | Remplacé par |
+| --- | --- |
+| `{tournament}` | le nom du tournoi |
+| `{match}` | les adversaires, par exemple `Alice vs Bob` |
+| `{players}` | le nombre de joueurs du match (les membres des deux équipes dans un tournoi par équipes) |
+| `{teams}` | le nombre de camps |
+| `{team1}`, `{team2}` | le nom de chaque camp |
+| `{server}` | le nom du serveur dans LANCommander |
+
+Exemple, pour un jeu dont la console comprend `hostname` et `maxplayers` :
+
+```
+hostname "{tournament} : {match}"
+maxplayers {players}
+```
+
+Les commandes arrivent sur l'entrée de la console du serveur, ou par sa console RCON s'il en a une dans LANCommander. Les noms sont nettoyés avant l'envoi : il n'en reste que les lettres, les chiffres, les espaces et quelques signes, pour qu'un pseudo ne puisse pas glisser une commande.
+
+### Dans la Régie
+
+Le bloc **Serveurs de match** apparaît dès qu'un jeu relié a un serveur. Il montre chaque serveur (libre, occupé par quel match, en démarrage, arrêté ou en erreur) et, en dessous, les matchs prêts qui n'ont pas de serveur, avec un bouton **Lancer un serveur**. Sur un serveur occupé, deux boutons : renvoyer les réglages du match, et arrêter le serveur pour le libérer.
+
+À savoir :
+
+* un serveur lancé à la main dans LANCommander est marqué comme tel et Alanbix n'y touche pas ;
+* un match rejoué avec d'autres joueurs, un tournoi terminé ou supprimé : le serveur est arrêté et libéré ;
+* si un serveur s'arrête sous son match (plantage, redémarrage de LANCommander), le bloc l'indique ; arrêtez-le dans le bloc pour libérer le match, il pourra en recevoir un autre ;
+* « réglages du match non reçus » : le serveur tourne et peut être rejoint, mais sa console n'a pas pris les commandes. Le bouton de renvoi les envoie de nouveau ;
+* l'adresse montrée aux joueurs est celle saisie dans la fiche du serveur (Host et Port). Sans Host, c'est l'adresse du serveur LANCommander.
+
+### Côté joueur
+
+Sous son match prêt, le joueur voit « Votre match se joue sur… », l'adresse du serveur, et le bouton **Rejoindre le match**. Le bouton lance le jeu par le lanceur LANCommander de son PC, directement sur le serveur. Sur un téléphone, seule l'adresse est affichée. Le joueur reçoit aussi une notification « Serveur prêt ».
+
+---
+
 ## 🚀 Alanbix Pilote
 
 Le fichier téléchargé contient déjà l'adresse d'Alanbix, la langue du joueur et un code valable dix minutes, une seule fois. Alanbix propose celui du système du joueur :
@@ -204,12 +264,15 @@ Montez ce dossier dans un volume, à côté de `/app/Data`. Si les clés sont d�
 | « LANCommander a refusé la demande » | Les inscriptions sont ouvertes dans LANCommander, sans validation par un administrateur. |
 | Les jeux restent « À installer » alors qu'ils sont installés | Le webhook : adresse, secret, les trois événements, et le journal de LANCommander. |
 | Le lanceur redemande l'adresse du serveur | Il a été installé autrement que par Alanbix Pilote, dans un autre dossier. Relancez Alanbix Pilote. |
+| Le bloc « Serveurs de match » n'apparaît pas dans la Régie | Dans LANCommander, le serveur est rattaché au jeu relié ; dans les réglages d'Alanbix, le compte d'Alanbix est bien administrateur de LANCommander. |
+| « Rejoindre le match » ouvre le lanceur sans lancer le jeu | Le jeu est installé sur ce PC, et il a dans LANCommander une action de type Join avec `{ServerHost}` et `{ServerPort}`. |
 | Alanbix Pilote échoue à l'étape « Lanceur de jeux » sans Internet | Le lanceur n'est pas stocké sur le serveur LANCommander (voir « Ce qu'il faut »). |
 
 ---
 
 ## ⚠️ Limites connues
 
+* Les serveurs de match ont été essayés avec LANCommander 2.2.1 et de faux serveurs (un programme qui lit sa console) : démarrage, commandes reçues, arrêt à la saisie du score, mode automatique. Pas avec un vrai serveur de jeu ni par RCON. Le bouton « Rejoindre le match » a été essayé avec le lanceur sous Linux, pas encore sous Windows.
 * Sous Linux, l'essai a été fait sur Ubuntu 24.04 avec le bureau XFCE, depuis un terminal et avec la fenêtre ; `firewalld` y a été installé pour l'essai. Les autres distributions (Fedora par exemple, où `firewalld` est le pare-feu d'origine), le Wi-Fi et le téléchargement depuis un navigateur sous Linux n'ont pas été essayés.
 * Sous Windows, la surveillance du dossier des jeux a été essayée avec des programmes copiés dans le dossier d'un jeu de test, pas avec un second jeu installé depuis le lanceur. Elle ne voit que les dossiers de jeux que le lanceur connaît au moment où Alanbix Pilote tourne : après un changement de dossier dans le lanceur, relancez Alanbix Pilote.
 * Le pourcentage d'un jeu est une estimation : le lanceur ne dit rien pendant qu'il installe, Alanbix Pilote compare donc la place prise sur le disque des jeux à la taille annoncée par le serveur. Un autre programme qui écrit sur ce disque au même moment la fausse, et un jeu réinstallé par-dessus ses fichiers reste près de 0 %. Sans taille connue, ou avec des jeux rangés sur un dossier réseau, la fenêtre indique seulement « jeu 2 sur 3 ».

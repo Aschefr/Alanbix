@@ -338,7 +338,8 @@ class LanCommanderMatchServer(Base):
     """The LANCommander game server a match is played on, started by Alanbix and stopped once the score is in."""
     __tablename__ = "lancommander_match_servers"
     id = Column(Integer, primary_key=True, index=True)
-    tournament_id = Column(Integer, ForeignKey("tournaments.id", ondelete="CASCADE"), index=True)
+    # No foreign key: the row must outlive a deleted tournament, for its server to be stopped
+    tournament_id = Column(Integer, index=True)
     # The match in the bracket (its id: s, r, m) and who played it then: another match in that place frees the server
     section = Column(Integer)
     round = Column(Integer)
