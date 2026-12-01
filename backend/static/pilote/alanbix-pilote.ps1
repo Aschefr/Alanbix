@@ -203,7 +203,11 @@ if ($NetworkTask) {
         foreach ($name in @($state.DisabledBlockRules)) {
             if ($name) { Invoke-System ($T.log_fw_block_back -f $name) { Enable-NetFirewallRule -Name $name -ErrorAction SilentlyContinue } }
         }
-        Invoke-System $T.log_state_removed { Remove-Item -LiteralPath $stateFile -Force }
+        Invoke-System $T.log_state_removed {
+            Remove-Item -LiteralPath $stateFile -Force
+            # its folder goes with it, once empty: nothing of this script stays on the PC
+            if (-not (Get-ChildItem -LiteralPath $stateDir -Force | Select-Object -First 1)) { Remove-Item -LiteralPath $stateDir -Force -ErrorAction SilentlyContinue }
+        }
     }
 
     function Invoke-Request($Request) {
@@ -505,9 +509,14 @@ $Work = {
             }
             if ($S.Clean.Launcher -and (Test-Path -LiteralPath $exe)) {
                 $S.CleanState = $S.T.clean_running_launcher
-                $shortcutFile = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LANCommander.lnk'
-                if ((Test-Path -LiteralPath $shortcutFile) -and (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutFile).TargetPath -eq $exe) {
-                    Remove-Item -LiteralPath $shortcutFile -Force; Add-Line $S.T.log_shortcut_removed
+                # The shortcut this script put on the Desktop, and the one the launcher adds to the Start menu
+                # when it is opened: each goes only if it leads to this launcher
+                $shell = New-Object -ComObject WScript.Shell
+                foreach ($place in 'Desktop', 'Programs') {
+                    $shortcutFile = Join-Path ([Environment]::GetFolderPath($place)) 'LANCommander.lnk'
+                    if ((Test-Path -LiteralPath $shortcutFile) -and $shell.CreateShortcut($shortcutFile).TargetPath -eq $exe) {
+                        Remove-Item -LiteralPath $shortcutFile -Force; Add-Line ($S.T."log_shortcut_removed_$place")
+                    }
                 }
                 # The lancommander:// links, when the launcher registered them for this user and they lead to this launcher
                 $link = 'HKCU:\Software\Classes\lancommander'
@@ -756,9 +765,27 @@ $Work = {
         <Setter.Value><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A4262"/></ControlTemplate></Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
-  <Border x:Name="Root" Background="#0E1220" Padding="26,24,26,22">
-    <StackPanel>
+  <Border x:Name="Root" Background="#0E1220">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="26,24,26,22">
       <StackPanel Orientation="Horizontal">
         <Border Width="40" Height="40" CornerRadius="12">
           <Border.Background>
@@ -816,25 +843,6 @@ $Work = {
       </WrapPanel>
       <Border x:Name="DetailsPanel" Visibility="Collapsed" Margin="0,10,0,0" CornerRadius="10" Background="#12172A" BorderBrush="#242B42" BorderThickness="1" Padding="12,9,6,9">
         <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
-          <ScrollViewer.Resources>
-            <Style TargetType="ScrollBar">
-              <Setter Property="Width" Value="8"/>
-              <Setter Property="MinWidth" Value="8"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" IsDirectionReversed="True">
-                      <Track.Thumb>
-                        <Thumb>
-                          <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A4262"/></ControlTemplate></Thumb.Template>
-                        </Thumb>
-                      </Track.Thumb>
-                    </Track>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ScrollViewer.Resources>
           <TextBlock x:Name="DetailsText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12" LineHeight="18" Margin="0,0,8,0"/>
         </ScrollViewer>
       </Border>
@@ -844,10 +852,18 @@ $Work = {
         <Button x:Name="Close" Style="{StaticResource Btn}"/>
       </StackPanel>
     </StackPanel>
+    </ScrollViewer>
   </Border>
 </Window>
 '@
 $Window = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $Xaml))
+# On a small screen the window grows with its panels: it never gets taller than the screen (its content
+# scrolls then), and it moves up rather than let its buttons slip under the taskbar
+$Window.MaxHeight = [Windows.SystemParameters]::WorkArea.Height
+$Window.Add_SizeChanged({
+    $area = [Windows.SystemParameters]::WorkArea
+    if ($Window.Top + $Window.ActualHeight -gt $area.Bottom) { $Window.Top = [math]::Max($area.Top, $area.Bottom - $Window.ActualHeight) }
+})
 $UI = @{}
 foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'CodePanel', 'CodeLabel', 'CodeBox', 'Footer', 'Retry', 'Open', 'Close',
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',

@@ -109,7 +109,8 @@ The player can start Alanbix Pilote again at any time, for example after joining
 
 ### Windows warnings
 
-* When the file is started, Windows may show "Windows protected your PC". Pick **More info**, then **Run anyway**.
+* When it is downloaded, the browser may say the file "could harm your device": pick **Keep**. It then needs a few seconds before it offers to open it.
+* When the file is started, Windows shows "The publisher could not be verified" (click **Run**) or "Windows protected your PC" (pick **More info**, then **Run anyway**).
 * For the network step, Windows asks for administrator rights. The prompt names **Windows PowerShell**, verified publisher Microsoft: that is the program running the script.
 
 ### The network step
@@ -137,7 +138,7 @@ It is the only step that asks for administrator rights. The launcher and the gam
 Once its work is over, the window offers **After the LAN: clean this PC up**. The link opens three boxes:
 
 * **Put the network back as it was** (ticked): cards switched on again, original address and DNS, NetBIOS, network type, firewall rules removed. Windows asks for administrator rights again.
-* **Remove the LANCommander launcher and its shortcut** (ticked): its folder, with its session and settings, the Desktop shortcut and the `lancommander://` links.
+* **Remove the LANCommander launcher and its shortcut** (ticked): its folder, with its session and settings, the Desktop shortcut, the one the launcher adds to the Start menu and the `lancommander://` links.
 * **Delete the games the launcher installed** (not ticked): the game folders that carry the launcher's mark, named in the box. Saves kept inside a game's folder go with it, which is why the box is not ticked in advance.
 
 Only what the launcher and Alanbix Pilote put on the PC is removed. A games folder that still holds something else stays in place.
