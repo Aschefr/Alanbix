@@ -2157,6 +2157,8 @@
   "admin_public_chat_review_mute": "Alerter et silence de 15 min",
   "admin_public_chat_review_hint": "Quand le serveur d'IA n'a rien d'autre à faire, Alanbix relit les nouveaux messages du chat général et signale ceux qui sont inacceptables (harcèlement, haine, menace). Les vannes entre joueurs ne sont pas visées. Le silence automatique ne touche que l'auteur d'un message grave, jamais un administrateur, et vous pouvez le lever depuis l'alerte. C'est le modèle qui juge : il peut se tromper. Chaque relecture est une demande de plus au serveur d'IA.",
   "nav_preparation": "Préparation",
+  "nav_launcher": "LANCommander",
+  "nav_launcher_title": "Ouvrir LANCommander sur ce PC",
   "admin_lancommander_title": "Serveur de jeux LANCommander",
   "admin_lancommander_sub": "Facultatif. LANCommander distribue et installe les jeux de la LAN. Relié à Alanbix, chaque joueur voit ce qu'il lui reste à installer et Alanbix Pilote prépare son PC.",
   "admin_lancommander_url_label": "Adresse du serveur LANCommander",

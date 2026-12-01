@@ -21,8 +21,17 @@
 	let user = { username: '...', is_admin: false };
 	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
 	let preparationEnabled = false;
+	// Once Alanbix Pilote has set this player up, the menu opens the game launcher. A link can only
+	// name a game, so it opens the launcher on one of the player's games. Not on a phone: no launcher there.
+	let launcherLink = '';
 	async function refreshPreparation() {
-		try { preparationEnabled = !!(await api.get('/lancommander/me')).enabled; } catch { preparationEnabled = false; }
+		try {
+			const prep = await api.get('/lancommander/me');
+			preparationEnabled = !!prep.enabled;
+			const game = (prep.games || []).find(g => g.lancommander_id);
+			const onComputer = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+			launcherLink = prep.account && game && onComputer ? `lancommander://game/${game.lancommander_id}` : '';
+		} catch { preparationEnabled = false; launcherLink = ''; }
 	}
 	let loading = true;
 	let connectionError = '';
@@ -238,6 +247,7 @@
 					if (criticalTypes.includes(msg.type)) {
 						invalidateAll();
 					}
+					if (msg.type === 'lancommander_updated') refreshPreparation();
 					if (msg.type === 'config_updated') {
 						refreshEventName();
 						refreshPreparation();
@@ -625,6 +635,12 @@
 				<a href="/dashboard/preparation" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/preparation')}>
 					<span class="icon"><Icon name="check-circle" size={19} /></span>
 					<span class="label">{$t('nav_preparation')}</span>
+				</a>
+			{/if}
+			{#if launcherLink}
+				<a href={launcherLink} class="nav-item" title={$t('nav_launcher_title')}>
+					<span class="icon"><Icon name="gamepad" size={19} /></span>
+					<span class="label">{$t('nav_launcher')}</span>
 				</a>
 			{/if}
 			<a href="/dashboard/players" class="nav-item pm-nav" class:active={$page.url.pathname.startsWith('/dashboard/players')}>

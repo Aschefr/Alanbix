@@ -17,7 +17,7 @@
     a friend's LAN kit proven at real LAN parties, with its author's agreement.
 #>
 param(
-    [string]$InstallRoot,   # where the launcher goes (default: %LOCALAPPDATA%\LANCommander\Launcher)
+    [string]$InstallRoot,   # where the launcher goes (default: %LOCALAPPDATA%\LANCommander\LANCommander.Launcher)
     [string]$GamesDir,      # games folder; given, no question is asked
     [switch]$NoShortcut,    # no shortcut on the Desktop
     [string]$Capture,       # tests: saves a picture of the window once the work ends, then closes
@@ -335,7 +335,11 @@ if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
 $T = $Texts[$Lang]
 
 # ------------------------------------------------------------------ what the work shares with the window
-$LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPPDATA 'LANCommander\Launcher' }
+# The launcher keeps its settings and session in a "Data" folder under the folder it is started from,
+# and under %LOCALAPPDATA%\LANCommander\LANCommander.Launcher when that folder cannot be written to:
+# the case of a lancommander:// link opened from a browser. Installed right there, both are one folder,
+# so a link from Alanbix finds the launcher signed in instead of asking for the server again.
+$LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPPDATA 'LANCommander\LANCommander.Launcher' }
 $S = [hashtable]::Synchronized(@{
     AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
     LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
