@@ -240,6 +240,10 @@ async def download_pilote(data: dict, db: Session = Depends(database.get_db),
         raise _failure(exc)
     with open(os.path.join(PILOTE_DIR, "alanbix-pilote.ps1"), encoding="utf-8") as f:
         script = f.read()
+    with open(os.path.join(PILOTE_DIR, "texts.ps1"), encoding="utf-8") as f:
+        texts = f.read()
+    # The texts are kept in their own file and go back in place of their marker line
+    script = "\n".join(texts.rstrip("\n") if line.startswith("#__TEXTS__#") else line for line in script.splitlines()) + "\n"
     script = script.replace("__ALANBIX_URL__", origin).replace("__CODE__", _new_code(user.id)).replace("__LANG__", lang or "fr")
     with open(os.path.join(PILOTE_DIR, "windows-header.cmd"), encoding="utf-8") as f:
         header = f.read()
