@@ -12,6 +12,7 @@
 	import { getWideTree, setWideTree } from '$lib/wideTree.js';
 	import TournamentTreeBar from './components/TournamentTreeBar.svelte';
 	import TournamentMatchServers from './components/TournamentMatchServers.svelte';
+	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
@@ -932,39 +933,19 @@
 
 <!-- Mobile Sub-navigation Chips for secondary info -->
 {#if isMobile && selected}
-	<div class="mobile-subnav-chips glass">
-		<button class="m-chip" on:click={() => showMobileInfoModal = true} title={$t('tourneys_mobile_rules_info')}>
-			<Icon name="info" size={13} />
-			<span>{$t('tourneys_tab_rules')}</span>
-		</button>
-		<button class="m-chip" on:click={() => showMobilePlayersModal = true} title={$t('tourneys_mobile_players_teams')}>
-			<Icon name="users" size={13} />
-			<span>{$t('dash_stat_players')} ({participants.length})</span>
-		</button>
-		{#if liveStandings.length > 0 || selected.status === 'CLOSED'}
-			<button class="m-chip" on:click={() => showMobileStandingsModal = true} title={$t('tourneys_show_standings')}>
-				<Icon name="trophy" size={13} />
-				<span>{$t('tourneys_show_standings')}</span>
-			</button>
-		{/if}
-		{#if currentUser?.is_admin}
-			<button class="m-chip admin" on:click={() => showMobileAdminModal = true} title={$t('nav_administration')}>
-				<Icon name="gear" size={13} />
-				<span>{$t('tourneys_mobile_admin_chip')}</span>
-			</button>
-		{/if}
-		{#if selected.status === 'OPEN'}
-			{#if isParticipant}
-				<button class="m-chip joined" on:click={() => leaveTournament(selected.id)}>
-					<span><Icon name="check-circle" size={15} /> {$t("tourneys_hero_joined")}</span>
-				</button>
-			{:else}
-				<button class="m-chip join" on:click={() => joinTournament(selected.id)}>
-					<span><Icon name="gamepad" size={15} /> {$t("tourneys_btn_join_text")}</span>
-				</button>
-			{/if}
-		{/if}
-	</div>
+	<TournamentMobileChips
+		{selected}
+		playerCount={participants.length}
+		hasStandings={liveStandings.length > 0}
+		isAdmin={!!currentUser?.is_admin}
+		{isParticipant}
+		on:rules={() => showMobileInfoModal = true}
+		on:players={() => showMobilePlayersModal = true}
+		on:standings={() => showMobileStandingsModal = true}
+		on:admin={() => showMobileAdminModal = true}
+		on:join={() => joinTournament(selected.id)}
+		on:leave={() => leaveTournament(selected.id)}
+	/>
 {/if}
 
 <!-- Lateral Drawer for Vertical Tournament Selection (Mobile) -->
@@ -2125,10 +2106,6 @@
 		}
 	}
 
-	/* Mobile Subnav Chips */
-	.mobile-subnav-chips {
-		display: none;
-	}
 	.t-spinner {
 		width: 32px;
 		height: 32px;
@@ -2143,56 +2120,6 @@
 	}
 
 	@media (max-width: 900px) {
-		.mobile-subnav-chips {
-			display: flex;
-			align-items: center;
-			gap: 0.4rem;
-			padding: 0.45rem 0.75rem;
-			overflow-x: auto;
-			scrollbar-width: none;
-			border-bottom: 1px solid var(--glass-border);
-			background: rgba(15, 23, 42, 0.75);
-			backdrop-filter: blur(8px);
-			flex-shrink: 0;
-			z-index: 10;
-		}
-		.mobile-subnav-chips::-webkit-scrollbar {
-			display: none;
-		}
-		.m-chip {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.35rem;
-			padding: 0.35rem 0.65rem;
-			border-radius: 6px;
-			background: var(--surface-raised);
-			border: 1px solid var(--glass-border);
-			color: var(--text-main);
-			font-size: 0.75rem;
-			font-weight: 600;
-			white-space: nowrap;
-			cursor: pointer;
-			transition: all 0.15s ease;
-			flex-shrink: 0;
-		}
-		.m-chip:active {
-			transform: scale(0.96);
-		}
-		.m-chip.admin {
-			border-color: rgba(168, 85, 247, 0.4);
-			color: #c084fc;
-		}
-		.m-chip.join {
-			background: var(--accent);
-			color: #fff;
-			border-color: var(--accent);
-		}
-		.m-chip.joined {
-			background: rgba(34, 197, 94, 0.15);
-			color: var(--success);
-			border-color: rgba(34, 197, 94, 0.4);
-		}
-
 		/* Bracket fills exactly the room left under the selector and chips:
 		   the page itself never scrolls, only the bracket inside it */
 		:global(.content-area > .container:has(.tournaments-layout)) {
