@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import auth, database, models
 from .. import lancommander as lc
+from .. import lancommander_check
 from .. import pilote
 from ..websockets import manager as ws_manager
 
@@ -118,6 +119,12 @@ async def link_game(game_id: int, data: dict, db: Session = Depends(database.get
     db.commit()
     await ws_manager.broadcast({"type": "lancommander_updated"})
     return {"id": game.id, "name": game.name, "lancommander_id": game.lancommander_id}
+
+
+@router.get("/check")
+async def check_link(db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
+    """The link looked over before the LAN, line by line: server, launchers, games, webhook, game servers."""
+    return {"lines": await lancommander_check.check(db, _enabled_config(db))}
 
 
 # A script that said "running" and then went silent for this long is taken as stopped

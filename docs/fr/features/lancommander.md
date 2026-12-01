@@ -30,7 +30,7 @@ Dans **Administration**, onglet **Réglages**, section **Services**, bloc **Serv
 2. Cliquez sur **Lien désactivé** pour l'activer, ou sur **Enregistrer et tester**.
 3. Alanbix essaie le serveur et affiche le résultat. Un serveur qui ne répond pas n'empêche pas d'enregistrer l'adresse.
 
-Au premier essai réussi, Alanbix ouvre son propre compte sur LANCommander (`alanbix-service`). Il ne s'en sert que pour lire la liste des jeux.
+Au premier essai réussi, Alanbix ouvre son propre compte sur LANCommander (`alanbix-service`). Il s'en sert pour lire la liste des jeux et, si vous lui en donnez le droit, pour conduire les serveurs de match (voir « Serveurs de jeu pour les matchs »).
 
 Dès que le lien est activé, l'entrée **Préparation** apparaît dans le menu de tous les joueurs.
 
@@ -51,6 +51,18 @@ Alanbix n'accepte que les appels signés avec ce secret, et vieux de moins de ci
 ### Jeux reliés
 
 Sous le suivi des installations, chaque jeu d'Alanbix se relie à son jeu LANCommander par une liste déroulante. Un jeu laissé « Non relié » n'est pas pris en charge par Alanbix Pilote : il s'installe à part, comme indiqué sur votre page Infos.
+
+### Vérifier le lien
+
+Le bouton **Vérifier le lien**, en haut du bloc, passe en revue ce qui doit être prêt avant l'arrivée des joueurs et le dit ligne par ligne :
+
+* LANCommander répond, à une adresse que les PC des joueurs pourront joindre ;
+* le lanceur pour Windows et celui pour Linux sont stockés sur le serveur (sinon LANCommander les fait télécharger sur Internet, ou ne les a pas) ;
+* les jeux des tournois ouverts ou en cours sont reliés, et aucun n'est relié à un jeu que LANCommander n'a plus ;
+* le suivi des installations a déjà reçu un signal, avec sa date ;
+* les serveurs de match : le droit d'Alanbix de les conduire, leur nombre, et l'action Join des jeux concernés.
+
+Une coche verte : c'est en place. Un triangle : ça fonctionne, mais quelque chose gênera des joueurs. Une croix : ça ne fonctionne pas. Un « i » : rien à faire pour l'instant.
 
 ---
 

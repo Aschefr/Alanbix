@@ -30,7 +30,7 @@ In **Administration**, **Settings** tab, **Services** section, **LANCommander ga
 2. Click **Link off** to switch it on, or **Save and test**.
 3. Alanbix tries the server and shows the result. A server that does not answer does not prevent saving the address.
 
-On the first successful try, Alanbix opens its own account on LANCommander (`alanbix-service`). It only uses it to read the list of games.
+On the first successful try, Alanbix opens its own account on LANCommander (`alanbix-service`). It uses it to read the list of games and, if you give it the right, to run the match servers (see "Game servers for the matches").
 
 As soon as the link is on, the **Get ready** entry appears in every player's menu.
 
@@ -51,6 +51,18 @@ Alanbix only accepts calls signed with this secret, and less than five minutes o
 ### Linked games
 
 Under the install tracking, each game of Alanbix is tied to its LANCommander game with a drop-down list. A game left "Not linked" is not handled by Alanbix Pilote: it is installed another way, as explained on your Info page.
+
+### Checking the link
+
+The **Check the link** button, at the top of the block, looks over what must be ready before the players come and says it line by line:
+
+* LANCommander answers, at an address the players' PCs will be able to reach;
+* the launcher for Windows and the one for Linux are stored on the server (otherwise LANCommander has them downloaded from the Internet, or does not have them);
+* the games of the open or running tournaments are linked, and none is linked to a game LANCommander no longer has;
+* the install tracking has already received a report, with its date;
+* the match servers: Alanbix's right to run them, how many there are, and the Join action of the games concerned.
+
+A green tick: it is in place. A triangle: it works, but something will get in some players' way. A cross: it does not work. An "i": nothing to do for now.
 
 ---
 

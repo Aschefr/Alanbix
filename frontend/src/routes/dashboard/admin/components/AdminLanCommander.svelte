@@ -7,6 +7,7 @@
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import AdminLanCommanderServers from './AdminLanCommanderServers.svelte';
+	import AdminLanCommanderCheck from './AdminLanCommanderCheck.svelte';
 
 	export let toast = (msg, type) => {};
 
@@ -110,6 +111,8 @@
 	{/if}
 
 	{#if enabled}
+		<AdminLanCommanderCheck />
+
 		<div class="lc-block">
 			<h4>{$t('admin_lancommander_webhook_title')}</h4>
 			<p class="lc-hint">{$t('admin_lancommander_webhook_hint')}</p>

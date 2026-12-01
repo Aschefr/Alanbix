@@ -34,6 +34,8 @@ class FakeWithServers(FakeLanCommander):
         self.commands = {}          # server id -> commands received
         self.deaf = 0               # commands refused before the console is up
         self.calls = []
+        self.launchers = {"Windows": 200, "Linux": 200}   # what the launcher download answers, per system
+        self.actions = {}           # game id -> its actions
 
     def _session(self, username):
         response = super()._session(username)
@@ -43,6 +45,11 @@ class FakeWithServers(FakeLanCommander):
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if path == "/api/Launcher/Download" and not self.down:
+            status = self.launchers.get(request.url.params.get("platform"), 404)
+            return httpx.Response(status, headers={"Location": "https://downloads.test/launcher.zip"} if status == 302 else {})
+        if path.startswith("/api/Games/") and not self.down and request.headers.get("Authorization", "").removeprefix("Bearer ") in self.sessions:
+            return httpx.Response(200, json={"id": path.rsplit("/", 1)[1], "actions": self.actions.get(path.rsplit("/", 1)[1].lower(), [])})
         if not path.startswith("/api/Server") or self.down:
             return super().handle(request)
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
