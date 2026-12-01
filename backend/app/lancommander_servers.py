@@ -8,6 +8,7 @@ that game), shows the players where to join, and stops it once the score is in.
 LANCommander only lets administrators run servers: Alanbix's own account there must be given that role.
 """
 import asyncio
+import datetime
 import logging
 from typing import List, Optional
 from urllib.parse import urlparse
@@ -16,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from . import lancommander as lc
 from . import models
+from .clock import utcnow
+from .visibility import visible_tournaments
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +27,8 @@ STATUSES = {0: "unknown", 1: "stopped", 2: "starting", 3: "stopping", 4: "runnin
 # A start answers after a few seconds at most; a server that is still not running after this long is given up
 START_TIMEOUT = 20.0
 START_WAIT = 30.0
+# A server still "starting" after this long was left so by a restart of Alanbix in the middle of its launch
+STARTING_MAX = datetime.timedelta(minutes=3)
 # A command the server does not take yet (its console is not up) is tried again a few times
 COMMAND_TRIES = 5
 COMMAND_PAUSE = 3.0
@@ -199,7 +204,7 @@ def servers_of_player(db: Session, user_id: int) -> List[dict]:
     return mine
 
 
-def _row_for(db: Session, tournament_id: int, key: tuple) -> Optional[models.LanCommanderMatchServer]:
+def row_for(db: Session, tournament_id: int, key: tuple) -> Optional[models.LanCommanderMatchServer]:
     return db.query(models.LanCommanderMatchServer).filter(
         models.LanCommanderMatchServer.tournament_id == tournament_id,
         models.LanCommanderMatchServer.section == key[0],
@@ -246,7 +251,7 @@ async def launch(db: Session, config: dict, tournament: models.Tournament, match
         raise ServerError("not_ready", "the match is not ready, or already played")
     key = match_key(match)
     async with _lock:
-        existing = _row_for(db, tournament.id, key)
+        existing = row_for(db, tournament.id, key)
         if existing:
             return existing
         pool = [s for s in await list_servers(db, config) if s["lc_game_id"] == game.lancommander_id.lower()]
@@ -311,7 +316,8 @@ def waiting_matches(db: Session) -> List[dict]:
     given = {(row.tournament_id, row.section, row.round, row.number)
              for row in db.query(models.LanCommanderMatchServer).all()}
     waiting = []
-    tournaments = db.query(models.Tournament).join(models.Game).filter(
+    # Not the hidden ones (paused, being prepared, cancelled): their players are not called to play either
+    tournaments = visible_tournaments(db).join(models.Game).filter(
         models.Tournament.status == "RUNNING", models.Game.lancommander_id.isnot(None)).order_by(models.Tournament.id).all()
     for tournament in tournaments:
         matches = [m for m in (tournament.bracket if isinstance(tournament.bracket, list) else [])
@@ -360,6 +366,12 @@ async def reconcile(db: Session) -> dict:
                 continue
             logger.info("LANCommander servers: %s", exc.detail or exc.code)
             break   # LANCommander does not answer, or does not let Alanbix in: no use trying the other matches
+    # A launch cut short by a restart of Alanbix would stay "starting" for ever
+    for row in db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.status == "starting").all():
+        if row.created_at and utcnow() - row.created_at > STARTING_MAX:
+            row.status, row.detail = "failed", "interrupted"
+            changed = True
+    db.commit()
     # A server that died under its match is said so
     rows = db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.status == "running").all()
     if rows:

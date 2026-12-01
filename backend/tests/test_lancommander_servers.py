@@ -184,6 +184,8 @@ def test_asking_twice_keeps_the_same_server(client, db_session, server):
     first, again = _give(client, cup, 1).json(), _give(client, cup, 1).json()
     assert first["id"] == again["id"]
     assert server.calls.count(f"POST /api/Server/{SERVER_1}/Start") == 1
+    # and the two players were told once each
+    assert db_session.query(models.Notification).filter(models.Notification.category == "match_ready").count() == 2
 
 
 def test_each_match_its_own_server_and_none_left_is_said(client, db_session, server):
@@ -371,3 +373,39 @@ def test_the_assistant_knows_where_the_players_match_is_played(client, db_sessio
     assert "Server of their match Player1 vs Player2: Arena 1 (lan-server.test:27015)" in mine
     theirs = live_context_block(db_session, models, other, "fr")
     assert "LANCommander" in theirs and "Serveur de son match" not in theirs
+
+
+# ------------------------------------------------------------------ review fixes
+def test_a_launch_cut_short_by_a_restart_does_not_stay_starting(client, db_session, server):
+    import datetime
+    from app.clock import utcnow
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    row = models.LanCommanderMatchServer(tournament_id=cup.id, section=1, round=1, number=1, players=servers._signature(cup.bracket[0]),
+                                         lc_server_id=SERVER_1, name="Arena 1", host="h", port=1, label="x", status="starting",
+                                         created_at=utcnow() - datetime.timedelta(minutes=1))
+    db_session.add(row)
+    db_session.commit()
+    assert asyncio.run(servers.reconcile(db_session))["changed"] is False   # a launch may still be at work
+    row.created_at = utcnow() - datetime.timedelta(minutes=10)
+    db_session.commit()
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    assert (row.status, row.detail) == ("failed", "interrupted")
+
+
+def test_a_hidden_tournament_gets_no_server_and_shows_none_to_players(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    client.put(f"/lancommander/games/{cup.game_id}/servers", json={"auto_server": True})
+    cup.is_hidden = True
+    db_session.commit()
+    assert asyncio.run(servers.reconcile(db_session)) == {"changed": False, "launched": []}
+    assert client.get("/lancommander/servers").json()["waiting"] == []
+
+    # one given by hand by an organiser all the same: the organisers see it, the players do not
+    assert _give(client, cup, 1).status_code == 200
+    assert len(client.get("/lancommander/match-servers").json()["servers"]) == 1
+    _as(_player(db_session, "Player5"))
+    assert client.get("/lancommander/match-servers").json()["servers"] == []

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .. import auth, database, models
 from .. import lancommander as lc
 from .. import lancommander_servers as servers
+from ..visibility import visible_tournaments
 from ..websockets import manager as ws_manager
 from .notifications import localized_text, notify_user
 
@@ -54,10 +55,13 @@ def match_servers(db: Session = Depends(database.get_db), user: models.User = De
     if not lc.is_enabled(lc.get_config(db)):
         return {"enabled": False, "servers": []}
     rows = db.query(models.LanCommanderMatchServer).order_by(models.LanCommanderMatchServer.id).all()
-    games = {t.id: (t.game.lancommander_id if t.game else None) for t in db.query(models.Tournament).filter(
+    # Players do not see the servers of a tournament hidden from them
+    tournaments = db.query(models.Tournament) if user.is_admin else visible_tournaments(db)
+    games = {t.id: (t.game.lancommander_id if t.game else None) for t in tournaments.filter(
         models.Tournament.id.in_([row.tournament_id for row in rows])).all()} if rows else {}
     return {"enabled": True,
-            "servers": [{**servers.view(row), "lancommander_id": games.get(row.tournament_id)} for row in rows]}
+            "servers": [{**servers.view(row), "lancommander_id": games[row.tournament_id]}
+                        for row in rows if row.tournament_id in games]}
 
 
 # ------------------------------------------------------------------ administrators
@@ -133,6 +137,9 @@ async def give_server(data: dict, db: Session = Depends(database.get_db),
     match = servers.find_match(tournament, key) if tournament and key else None
     if not match or tournament.status != "RUNNING":
         raise HTTPException(status_code=404, detail={"code": "lancommander_not_ready"})
+    existing = servers.row_for(db, tournament.id, key)
+    if existing:
+        return servers.view(existing)   # asked twice: the same server, and the players are not told again
     try:
         row = await servers.launch(db, config, tournament, match, str(data.get("server_id") or "") or None)
     except servers.ServerError as exc:
