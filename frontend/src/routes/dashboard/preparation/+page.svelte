@@ -4,22 +4,27 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
 	import { api } from '$lib/api';
-	import { t } from '$lib/i18nStore';
+	import { t, currentLang } from '$lib/i18nStore';
 	import { wsMessageStore } from '$lib/ws';
 	import Icon from '$lib/components/Icon.svelte';
 
 	let loading = true;
-	let prep = null; // { enabled, server_url, account, games }
+	let prep = null; // { enabled, server_url, account, games, pilote }
 	let code = '';
 	let secondsLeft = 0;
 	let codeError = '';
 	let asking = false;
 	let timer = null;
+	let downloaded = false;
+	// Alanbix Pilote runs on the PC: on a phone, or on a system it has no version for, the page says so
+	const onWindows = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
+	const PILOTE_STEPS = ['network', 'launcher', 'games'];
 
 	$: games = prep?.games || [];
 	$: linked = games.filter(g => g.status !== 'unlinked');
 	$: installed = linked.filter(g => g.status === 'installed').length;
 	$: pcReady = linked.length > 0 && installed === linked.length;
+	$: piloteSteps = PILOTE_STEPS.filter(step => prep?.pilote?.steps?.[step]).map(step => ({ step, ...prep.pilote.steps[step] }));
 
 	async function load() {
 		try { prep = await api.get('/lancommander/me'); } catch { prep = { enabled: false }; }
@@ -29,7 +34,7 @@
 	onMount(load);
 
 	const unsub = wsMessageStore.subscribe(msg => {
-		if (msg?.type === 'lancommander_updated' && msg.paired) { clearInterval(timer); code = ''; } // the script used the code
+		if (msg?.type === 'lancommander_updated' && msg.paired) { clearInterval(timer); code = ''; downloaded = false; } // the script used the code
 		if (msg?.type === 'lancommander_updated' || msg?.type === 'config_updated' || msg?.type?.startsWith('tournament')) load();
 	});
 	onDestroy(() => { unsub(); clearInterval(timer); });
@@ -48,9 +53,35 @@
 			}, 1000);
 			load(); // the account now exists
 		} catch (err) {
-			const key = `lancommander_error_${(err?.code || '').replace('lancommander_', '')}`;
-			const text = get(t)(key);
-			codeError = text !== key ? text : get(t)('prep_code_error');
+			codeError = failureText(err, 'prep_code_error');
+		} finally {
+			asking = false;
+		}
+	}
+
+	function failureText(err, fallback) {
+		const key = `lancommander_error_${(err?.code || '').replace('lancommander_', '')}`;
+		const text = get(t)(key);
+		return text !== key ? text : get(t)(fallback);
+	}
+
+	// The file comes with this site's address and a fresh code inside: nothing to type
+	async function downloadPilote() {
+		asking = true;
+		codeError = '';
+		try {
+			const res = await api.post('/lancommander/pilote', { platform: 'windows', origin: window.location.origin, lang: get(currentLang) });
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(new Blob([res.content], { type: 'application/octet-stream' }));
+			link.download = res.filename;
+			link.click();
+			URL.revokeObjectURL(link.href);
+			downloaded = true;
+			clearInterval(timer);
+			code = '';
+			load();
+		} catch (err) {
+			codeError = failureText(err, 'prep_code_error');
 		} finally {
 			asking = false;
 		}
@@ -89,10 +120,31 @@
 					<h2>{$t('prep_step_pc')}</h2>
 					<p>{pcReady ? $t('prep_step_pc_done') : $t('prep_step_pc_todo')}</p>
 				</div>
-				{#if !code}
-					<button type="button" class="btn-primary prep-action" disabled={asking} on:click={askCode}>{$t('prep_code_btn')}</button>
+				{#if onWindows}
+					<button type="button" class="btn-primary prep-action" disabled={asking} on:click={downloadPilote}>
+						<Icon name="download" size={15} /> {$t('prep_pilote_download')}
+					</button>
 				{/if}
 			</div>
+			{#if !onWindows}
+				<p class="prep-note">{$t('prep_pilote_other_system')}</p>
+			{:else if downloaded}
+				<p class="prep-note prep-next"><Icon name="info" size={15} /> {$t('prep_pilote_downloaded')}</p>
+			{/if}
+			{#if piloteSteps.length > 0}
+				<ul class="prep-pilote" aria-label="Alanbix Pilote"> <!-- i18n-ignore: product name -->
+					{#each piloteSteps as item (item.step)}
+						<li class="state-{item.state}">
+							<Icon name={item.state === 'done' ? 'check-circle' : item.state === 'failed' ? 'x-circle' : 'hourglass'} size={15} />
+							<span class="prep-pilote-name">{$t(`prep_pilote_step_${item.step}`)}</span>
+							<span class="prep-pilote-detail">{item.detail || $t(`prep_pilote_state_${item.state}`)}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if onWindows && !code}
+				<button type="button" class="prep-link" disabled={asking} on:click={askCode}>{$t('prep_code_btn')}</button>
+			{/if}
 			{#if code}
 				<div class="prep-code" role="status">
 					<span class="prep-code-label">{$t('prep_code_label')}</span>
@@ -161,6 +213,17 @@
 	.prep-code { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.9rem; border-radius: 10px; background: var(--hover-tint); border: 1px dashed var(--accent); }
 	.prep-code-label, .prep-code-time { font-size: 0.78rem; color: var(--text-muted); text-align: center; }
 	.prep-code-value { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 1.9rem; font-weight: 700; letter-spacing: 0.12em; color: var(--text-main); user-select: all; }
+	.prep-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+	.prep-next { display: flex; align-items: flex-start; gap: 0.4rem; color: var(--text-main); }
+	.prep-link { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; }
+	.prep-link:hover { text-decoration: underline; }
+	.prep-pilote { list-style: none; margin: 0; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; border-radius: 9px; background: var(--hover-tint); }
+	.prep-pilote li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-muted); min-width: 0; }
+	.prep-pilote li.state-running { color: var(--accent); }
+	.prep-pilote li.state-done { color: var(--success); }
+	.prep-pilote li.state-failed { color: var(--danger); }
+	.prep-pilote-name { font-weight: 700; color: var(--text-main); flex-shrink: 0; }
+	.prep-pilote-detail { min-width: 0; overflow-wrap: anywhere; }
 	.prep-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
 	.prep-error { margin: 0; display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.8rem; color: var(--danger); line-height: 1.45; }
 	.prep-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }

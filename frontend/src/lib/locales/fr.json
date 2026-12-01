@@ -2189,8 +2189,8 @@
   "prep_step_tournaments_btn": "Voir les tournois",
   "prep_step_pc": "Mon PC",
   "prep_step_pc_done": "Votre PC est prêt : tous les jeux de vos tournois sont installés.",
-  "prep_step_pc_todo": "Lancez Alanbix Pilote sur votre PC et donnez-lui un code. Il installe le lanceur de jeux puis les jeux de vos tournois.",
-  "prep_code_btn": "Obtenir un code",
+  "prep_step_pc_todo": "Téléchargez Alanbix Pilote et lancez-le sur votre PC. Il installe le lanceur de jeux puis les jeux de vos tournois.",
+  "prep_code_btn": "Alanbix Pilote demande un code : en obtenir un",
   "prep_code_label": "Code à saisir dans Alanbix Pilote",
   "prep_code_time": "Valable encore {time}, une seule fois.",
   "prep_code_error": "Le code n'a pas pu être créé. Réessayez dans un instant ou prévenez un organisateur.",
@@ -2205,5 +2205,14 @@
   "prep_status_unlinked": "À part",
   "prep_open_launcher": "Ouvrir dans le lanceur de jeux (sur ce PC)",
   "prep_failed_hint": "Une installation a raté. Relancez-la depuis le lanceur de jeux, ou prévenez un organisateur.",
-  "prep_unlinked_hint": "Les jeux marqués « À part » ne passent pas par le serveur de jeux : voyez la page Infos."
+  "prep_unlinked_hint": "Les jeux marqués « À part » ne passent pas par le serveur de jeux : voyez la page Infos.",
+  "prep_pilote_download": "Télécharger Alanbix Pilote",
+  "prep_pilote_downloaded": "Lancez le fichier téléchargé dans les dix minutes : il contient déjà votre code. Si Windows affiche un avertissement, choisissez « Informations complémentaires » puis « Exécuter quand même ».",
+  "prep_pilote_other_system": "Alanbix Pilote se lance sur un PC sous Windows. Ouvrez cette page sur votre PC de jeu pour le télécharger.",
+  "prep_pilote_step_network": "Réseau",
+  "prep_pilote_step_launcher": "Lanceur de jeux",
+  "prep_pilote_step_games": "Jeux",
+  "prep_pilote_state_running": "En cours…",
+  "prep_pilote_state_done": "Terminé",
+  "prep_pilote_state_failed": "Échec"
 }

@@ -2189,8 +2189,8 @@
   "prep_step_tournaments_btn": "See the tournaments",
   "prep_step_pc": "My PC",
   "prep_step_pc_done": "Your PC is ready: every game of your tournaments is installed.",
-  "prep_step_pc_todo": "Start Alanbix Pilote on your PC and give it a code. It installs the game launcher, then the games of your tournaments.",
-  "prep_code_btn": "Get a code",
+  "prep_step_pc_todo": "Download Alanbix Pilote and start it on your PC. It installs the game launcher, then the games of your tournaments.",
+  "prep_code_btn": "Alanbix Pilote asks for a code: get one",
   "prep_code_label": "Code to type into Alanbix Pilote",
   "prep_code_time": "Valid for {time} more, once.",
   "prep_code_error": "The code could not be made. Try again in a moment or tell an organiser.",
@@ -2205,5 +2205,14 @@
   "prep_status_unlinked": "Another way",
   "prep_open_launcher": "Open in the game launcher (on this PC)",
   "prep_failed_hint": "An install failed. Start it again from the game launcher, or tell an organiser.",
-  "prep_unlinked_hint": "Games marked \"Another way\" do not go through the game server: see the Info page."
+  "prep_unlinked_hint": "Games marked \"Another way\" do not go through the game server: see the Info page.",
+  "prep_pilote_download": "Download Alanbix Pilote",
+  "prep_pilote_downloaded": "Start the downloaded file within ten minutes: your code is already in it. If Windows shows a warning, pick \"More info\" then \"Run anyway\".",
+  "prep_pilote_other_system": "Alanbix Pilote runs on a Windows PC. Open this page on your gaming PC to download it.",
+  "prep_pilote_step_network": "Network",
+  "prep_pilote_step_launcher": "Game launcher",
+  "prep_pilote_step_games": "Games",
+  "prep_pilote_state_running": "In progress…",
+  "prep_pilote_state_done": "Done",
+  "prep_pilote_state_failed": "Failed"
 }

@@ -79,6 +79,8 @@ def server(monkeypatch):
     monkeypatch.setattr(lc, "_client", fake.client)
     lc_router._pairing_codes.clear()
     lc_router._pairing_failures.clear()
+    lc_router._pilote_tokens.clear()
+    lc_router._pilote_progress.clear()
     return fake
 
 
@@ -336,3 +338,54 @@ def test_reports_about_unknown_accounts_or_other_events_are_accepted_and_ignored
     other = {"eventType": "server.user.login", "actorId": "x", "targetId": "y"}
     for event in (stranger, other, ["not", "an", "object"]):
         assert client.post("/lancommander/webhook", **_signed(secret, event)).status_code == 200
+
+
+# ------------------------------------------------------------------ Alanbix Pilote
+def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_session, server):
+    _enable(client)
+    _as(_player(db_session))
+    res = client.post("/lancommander/pilote", json={"platform": "windows", "origin": "http://lan-site.test:41481/", "lang": "en"})
+    assert res.status_code == 200, res.text
+    pilote = res.json()
+    assert pilote["filename"] == "Alanbix-Pilote.cmd"
+    content = pilote["content"]
+    assert content.startswith("<# :\r\n@echo off") and "\n" not in content.replace("\r\n", "")
+    assert "$AlanbixUrl = 'http://lan-site.test:41481'" in content and "$Lang = 'en'" in content
+    assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "__LANG__" not in content
+
+    code = content.split("$Code = '")[1].split("'")[0]
+    assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
+
+
+def test_pilote_refuses_anything_but_a_plain_address_a_language_and_a_known_system(client, db_session, server):
+    _enable(client)
+    _as(_player(db_session))
+    good = {"platform": "windows", "origin": "http://lan-site.test:41481", "lang": "fr"}
+    for bad in ({"origin": "http://x'; Remove-Item C:/ -Recurse; '"}, {"origin": "lan-site.test"}, {"origin": "http://lan-site.test/path"},
+                {"lang": "f'r"}, {"platform": "amiga"}):
+        assert client.post("/lancommander/pilote", json={**good, **bad}).status_code == 400, bad
+
+
+def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, db_session, server):
+    _enable(client)
+    player = _player(db_session)
+    _as(player)
+    assert client.get("/lancommander/me").json()["pilote"] is None
+
+    code = client.post("/lancommander/pairing").json()["code"]
+    token = client.post("/lancommander/setup", json={"code": code}).json()["report_token"]
+    assert client.get("/lancommander/me").json()["pilote"]["steps"] == {}
+
+    step = {"token": token, "step": "games", "state": "running", "detail": "Alpha Arena (1/2)"}
+    assert client.post("/lancommander/progress", json=step).status_code == 200
+    assert client.get("/lancommander/me").json()["pilote"]["steps"] == {"games": {"state": "running", "detail": "Alpha Arena (1/2)"}}
+
+    assert client.post("/lancommander/progress", json={**step, "token": "someone-else"}).status_code == 404
+    assert client.post("/lancommander/progress", json={**step, "step": "format-disk"}).status_code == 400
+    assert client.post("/lancommander/progress", json={**step, "state": "exploded"}).status_code == 400
+
+    # A new run starts from a clean slate, and the previous run's token stops working
+    code = client.post("/lancommander/pairing").json()["code"]
+    client.post("/lancommander/setup", json={"code": code})
+    assert client.get("/lancommander/me").json()["pilote"]["steps"] == {}
+    assert client.post("/lancommander/progress", json=step).status_code == 404

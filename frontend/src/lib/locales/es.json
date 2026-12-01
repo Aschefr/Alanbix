@@ -2189,8 +2189,8 @@
   "prep_step_tournaments_btn": "Ver los torneos",
   "prep_step_pc": "Mi PC",
   "prep_step_pc_done": "Su PC está listo: todos los juegos de sus torneos están instalados.",
-  "prep_step_pc_todo": "Inicie Alanbix Pilote en su PC y dele un código. Instala el lanzador de juegos y después los juegos de sus torneos.",
-  "prep_code_btn": "Obtener un código",
+  "prep_step_pc_todo": "Descargue Alanbix Pilote e inícielo en su PC. Instala el lanzador de juegos y después los juegos de sus torneos.",
+  "prep_code_btn": "Alanbix Pilote pide un código: obtener uno",
   "prep_code_label": "Código para escribir en Alanbix Pilote",
   "prep_code_time": "Válido {time} más, una sola vez.",
   "prep_code_error": "No se pudo crear el código. Inténtelo de nuevo en un momento o avise a un organizador.",
@@ -2205,5 +2205,14 @@
   "prep_status_unlinked": "Aparte",
   "prep_open_launcher": "Abrir en el lanzador de juegos (en este PC)",
   "prep_failed_hint": "Una instalación ha fallado. Vuelva a lanzarla desde el lanzador de juegos o avise a un organizador.",
-  "prep_unlinked_hint": "Los juegos marcados «Aparte» no pasan por el servidor de juegos: consulte la página de información."
+  "prep_unlinked_hint": "Los juegos marcados «Aparte» no pasan por el servidor de juegos: consulte la página de información.",
+  "prep_pilote_download": "Descargar Alanbix Pilote",
+  "prep_pilote_downloaded": "Inicie el archivo descargado en los próximos diez minutos: ya contiene su código. Si Windows muestra una advertencia, elija «Más información» y luego «Ejecutar de todas formas».",
+  "prep_pilote_other_system": "Alanbix Pilote se ejecuta en un PC con Windows. Abra esta página en su PC de juego para descargarlo.",
+  "prep_pilote_step_network": "Red",
+  "prep_pilote_step_launcher": "Lanzador de juegos",
+  "prep_pilote_step_games": "Juegos",
+  "prep_pilote_state_running": "En curso…",
+  "prep_pilote_state_done": "Terminado",
+  "prep_pilote_state_failed": "Error"
 }

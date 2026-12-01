@@ -1,6 +1,8 @@
 """Link with a LANCommander server: admin settings, the player's preparation, the setup script, the webhook."""
 import datetime
 import json
+import os
+import re
 import secrets
 import time as _time
 
@@ -20,6 +22,12 @@ _pairing_codes: dict[str, tuple[int, float]] = {}  # code -> (user id, expiry)
 # Wrong codes from one address: after a few, that address waits
 _PAIRING_MAX_FAILURES = 8
 _pairing_failures: dict[str, list[float]] = {}
+# What Alanbix Pilote says it is doing, shown live on the player's page. In memory, like the codes.
+PILOTE_STEPS = ("network", "launcher", "games")
+PILOTE_STATES = ("running", "done", "failed")
+_pilote_tokens: dict[str, int] = {}   # report token -> user id
+_pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
+PILOTE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "pilote")
 
 
 def _enabled_config(db: Session) -> dict:
@@ -123,6 +131,7 @@ def my_preparation(db: Session = Depends(database.get_db), user: models.User = D
         "server_url": config["url"],
         "account": {"username": account.lc_username} if account else None,
         "games": games,
+        "pilote": _pilote_progress.get(user.id),
     }
 
 
@@ -134,12 +143,43 @@ async def new_pairing_code(db: Session = Depends(database.get_db), user: models.
         await lc.player_account(db, config, user)
     except lc.LanCommanderError as exc:
         raise _failure(exc)
+    return {"code": _new_code(user.id), "expires_in": PAIRING_TTL}
+
+
+def _new_code(user_id: int) -> str:
+    """A fresh code for this player; their previous one stops working."""
     now = _time.monotonic()
-    for code in [c for c, (uid, expiry) in _pairing_codes.items() if uid == user.id or expiry < now]:
+    for code in [c for c, (uid, expiry) in _pairing_codes.items() if uid == user_id or expiry < now]:
         _pairing_codes.pop(code, None)
     code = "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(8))
-    _pairing_codes[code] = (user.id, now + PAIRING_TTL)
-    return {"code": f"{code[:4]}-{code[4:]}", "expires_in": PAIRING_TTL}
+    _pairing_codes[code] = (user_id, now + PAIRING_TTL)
+    return f"{code[:4]}-{code[4:]}"
+
+
+@router.post("/pilote")
+async def download_pilote(data: dict, db: Session = Depends(database.get_db),
+                          user: models.User = Depends(auth.get_current_user)):
+    """Alanbix Pilote for the player's system, already holding this server's address and a fresh code."""
+    config = _enabled_config(db)
+    origin = str(data.get("origin") or "").rstrip("/")
+    lang = str(data.get("lang") or "")
+    # Both values end up inside a script: nothing but an address and a language code may get in
+    if not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?", origin) or not re.fullmatch(r"[a-z]{2}", lang or "fr"):
+        raise HTTPException(status_code=400, detail={"code": "lancommander_bad_url"})
+    if data.get("platform") != "windows":
+        raise HTTPException(status_code=400, detail={"code": "pilote_platform_unknown"})
+    try:
+        await lc.player_account(db, config, user)
+    except lc.LanCommanderError as exc:
+        raise _failure(exc)
+    with open(os.path.join(PILOTE_DIR, "alanbix-pilote.ps1"), encoding="utf-8") as f:
+        script = f.read()
+    script = script.replace("__ALANBIX_URL__", origin).replace("__CODE__", _new_code(user.id)).replace("__LANG__", lang or "fr")
+    with open(os.path.join(PILOTE_DIR, "windows-header.cmd"), encoding="utf-8") as f:
+        header = f.read()
+    # cmd.exe wants Windows line ends
+    content = "\r\n".join((header + script).splitlines()) + "\r\n"
+    return {"filename": "Alanbix-Pilote.cmd", "content": content, "expires_in": PAIRING_TTL}
 
 
 @router.post("/setup")
@@ -167,10 +207,16 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
     except lc.LanCommanderError as exc:
         _pairing_codes[code] = (user.id, expiry)  # the script may try again with the same code
         raise _failure(exc)
+    for token in [t for t, uid in _pilote_tokens.items() if uid == user.id]:
+        _pilote_tokens.pop(token, None)
+    report_token = secrets.token_urlsafe(24)
+    _pilote_tokens[report_token] = user.id
+    _pilote_progress[user.id] = {"steps": {}, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     await ws_manager.send_to_user(user.id, {"type": "lancommander_updated", "paired": True})
     return {
         "server_url": config["url"],
         "username": user.username,
+        "report_token": report_token,
         "token": {
             "access_token": account.access_token,
             "refresh_token": account.refresh_token,
@@ -178,6 +224,22 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
         },
         "games": [{"id": g["lancommander_id"], "name": g["name"]} for g in games],
     }
+
+
+@router.post("/progress")
+async def pilote_progress(data: dict):
+    """Alanbix Pilote tells where it is. Only the token it received with the player's session is accepted."""
+    user_id = _pilote_tokens.get(str(data.get("token") or ""))
+    if not user_id:
+        raise HTTPException(status_code=404, detail={"code": "pilote_token_unknown"})
+    step, state = data.get("step"), data.get("state")
+    if step not in PILOTE_STEPS or state not in PILOTE_STATES:
+        raise HTTPException(status_code=400, detail={"code": "pilote_progress_invalid"})
+    progress = _pilote_progress.setdefault(user_id, {"steps": {}})
+    progress["steps"][step] = {"state": state, "detail": str(data.get("detail") or "")[:120]}
+    progress["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    await ws_manager.send_to_user(user_id, {"type": "lancommander_updated"})
+    return {"ok": True}
 
 
 # ------------------------------------------------------------------ LANCommander
