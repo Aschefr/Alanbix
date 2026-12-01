@@ -555,7 +555,8 @@ $Work = {
     try {
         Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
             ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its settings and library are about to change
-        if (Test-Path -LiteralPath $exe) { Set-Step 'launcher' 'done' $S.T.launcher_present }
+        $freshLauncher = -not (Test-Path -LiteralPath $exe)
+        if (-not $freshLauncher) { Set-Step 'launcher' 'done' $S.T.launcher_present }
         else {
             Set-Step 'launcher' 'running' ($S.T.launcher_download -f 0); Send-Progress 'launcher' 'running' ''
             $zip = Join-Path $env:TEMP 'AlanbixPilote-launcher.zip'
@@ -628,7 +629,9 @@ $Work = {
             $i++; $S.Progress = [int](100 * ($i - 1) / $games.Count)
             Set-Step 'games' 'running' ($S.T.game_installing -f $game.name, $i, $games.Count)
             Send-Progress 'games' 'running' "$($game.name) ($i/$($games.Count))"
-            if (Test-GameInstalled $game.id) { $ready++; continue }
+            # A game folder left by an earlier launcher is unknown to a launcher installed just now:
+            # only a launcher that was already there is trusted on what it has installed
+            if (-not $freshLauncher -and (Test-GameInstalled $game.id)) { $ready++; continue }
             [void](Invoke-Launcher @('Install', '--GameId', $game.id))
             if (Test-GameInstalled $game.id) { $ready++ } else { $failed += $game.name }
         }
