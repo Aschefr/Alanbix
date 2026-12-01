@@ -126,11 +126,25 @@ Each card to switch off has its own box, ticked in advance: the player unticks t
 
 **Skip** leaves the step out: the launcher and the games are installed all the same.
 
-Once the step is done, the link **Detail of the network settings** shows, line by line, what was changed on the PC.
+Once the step is done, the link **Detail of the changes** shows, line by line, what was changed on the PC.
 
-The state before is saved. At the end of the LAN, the player starts Alanbix Pilote again and clicks **Put the network back**; the detail then lists what was put back.
+The state before is saved: the cleaning after the LAN puts it back (see below).
 
 It is the only step that asks for administrator rights. The launcher and the games are installed as the player.
+
+### After the LAN: cleaning the PC up
+
+Once its work is over, the window offers **After the LAN: clean this PC up**. The link opens three boxes:
+
+* **Put the network back as it was** (ticked): cards switched on again, original address and DNS, NetBIOS, network type, firewall rules removed. Windows asks for administrator rights again.
+* **Remove the LANCommander launcher and its shortcut** (ticked): its folder, with its session and settings, the Desktop shortcut and the `lancommander://` links.
+* **Delete the games the launcher installed** (not ticked): the game folders that carry the launcher's mark, named in the box. Saves kept inside a game's folder go with it, which is why the box is not ticked in advance.
+
+Only what the launcher and Alanbix Pilote put on the PC is removed. A games folder that still holds something else stays in place.
+
+The cleaning works without Alanbix, so also once back home: the player starts their `Alanbix-Pilote.cmd` file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
+
+The player's LANCommander account stays on the server: running Alanbix Pilote at the next LAN installs everything again.
 
 ---
 

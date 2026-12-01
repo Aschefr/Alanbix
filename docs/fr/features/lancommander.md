@@ -126,11 +126,25 @@ Chaque carte à couper a sa case, cochée d'avance : le joueur décoche celles q
 
 **Passer** saute l'étape : le lanceur et les jeux s'installent quand même.
 
-Une fois l'étape faite, le lien **Détail des réglages réseau** montre, ligne par ligne, ce qui a été changé sur le PC.
+Une fois l'étape faite, le lien **Détail des changements** montre, ligne par ligne, ce qui a été changé sur le PC.
 
-L'état d'avant est sauvegardé. À la fin de la LAN, le joueur relance Alanbix Pilote et clique **Remettre le réseau comme avant** ; le détail liste alors ce qui a été remis.
+L'état d'avant est sauvegardé : le nettoyage d'après la LAN le remet (voir plus bas).
 
 C'est la seule étape qui demande les droits d'administrateur. Le lanceur et les jeux sont installés avec le compte du joueur.
+
+### Après la LAN : nettoyer le PC
+
+Une fois son travail fini, la fenêtre propose **Après la LAN : nettoyer ce PC**. Le lien ouvre trois cases :
+
+* **Remettre le réseau comme avant** (cochée) : cartes rallumées, adresse et DNS d'origine, NetBIOS, type de réseau, règles de pare-feu retirées. Windows redemande les droits d'administrateur.
+* **Retirer le lanceur LANCommander et son raccourci** (cochée) : son dossier, avec sa session et ses réglages, le raccourci du Bureau et les liens `lancommander://`.
+* **Supprimer les jeux installés par le lanceur** (décochée) : les dossiers de jeux qui portent la marque du lanceur, nommés dans la case. Les sauvegardes rangées dans le dossier d'un jeu partent avec lui, c'est pourquoi la case n'est pas cochée d'avance.
+
+Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dossier de jeux qui contient encore autre chose reste en place.
+
+Le nettoyage fonctionne sans Alanbix, donc aussi une fois rentré chez soi : le joueur relance son fichier `Alanbix-Pilote.cmd`. La connexion à Alanbix échoue, ce qui est normal loin de la LAN, et le lien de nettoyage est proposé quand même. Tant que le serveur LANCommander est joignable, les jeux sont désinstallés par le lanceur et Alanbix les affiche « Désinstallé » ; sinon leurs dossiers sont simplement supprimés.
+
+Le compte LANCommander du joueur reste sur le serveur : relancer Alanbix Pilote à la LAN suivante réinstalle tout.
 
 ---
 
