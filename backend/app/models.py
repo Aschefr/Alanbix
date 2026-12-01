@@ -43,6 +43,7 @@ class Game(Base):
     image_url = Column(String, nullable=True)
     rules = Column(Text, nullable=True)
     default_config = Column(JSON, nullable=True) # e.g. team_size, bracket_type
+    lancommander_id = Column(String, nullable=True) # same game on the linked LANCommander server
     
     tournaments = relationship("Tournament", back_populates="game", cascade="all, delete-orphan")
 
@@ -317,3 +318,24 @@ class PublicChatMessage(Base):
     reply_to         = relationship("PublicChatMessage", remote_side=[id], foreign_keys=[reply_to_id], backref="replies")
 
 
+class LanCommanderAccount(Base):
+    """A player's account on the linked LANCommander server, opened by Alanbix.
+    The password is one Alanbix generated for that server only: it renews the session."""
+    __tablename__ = "lancommander_accounts"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    lc_user_id = Column(String, index=True)  # the id LANCommander names in its webhooks
+    lc_username = Column(String)
+    password = Column(String)
+    access_token = Column(Text)
+    refresh_token = Column(Text)
+    expires_at = Column(DateTime, nullable=True)
+
+
+class LanCommanderInstall(Base):
+    """Last install outcome LANCommander reported for a player and a game."""
+    __tablename__ = "lancommander_installs"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    lc_game_id = Column(String, index=True)
+    status = Column(String)  # installed, failed, removed
+    updated_at = Column(DateTime, default=utcnow)
