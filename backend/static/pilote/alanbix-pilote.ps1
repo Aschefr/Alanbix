@@ -60,8 +60,20 @@ if ($NetworkTask) {
     # in simulation it is only listed
     function Invoke-System([string]$What, [scriptblock]$Do) { $script:Log.Add($What); if (-not $Simulation) { & $Do } }
     function Read-State { if (Test-Path -LiteralPath $stateFile) { Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json } }
-    function Write-State($State) {
+    $WatchTask = 'Alanbix Pilote - pare-feu des jeux'
+    # The script that task runs (firewall-watch.ps1, put here by Alanbix when it hands this file out)
+#__WATCH__#
+    # The folder of the saved state also holds what a task run by the system reads. Anyone may create a folder
+    # under ProgramData: whoever made this one first, only administrators may write in it from now on.
+    function Protect-StateDir {
         New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+        if ($Simulation) { return }
+        & icacls $stateDir /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
+        & icacls $stateDir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q | Out-Null
+        & icacls (Join-Path $stateDir '*') /reset /T /C /Q | Out-Null
+    }
+    function Write-State($State) {
+        Protect-StateDir
         $State | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $stateFile -Encoding UTF8
     }
     function Add-ToState([string]$List, [string[]]$Values) {
@@ -163,6 +175,29 @@ if ($NetworkTask) {
                 Add-ToState 'DisabledBlockRules' @($blocking | ForEach-Object Name)
             }
         }
+        $script:Allowed = @($wanted)
+    }
+
+    # A game installed later from the launcher would make Windows ask at its first start. A scheduled task,
+    # run by the system every minute, gives each new program of the games folders its rule: the firewall
+    # knows programs, not folders. The cleaning after the LAN removes it.
+    function Install-GamesWatch([string[]]$Folders) {
+        $folders = @($Folders | Where-Object { $_ })
+        if (-not $folders.Count) { return }
+        Invoke-System ($T.log_watch_on -f ($folders -join ', ')) {
+            Protect-StateDir
+            $watchFile = Join-Path $stateDir 'firewall-watch.ps1'
+            Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue   # never a file someone else put there
+            Set-Content -LiteralPath $watchFile -Value $WatchScript -Encoding UTF8
+            @{ folders = $folders } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stateDir 'firewall-watch.json') -Encoding UTF8
+            # the programs just let through are known to it: it only adds the ones that come later
+            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | ForEach-Object { "P|$_" }))
+            $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchFile`""
+            $triggers = @((New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)), (New-ScheduledTaskTrigger -AtStartup))
+            $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -RunLevel Highest
+            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+            Register-ScheduledTask -TaskName $WatchTask -Action $action -Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null
+        }
     }
 
     function Undo-LanNetwork {
@@ -203,8 +238,12 @@ if ($NetworkTask) {
         foreach ($name in @($state.DisabledBlockRules)) {
             if ($name) { Invoke-System ($T.log_fw_block_back -f $name) { Enable-NetFirewallRule -Name $name -ErrorAction SilentlyContinue } }
         }
+        if ($Simulation -or (Get-ScheduledTask -TaskName $WatchTask -ErrorAction SilentlyContinue)) {
+            Invoke-System $T.log_watch_off { Unregister-ScheduledTask -TaskName $WatchTask -Confirm:$false }
+        }
         Invoke-System $T.log_state_removed {
             Remove-Item -LiteralPath $stateFile -Force
+            Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue
             # its folder goes with it, once empty: nothing of this script stays on the PC
             if (-not (Get-ChildItem -LiteralPath $stateDir -Force | Select-Object -First 1)) { Remove-Item -LiteralPath $stateDir -Force -ErrorAction SilentlyContinue }
         }
@@ -216,7 +255,7 @@ if ($NetworkTask) {
         try {
             switch ($Request.task) {
                 'network' { Set-LanNetwork $Request }
-                'firewall' { Update-Firewall @($Request.programs) }
+                'firewall' { Update-Firewall @($Request.programs); Install-GamesWatch @($Request.folders) }
                 'undo' { Undo-LanNetwork }
                 default { throw "unknown task: $($Request.task)" }
             }
@@ -654,7 +693,7 @@ $Work = {
         if (-not $networkOn) { return }
         try {
             $programs = @(Get-GamePrograms)
-            $result = Send-NetworkRequest @{ task = 'firewall'; programs = $programs }
+            $result = Send-NetworkRequest @{ task = 'firewall'; programs = $programs; folders = @(Get-GamesDirs) }
             $S.NetworkLog = @($S.NetworkLog) + @($result.log)
             if ($result.ok) { Set-Step 'network' 'done' ($S.T.net_done_firewall -f $programs.Count) }
             else { Set-Step 'network' 'failed' "$($result.error)"; Send-Progress 'network' 'failed' "$($result.error)" }

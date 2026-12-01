@@ -127,7 +127,7 @@ Elle reprend des réglages éprouvés en LAN, et ne s'applique qu'après un clic
 * la carte de la LAN passe en adresse automatique ;
 * NetBIOS est coupé sur cette carte ;
 * le réseau passe en « Privé » ;
-* le pare-feu laisse entrer le lanceur et les jeux installés.
+* le pare-feu laisse entrer le lanceur et les jeux installés, y compris ceux que le joueur installera plus tard depuis le lanceur.
 
 Chaque carte à couper a sa case, cochée d'avance : le joueur décoche celles qu'il veut garder allumées, par exemple un VPN dont il a besoin. Le reste de la liste s'applique en bloc.
 
@@ -137,6 +137,10 @@ Une fois l'étape faite, le lien **Détail des changements** montre, ligne par l
 
 L'état d'avant est sauvegardé : le nettoyage d'après la LAN le remet (voir plus bas).
 
+**Les jeux installés plus tard.** Le pare-feu de Windows autorise des programmes, pas des dossiers. Pour qu'un jeu installé après coup depuis le lanceur ne fasse pas apparaître la question du pare-feu à son premier lancement, Alanbix Pilote pose une tâche planifiée, « Alanbix Pilote - pare-feu des jeux ». Chaque minute, elle donne sa règle, pour les réseaux privés seulement, à chaque nouveau programme trouvé dans un dossier de jeu qui porte la marque du lanceur. Son script se lit dans `%ProgramData%\AlanbixPilote`, un dossier que seuls les administrateurs peuvent modifier. Le nettoyage d'après la LAN retire la tâche, son script et les règles.
+
+À savoir : un jeu lancé dans la minute qui suit son installation peut encore faire apparaître la question. Et tout programme déposé dans un dossier de jeu du lanceur reçoit sa règle sans que Windows le demande : c'est le but, le temps de la LAN.
+
 C'est la seule étape qui demande les droits d'administrateur. Le lanceur et les jeux sont installés avec le compte du joueur.
 
 ### Sous Linux
@@ -145,7 +149,7 @@ Il faut `python3`, présent sur presque toutes les distributions. Alanbix Pilote
 
 Ce qui diffère de Windows :
 
-* **Réseau** : l'étape ne fonctionne qu'avec NetworkManager. Elle coupe les autres connexions (Wi-Fi, VPN), une case par connexion, remplace une adresse fixe par une adresse automatique, et ouvre le pare-feu `ufw` aux PC du réseau de la LAN quand il est actif. Seul ce dernier point demande le mot de passe d'administration. Un pare-feu `firewalld` est laissé tel quel, ce que le détail signale. Quand il n'y a rien à changer, l'étape le dit et ne demande rien.
+* **Réseau** : l'étape ne fonctionne qu'avec NetworkManager. Elle coupe les autres connexions (Wi-Fi, VPN), une case par connexion, remplace une adresse fixe par une adresse automatique, et ouvre le pare-feu actif, `ufw` ou `firewalld` (zone « trusted »), aux PC du réseau de la LAN. Seul ce dernier point demande le mot de passe d'administration. Un pare-feu Linux ne connaît pas les programmes : ouvert au réseau de la LAN, il laisse passer aussi les jeux installés plus tard. Quand il n'y a rien à changer, l'étape le dit et ne demande rien.
 * **Lanceur** : il est installé dans `~/.local/share/LANCommander/LANCommander.Launcher`, avec une entrée **LANCommander** dans le menu des applications. Pas de raccourci sur le Bureau.
 * **Liens** : les liens `lancommander://` sont déclarés au bureau. Alanbix Pilote protège ce fichier en écriture, parce que le lanceur le réécrit à chaque ouverture d'une façon qui lui fait perdre sa connexion quand il est lancé depuis un navigateur ; le lanceur note alors une erreur sans conséquence dans son journal.
 * **Dossier des jeux** : `~/Jeux LAN` par défaut.
@@ -158,7 +162,7 @@ Le nettoyage d'après la LAN défait tout cela de la même façon.
 
 Une fois son travail fini, la fenêtre propose **Après la LAN : nettoyer ce PC**. Le lien ouvre trois cases :
 
-* **Remettre le réseau comme avant** (cochée) : cartes rallumées, adresse et DNS d'origine, NetBIOS, type de réseau, règles de pare-feu retirées. Windows redemande les droits d'administrateur.
+* **Remettre le réseau comme avant** (cochée) : cartes rallumées, adresse et DNS d'origine, NetBIOS, type de réseau, règles de pare-feu et tâche de surveillance des jeux retirées. Windows redemande les droits d'administrateur.
 * **Retirer le lanceur LANCommander et son raccourci** (cochée) : son dossier, avec sa session et ses réglages, le raccourci du Bureau, celui que le lanceur ajoute au menu Démarrer et les liens `lancommander://`.
 * **Supprimer les jeux installés par le lanceur** (décochée) : les dossiers de jeux qui portent la marque du lanceur, nommés dans la case. Les sauvegardes rangées dans le dossier d'un jeu partent avec lui, c'est pourquoi la case n'est pas cochée d'avance.
 
@@ -206,7 +210,8 @@ Montez ce dossier dans un volume, à côté de `/app/Data`. Si les clés sont d�
 
 ## ⚠️ Limites connues
 
-* Sous Linux, l'essai a été fait sur Ubuntu 24.04 avec le bureau XFCE, depuis un terminal et avec la fenêtre. Les autres distributions, le pare-feu `firewalld`, le Wi-Fi et le téléchargement depuis un navigateur sous Linux n'ont pas été essayés.
+* Sous Linux, l'essai a été fait sur Ubuntu 24.04 avec le bureau XFCE, depuis un terminal et avec la fenêtre ; `firewalld` y a été installé pour l'essai. Les autres distributions (Fedora par exemple, où `firewalld` est le pare-feu d'origine), le Wi-Fi et le téléchargement depuis un navigateur sous Linux n'ont pas été essayés.
+* Sous Windows, la surveillance du dossier des jeux a été essayée avec des programmes copiés dans le dossier d'un jeu de test, pas avec un second jeu installé depuis le lanceur. Elle ne voit que les dossiers de jeux que le lanceur connaît au moment où Alanbix Pilote tourne : après un changement de dossier dans le lanceur, relancez Alanbix Pilote.
 * Le pourcentage d'un jeu est une estimation : le lanceur ne dit rien pendant qu'il installe, Alanbix Pilote compare donc la place prise sur le disque des jeux à la taille annoncée par le serveur. Un autre programme qui écrit sur ce disque au même moment la fausse, et un jeu réinstallé par-dessus ses fichiers reste près de 0 %. Sans taille connue, ou avec des jeux rangés sur un dossier réseau, la fenêtre indique seulement « jeu 2 sur 3 ».
 * L'essai a été fait avec un jeu de test sans prérequis. L'installation de DirectX ou de Visual C++ par LANCommander n'a pas été essayée à travers Alanbix Pilote.
 * LANCommander évolue vite. Après une mise à jour du serveur, refaites un essai complet avec un PC avant la LAN.
