@@ -45,10 +45,11 @@ INSTALL_EVENTS = {
 class LanCommanderError(Exception):
     """code: 'unreachable' (no answer, or a server error) or 'refused' (it answered no)."""
 
-    def __init__(self, code: str, detail: str = ""):
+    def __init__(self, code: str, detail: str = "", status: int = 0):
         super().__init__(detail or code)
         self.code = code
         self.detail = detail
+        self.status = status  # the HTTP status of a refusal
 
 
 # ------------------------------------------------------------------ settings
@@ -98,17 +99,19 @@ def _message(response: httpx.Response) -> str:
     return " ".join(details) or data.get("message") or f"HTTP {response.status_code}"
 
 
-async def _call(method: str, url: str, path: str, token: Optional[str] = None, body=None) -> httpx.Response:
+async def _call(method: str, url: str, path: str, token: Optional[str] = None, body=None,
+                timeout: Optional[float] = None) -> httpx.Response:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
         async with _client() as client:
-            response = await client.request(method, f"{url}{path}", headers=headers, json=body)
+            response = await client.request(method, f"{url}{path}", headers=headers, json=body, timeout=timeout or TIMEOUT)
     except httpx.HTTPError as exc:
         raise LanCommanderError("unreachable", str(exc))
     if response.status_code >= 500:
         raise LanCommanderError("unreachable", _message(response))
-    if response.status_code >= 400:
-        raise LanCommanderError("refused", _message(response))
+    # 3xx: LANCommander sends a caller it does not accept to its sign-in page
+    if response.status_code >= 300:
+        raise LanCommanderError("refused", _message(response), response.status_code)
     return response
 
 
@@ -231,11 +234,12 @@ async def player_account(db: Session, config: dict, user: models.User) -> models
     return account
 
 
-async def service_token(db: Session, config: dict) -> str:
-    """Session of Alanbix's own LANCommander account, used to read the list of games."""
+async def service_token(db: Session, config: dict, fresh: bool = False) -> str:
+    """Session of Alanbix's own LANCommander account, used to read the list of games and to run game servers.
+    fresh: sign in again, as a session keeps the rights the account had when it was opened."""
     url = config["url"]
     service = config.get("service")
-    if service and not _expired(_parse(service.get("expires_at"))):
+    if service and not fresh and not _expired(_parse(service.get("expires_at"))):
         return service["access_token"]
     if service:
         token = await login(url, service["username"], service["password"])
