@@ -13,7 +13,8 @@
     to the list of changes shown in the window: the other network cards are switched off (games look for
     matches on the wrong one otherwise), the LAN card gets its address automatically, NetBIOS is turned
     off on it, its network becomes "Private", and the firewall lets the launcher and the games in.
-    The state before is saved, and "Put the network back" restores it. This step follows Auto_LAN,
+    The state before is saved, and the cleaning offered after the LAN restores it (it can also remove the
+    launcher and the games it installed). The network step follows Auto_LAN,
     a friend's LAN kit proven at real LAN parties, with its author's agreement.
 #>
 param(
@@ -27,7 +28,9 @@ param(
     [string]$NetworkServer, # tests: plan the network step as if the LAN's server were at this address
     [string]$NetworkAnswer, # tests: 'apply' or 'skip', instead of asking in the window
     [string]$NetworkKeep,   # tests: names of cards to leave on, separated by '|', as if the player had unticked them
-    [switch]$ShowDetails,   # tests: opens the detail of the network settings before the picture
+    [switch]$ShowDetails,   # tests: opens the detail of the changes before the picture
+    [string]$Cleanup,       # tests: once the work ends, cleans up with these boxes ticked ('network|launcher|games');
+                            #        the picture of the panel goes to <Capture>.cleanup.png
     [string]$ScriptFile,    # this very file, when it was not started by its own .cmd header
     # The part that runs as administrator (started by the window, never by hand)
     [string]$NetworkTask,   # 'Serve' (waits for requests) or 'Undo'
@@ -254,9 +257,11 @@ $S = [hashtable]::Synchronized(@{
     Simulation = [bool]$Simulation; NetworkServer = $NetworkServer; NetworkAnswer = $NetworkAnswer; NetworkPreset = $NetworkAnswer
     NetworkPlan = $null; NetworkDir = $null; NetworkRequests = 0; NetworkLog = @()
     NetworkKeep = @("$NetworkKeep" -split '\|' | Where-Object { $_ }); NetworkDisable = $null
+    # Where the network part keeps the state before the LAN (the window only looks whether it is there).
+    # A simulation keeps its own in the folder of its network part, known once that part has started.
+    StateFile = $(if ($Simulation) { Join-Path $env:TEMP 'AlanbixPilote-simulation\network-state.json' } else { Join-Path $env:ProgramData 'AlanbixPilote\network-state.json' })
+    InstalledGames = @(); Clean = $null; CleanState = ''; CleanResult = $null
 })
-# Where the network part keeps the state before the LAN (the window only looks whether it is there)
-$NetworkStateFile = Join-Path $env:ProgramData 'AlanbixPilote\network-state.json'
 
 # ------------------------------------------------------------------ the work (runs beside the window)
 $Work = {
@@ -347,6 +352,7 @@ $Work = {
     function Start-NetworkPart {
         $S.NetworkDir = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Force -Path $S.NetworkDir | Out-Null
+        if ($S.Simulation) { $S.StateFile = Join-Path $S.NetworkDir 'network-state.json' }
         $quote = { param($text) "'" + $text.Replace("'", "''") + "'" }
         $command = "& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath $(& $quote $S.ScriptFile)))) " +
                    "-NetworkTask Serve -NetworkDir $(& $quote $S.NetworkDir) -ParentPid $($S.MainPid)" + $(if ($S.Simulation) { ' -Simulation' })
@@ -427,6 +433,100 @@ $Work = {
         [IO.File]::WriteAllLines($settings, $lines, (New-Object Text.UTF8Encoding $false))
     }
 
+    # ---- after the LAN: the boxes the player ticked in the cleaning panel. Only what the launcher and this
+    # script put on the PC goes: the launcher's own folder, and the game folders that carry its mark.
+    function Get-LauncherGames {
+        foreach ($dir in Get-GamesDirs) {
+            if (-not (Test-Path -LiteralPath $dir)) { continue }
+            foreach ($game in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+                $mark = Join-Path $game.FullName '.lancommander'
+                if (-not (Test-Path -LiteralPath $mark)) { continue }
+                @{ Name = $game.Name; Path = $game.FullName; Root = $dir
+                   Ids = @(Get-ChildItem -LiteralPath $mark -ErrorAction SilentlyContinue | ForEach-Object Name | Where-Object { $_ -match '^[0-9a-fA-F-]{36}$' }) }
+            }
+        }
+    }
+    function Remove-Folder([string]$Path) {
+        try { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+        catch { Start-Process cmd -ArgumentList '/c', 'rd', '/s', '/q', "`"\\?\$Path`"" -Wait -WindowStyle Hidden }   # paths too long for the first way
+        -not (Test-Path -LiteralPath $Path)
+    }
+    if ($S.Clean) {
+        function Add-Line([string]$Text) { $S.NetworkLog = @($S.NetworkLog) + $Text }
+        try {
+            $installed = @(Get-LauncherGames)   # read first: the launcher's settings name the games folders
+            if ($S.Clean.Network) {
+                # One run of the administrator part, then its answer
+                $S.CleanState = $S.T.undo_running
+                $dir = if ($S.Simulation) { Split-Path $S.StateFile } else { Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N')) }
+                New-Item -ItemType Directory -Force -Path $dir | Out-Null
+                Remove-Item -LiteralPath (Join-Path $dir 'result-undo.json') -Force -ErrorAction SilentlyContinue
+                $quote = { param($text) "'" + $text.Replace("'", "''") + "'" }
+                $command = "& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath $(& $quote $S.ScriptFile)))) " +
+                           "-NetworkTask Undo -NetworkDir $(& $quote $dir)" + $(if ($S.Simulation) { ' -Simulation' })
+                $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', "`"$command`"")
+                if ($S.Simulation) { Start-Process powershell -ArgumentList $arguments -WindowStyle Hidden -Wait }
+                else { Start-Process powershell -Verb RunAs -ArgumentList $arguments -Wait }
+                $result = Get-Content -LiteralPath (Join-Path $dir 'result-undo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($line in @($result.log)) { Add-Line $line }
+                if (-not $result.ok) { throw $result.error }
+                Set-Step 'network' 'skipped' $S.T.undo_done   # the step no longer says "ready"
+            }
+            if ($S.Clean.Games -or $S.Clean.Launcher) {
+                Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
+                    ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }
+            }
+            if ($S.Clean.Games) {
+                # A launcher that reaches its server uninstalls for good: the server, and Alanbix, hear about it.
+                # At home, away from the LAN, the folders are simply deleted.
+                $online = $false
+                if ((Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $settings)) {
+                    $address = [regex]::Match([IO.File]::ReadAllText($settings), '(?m)^\s*ServerAddress:\s*(\S+)').Groups[1].Value.Trim("'", '"')
+                    try {
+                        $server = [Uri]$address; $probe = New-Object Net.Sockets.TcpClient
+                        try { $online = $probe.ConnectAsync($server.Host, $server.Port).Wait(1500) -and $probe.Connected } finally { $probe.Close() }
+                    } catch {}
+                }
+                $gone = 0
+                foreach ($game in $installed) {
+                    $S.CleanState = $S.T.clean_running_game -f $game.Name
+                    if ($online) { foreach ($id in $game.Ids) { [void](Invoke-Launcher @('Uninstall', '--GameId', $id)) } }
+                    if (-not (Test-Path -LiteralPath $game.Path) -or (Remove-Folder $game.Path)) { $gone++; Add-Line ($S.T.log_game_removed -f $game.Name) }
+                    else { Add-Line ($S.T.log_game_kept -f $game.Name) }
+                }
+                # A games folder left empty goes too; one that still holds something stays
+                foreach ($root in @($installed | ForEach-Object { $_.Root } | Select-Object -Unique)) {
+                    if ((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
+                        Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
+                    }
+                }
+                Set-Step 'games' 'skipped' ($S.T.clean_games_done -f $gone)
+            }
+            if ($S.Clean.Launcher -and (Test-Path -LiteralPath $exe)) {
+                $S.CleanState = $S.T.clean_running_launcher
+                $shortcutFile = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LANCommander.lnk'
+                if ((Test-Path -LiteralPath $shortcutFile) -and (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutFile).TargetPath -eq $exe) {
+                    Remove-Item -LiteralPath $shortcutFile -Force; Add-Line $S.T.log_shortcut_removed
+                }
+                # The lancommander:// links, when the launcher registered them for this user and they lead to this launcher
+                $link = 'HKCU:\Software\Classes\lancommander'
+                $opens = "$((Get-ItemProperty -LiteralPath "$link\shell\open\command" -ErrorAction SilentlyContinue).'(default)')"
+                if ($opens.IndexOf($exe, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -LiteralPath $link -Recurse -Force; Add-Line $S.T.log_link_removed }
+                if (-not (Remove-Folder $S.LauncherDir)) { throw $S.LauncherDir }
+                $parent = Split-Path $S.LauncherDir   # ...\LANCommander, once nothing else is left in it
+                if ((Split-Path $parent -Leaf) -eq 'LANCommander' -and -not (Get-ChildItem -LiteralPath $parent -Force | Select-Object -First 1)) {
+                    Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
+                }
+                Add-Line ($S.T.log_launcher_removed -f $S.LauncherDir)
+                Set-Step 'launcher' 'skipped' $S.T.clean_launcher_done
+            }
+            $S.CleanResult = 'ok'
+        } catch { $S.CleanResult = "$($_.Exception.Message)" }
+        $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
+        return
+    }
+    $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })   # what the cleaning panel can offer, even if the rest fails
+
     # ---- 1. the code against the player's session
     Set-Step 'pair' 'running' $S.T.pair_running
     try { $setup = Send-Json "$($S.AlanbixUrl)/lancommander/setup" @{ code = $S.Code } }
@@ -443,6 +543,7 @@ $Work = {
     $networkOn = $false
     function Complete([string]$Result) {
         if ($networkOn) { try { Send-NetworkRequest @{ task = 'exit' } } catch {} }
+        $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
         $S.Progress = -1; $S.Finished = $Result
     }
     try {
@@ -691,6 +792,17 @@ $Work = {
           </StackPanel>
         </StackPanel>
       </Border>
+      <Border x:Name="CleanPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="CleanTitle" FontSize="14" FontWeight="SemiBold" Foreground="#F3F5FB"/>
+          <StackPanel x:Name="CleanChoices" Margin="0,3,0,0"/>
+          <TextBlock x:Name="CleanNote" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="0,10,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="CleanCancel" Style="{StaticResource Btn}"/>
+            <Button x:Name="CleanGo" Style="{StaticResource Btn}" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <StackPanel x:Name="CodePanel" Visibility="Collapsed" Margin="0,16,0,0">
         <TextBlock x:Name="CodeLabel" Foreground="#8D95AE" FontSize="12" Margin="2,0,0,5"/>
         <TextBox x:Name="CodeBox" FontFamily="Consolas" FontSize="20" FontWeight="Bold" CharacterCasing="Upper" MaxLength="9" Padding="10,7"
@@ -698,7 +810,7 @@ $Work = {
       </StackPanel>
       <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
       <WrapPanel Margin="2,10,0,0">
-        <Button x:Name="Undo" Style="{StaticResource Link}" Visibility="Collapsed"/>
+        <Button x:Name="Clean" Style="{StaticResource Link}" Visibility="Collapsed"/>
         <Button x:Name="Details" Style="{StaticResource Link}" Visibility="Collapsed"/>
       </WrapPanel>
       <Border x:Name="DetailsPanel" Visibility="Collapsed" Margin="0,10,0,0" CornerRadius="10" Background="#12172A" BorderBrush="#242B42" BorderThickness="1" Padding="12,9,6,9">
@@ -738,11 +850,14 @@ $Window = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $Xaml)
 $UI = @{}
 foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'CodePanel', 'CodeLabel', 'CodeBox', 'Footer', 'Retry', 'Open', 'Close',
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
-                  'Undo', 'Details', 'DetailsPanel', 'DetailsText') { $UI[$name] = $Window.FindName($name) }
+                  'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
+                  'Details', 'DetailsPanel', 'DetailsText') { $UI[$name] = $Window.FindName($name) }
 $UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer; $UI.CodeLabel.Text = $T.code_label
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
 $UI.NetTitle.Text = $T.net_plan_title; $UI.NetUndo.Text = $T.net_plan_undo
-$UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply; $UI.Undo.Content = $T.btn_undo
+$UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply
+$UI.Clean.Content = $T.btn_clean; $UI.CleanTitle.Text = $T.clean_title; $UI.CleanNote.Text = $T.clean_note
+$UI.CleanCancel.Content = $T.btn_cancel; $UI.CleanGo.Content = $T.btn_clean_go
 $UI.NetCardsLabel.Text = [char]0x2022 + ' ' + $T.net_plan_cards; $UI.Details.Content = $T.btn_details
 
 function New-Brush([string]$Hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($Hex)) }
@@ -852,6 +967,34 @@ function Send-NetworkAnswer([string]$Answer) {
     $S.NetworkAnswer = $Answer
 }
 
+# After the LAN: one box for each thing this script can take back, the games unticked because deleting
+# them also deletes what a game keeps in its own folder
+function Show-CleanPanel {
+    $choices = @()
+    if ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile)) { $choices += @{ Key = 'network'; Text = $T.clean_network; On = $true } }
+    if (Test-Path -LiteralPath (Join-Path $LauncherDir 'LANCommander.Launcher.exe')) { $choices += @{ Key = 'launcher'; Text = $T.clean_launcher; On = $true } }
+    if (@($S.InstalledGames).Count) { $choices += @{ Key = 'games'; Text = ($T.clean_games -f (@($S.InstalledGames) -join ', ')); On = $false } }
+    $UI.CleanChoices.Children.Clear()
+    foreach ($choice in $choices) {
+        $label = New-Object Windows.Controls.TextBlock; $label.Text = $choice.Text; $label.TextWrapping = 'Wrap'
+        $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
+        $box.Content = $label; $box.Tag = $choice.Key; $box.IsChecked = $choice.On
+        [void]$UI.CleanChoices.Children.Add($box)
+    }
+    $UI.CleanPanel.Visibility = 'Visible'
+}
+# Starts the cleaning with the boxes left ticked; it runs beside the window, like the rest of the work
+function Start-Clean {
+    $ticked = @($UI.CleanChoices.Children | Where-Object { $_.IsChecked } | ForEach-Object { "$($_.Tag)" })
+    $UI.CleanPanel.Visibility = 'Collapsed'
+    if (-not $ticked.Count) { return }
+    $S.CleanResult = $null; $S.CleanState = ''
+    $S.Clean = @{ Network = 'network' -in $ticked; Launcher = 'launcher' -in $ticked; Games = 'games' -in $ticked }
+    if ($script:Runner) { $script:Runner.Dispose() }
+    $script:Runner = [powershell]::Create().AddScript($Work).AddArgument($S)
+    [void]$script:Runner.BeginInvoke()
+}
+
 $script:Tick = 0
 function Update-Window {
     $script:Tick++
@@ -893,8 +1036,8 @@ function Update-Window {
     }
     # The bar: a share when the work knows it, a sliding block while it only knows it is busy
     $width = $UI.Track.ActualWidth
-    if ($S.Finished) { $UI.Fill.Margin = '0'; $UI.Fill.Width = if ($S.Finished -eq 'ok') { $width } else { 0 }; $UI.Fill.Background = $Brush.Ok }
-    elseif ($S.Progress -ge 0) { $UI.Fill.Margin = '0'; $UI.Fill.Width = $width * $S.Progress / 100; $UI.Fill.Background = $Brush.Accent }
+    if ($S.Finished -and -not $S.Clean) { $UI.Fill.Margin = '0'; $UI.Fill.Width = if ($S.Finished -eq 'ok') { $width } else { 0 }; $UI.Fill.Background = $Brush.Ok }
+    elseif ($S.Progress -ge 0 -and -not $S.Clean) { $UI.Fill.Margin = '0'; $UI.Fill.Width = $width * $S.Progress / 100; $UI.Fill.Background = $Brush.Accent }
     else {
         $block = $width * 0.28; $x = ($width - $block) * (0.5 + 0.5 * [math]::Sin($script:Tick / 6.0))
         $UI.Fill.Width = $block; $UI.Fill.Margin = "$([int]$x),0,0,0"; $UI.Fill.Background = $Brush.Accent
@@ -919,12 +1062,36 @@ function Update-Window {
         if ($UI.DetailsText.Text -ne $text) { $UI.DetailsText.Text = $text }
     }
 
+    # The cleaning after the LAN: where it is, then how it ended
+    if ($S.Clean) {
+        if (-not $S.CleanResult) { if ($S.CleanState) { $UI.Footer.Text = $S.CleanState } }
+        else {
+            $UI.Footer.Text = if ($S.CleanResult -eq 'ok') { $T.clean_done } else { $T.clean_failed -f $S.CleanResult }
+            $S.Clean = $null
+        }
+    }
+
     if ($S.Finished) {
-        $UI.Open.Visibility = if ($S.Finished -eq 'ok') { 'Visible' } else { 'Collapsed' }
-        $UI.Retry.Visibility = if ($S.Finished -eq 'failed') { 'Visible' } else { 'Collapsed' }
-        $UI.CodePanel.Visibility = if ($S.NeedCode) { 'Visible' } else { 'Collapsed' }
-        # Once the work is over, the way back is offered whenever a saved state exists
-        $UI.Undo.Visibility = if (Test-Path -LiteralPath $NetworkStateFile) { 'Visible' } else { 'Collapsed' }
+        $busy = [bool]$S.Clean
+        $hasLauncher = Test-Path -LiteralPath (Join-Path $LauncherDir 'LANCommander.Launcher.exe')
+        $UI.Open.Visibility = if ($S.Finished -eq 'ok' -and $hasLauncher -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        $UI.Retry.Visibility = if ($S.Finished -eq 'failed' -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        $UI.CodePanel.Visibility = if ($S.NeedCode -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
+        $left = $hasLauncher -or @($S.InstalledGames).Count -or ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile))
+        $UI.Clean.Visibility = if ($left -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
+        if ($Cleanup -and $script:CleanupAsked -lt 2) {
+            $script:CleanupAsked++
+            if ($script:CleanupAsked -eq 1) {
+                Show-CleanPanel
+                foreach ($box in $UI.CleanChoices.Children) { $box.IsChecked = "$($box.Tag)" -in ($Cleanup -split '\|') }
+            } else {   # one tick later, so that the picture shows the window as the player sees it
+                if ($Capture) { Save-Picture "$Capture.cleanup.png" }
+                Start-Clean
+            }
+            return
+        }
+        if ($busy) { return }
         if ($Capture -and -not $script:Captured) {
             if ($ShowDetails -and $log.Count -and $UI.DetailsPanel.Visibility -ne 'Visible') {
                 $UI.Details.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
@@ -943,7 +1110,8 @@ function Start-Work {
     $S.Steps.Clear(); $S.Progress = -1; $S.Finished = $null; $S.NeedCode = $false
     $S.NetworkAnswer = $S.NetworkPreset; $S.NetworkRequests = 0; $S.NetworkLog = @(); $S.NetworkDisable = $null
     $UI.Retry.Visibility = 'Collapsed'; $UI.Open.Visibility = 'Collapsed'; $UI.CodePanel.Visibility = 'Collapsed'
-    $UI.NetPanel.Visibility = 'Collapsed'; $UI.Undo.Visibility = 'Collapsed'
+    $UI.NetPanel.Visibility = 'Collapsed'; $UI.Clean.Visibility = 'Collapsed'; $UI.CleanPanel.Visibility = 'Collapsed'
+    $S.Clean = $null; $UI.Footer.Text = $T.footer
     if ($script:Runner) { $script:Runner.Dispose() }
     $script:Runner = [powershell]::Create().AddScript($Work).AddArgument($S)
     [void]$script:Runner.BeginInvoke()
@@ -957,23 +1125,9 @@ $UI.Details.Add_Click({
     $UI.DetailsPanel.Visibility = if ($open) { 'Visible' } else { 'Collapsed' }
     $UI.Details.Content = if ($open) { $T.btn_details_hide } else { $T.btn_details }
 })
-$UI.Undo.Add_Click({
-    # Puts the network back as it was before the LAN: one run of the administrator part, then its answer
-    if (-not $S.ScriptFile) { return }
-    $UI.Undo.IsEnabled = $false; $UI.Footer.Text = $T.undo_running
-    $dir = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $command = "& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath '$($S.ScriptFile.Replace("'", "''"))'))) -NetworkTask Undo -NetworkDir '$($dir.Replace("'", "''"))'"
-    try {
-        Start-Process powershell -Verb RunAs -Wait -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', "`"$command`"")
-        $result = Get-Content -LiteralPath (Join-Path $dir 'result-undo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-        $S.NetworkLog = @($result.log)   # the detail now tells what was put back
-        if (-not $result.ok) { throw $result.error }
-        $UI.Footer.Text = $T.undo_done; $UI.Undo.Visibility = 'Collapsed'
-        $S.Steps['network'] = @{ State = 'skipped'; Detail = $T.undo_done }   # the step no longer says "ready"
-    } catch { $UI.Footer.Text = $T.undo_failed -f $_.Exception.Message }
-    $UI.Undo.IsEnabled = $true
-})
+$UI.Clean.Add_Click({ Show-CleanPanel })
+$UI.CleanCancel.Add_Click({ $UI.CleanPanel.Visibility = 'Collapsed' })
+$UI.CleanGo.Add_Click({ Start-Clean })
 $UI.Retry.Add_Click({
     if ($S.NeedCode) { if (-not $UI.CodeBox.Text.Trim()) { $UI.CodeBox.Focus(); return }; $S.Code = $UI.CodeBox.Text.Trim() }
     Start-Work
