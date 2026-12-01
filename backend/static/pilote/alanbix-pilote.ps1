@@ -485,9 +485,21 @@ $Work = {
                 } else { $lines.Add($old[$i]); $i++ }
             }
             if (-not $found) { $lines.InsertRange(0, [string[]]$auth) }
-        } else {
-            $lines.AddRange([string[]]$auth)
-            $lines.AddRange([string[]]@('Games:', '  InstallDirectories:', "  - '$($S.GamesDir.Replace("'", "''"))'"))
+        } else { $lines.AddRange([string[]]$auth) }
+        if ($S.GamesDir) {
+            # The folder the player just chose becomes the launcher's games folder
+            $folder = "  - '$($S.GamesDir.Replace("'", "''"))'"
+            $at = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s+InstallDirectories:') { $at = $i; break } }
+            if ($at -ge 0) {
+                while ($at + 1 -lt $lines.Count -and $lines[$at + 1] -match '^\s*-\s') { $lines.RemoveAt($at + 1) }
+                $lines[$at] = '  InstallDirectories:'
+                $lines.Insert($at + 1, $folder)
+            } else {
+                $games = $lines.IndexOf('Games:')
+                if ($games -ge 0) { $lines.InsertRange($games + 1, [string[]]@('  InstallDirectories:', $folder)) }
+                else { $lines.AddRange([string[]]@('Games:', '  InstallDirectories:', $folder)) }
+            }
         }
         New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
         [IO.File]::WriteAllLines($settings, $lines, (New-Object Text.UTF8Encoding $false))
@@ -575,7 +587,10 @@ $Work = {
             Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
             Set-Step 'launcher' 'done' $S.T.launcher_done
         }
-        if (-not (Test-Path -LiteralPath $settings) -and -not $S.GamesDir) {
+        # A games folder that exists is kept: the player chose it. Settings without one (a launcher only
+        # ever opened, still on its default folder) are treated like no settings: the player chooses.
+        $hasGamesFolder = @(Get-GamesDirs | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+        if (-not $hasGamesFolder -and -not $S.GamesDir) {
             $S.Ask = 'folder'   # the window asks; the work waits for the answer
             while (-not $S.GamesDir) { Start-Sleep -Milliseconds 200 }
         }
