@@ -11,6 +11,7 @@
 	import EditTournamentModal from '$lib/components/EditTournamentModal.svelte';
 	import { getWideTree, setWideTree } from '$lib/wideTree.js';
 	import TournamentTreeBar from './components/TournamentTreeBar.svelte';
+	import TournamentMatchServers from './components/TournamentMatchServers.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
@@ -1321,6 +1322,8 @@
 				{/if}
 
 				{/if}
+
+				<TournamentMatchServers {selected} {currentUser} {myTeamSlotId} />
 
 				<!-- Split Layout: Bracket & Live Standings -->
 				{#if isTwoPhase && hasBracket}
