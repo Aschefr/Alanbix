@@ -109,7 +109,8 @@ Le joueur peut relancer Alanbix Pilote quand il veut, par exemple après s'être
 
 ### Les avertissements de Windows
 
-* Au lancement du fichier, Windows peut afficher « Windows a protégé votre ordinateur ». Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+* Au téléchargement, le navigateur peut dire que le fichier « risque d'endommager votre appareil » : choisissez **Conserver**. Il lui faut ensuite quelques secondes avant de proposer de l'ouvrir.
+* Au lancement du fichier, Windows affiche « L'éditeur n'a pas pu être vérifié » (cliquez **Exécuter**) ou « Windows a protégé votre ordinateur » (choisissez **Informations complémentaires**, puis **Exécuter quand même**).
 * Pour l'étape réseau, Windows demande les droits d'administrateur. La fenêtre nomme **Windows PowerShell**, éditeur vérifié Microsoft : c'est le programme qui exécute le script.
 
 ### L'étape réseau
@@ -137,7 +138,7 @@ C'est la seule étape qui demande les droits d'administrateur. Le lanceur et les
 Une fois son travail fini, la fenêtre propose **Après la LAN : nettoyer ce PC**. Le lien ouvre trois cases :
 
 * **Remettre le réseau comme avant** (cochée) : cartes rallumées, adresse et DNS d'origine, NetBIOS, type de réseau, règles de pare-feu retirées. Windows redemande les droits d'administrateur.
-* **Retirer le lanceur LANCommander et son raccourci** (cochée) : son dossier, avec sa session et ses réglages, le raccourci du Bureau et les liens `lancommander://`.
+* **Retirer le lanceur LANCommander et son raccourci** (cochée) : son dossier, avec sa session et ses réglages, le raccourci du Bureau, celui que le lanceur ajoute au menu Démarrer et les liens `lancommander://`.
 * **Supprimer les jeux installés par le lanceur** (décochée) : les dossiers de jeux qui portent la marque du lanceur, nommés dans la case. Les sauvegardes rangées dans le dossier d'un jeu partent avec lui, c'est pourquoi la case n'est pas cochée d'avance.
 
 Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dossier de jeux qui contient encore autre chose reste en place.

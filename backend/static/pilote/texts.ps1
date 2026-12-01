@@ -59,7 +59,7 @@ $Texts = @{
         clean_done = 'Nettoyage terminé.'; clean_failed = 'Le nettoyage s''est arrêté : {0}'
         clean_launcher_done = 'Retiré de ce PC'; clean_games_done = 'Jeux supprimés : {0}'
         log_game_removed = 'Jeu supprimé : {0}'; log_game_kept = 'Jeu resté en place (fichiers utilisés ?) : {0}'
-        log_launcher_removed = 'Lanceur LANCommander retiré : {0}'; log_shortcut_removed = 'Raccourci du Bureau retiré'
+        log_launcher_removed = 'Lanceur LANCommander retiré : {0}'; log_shortcut_removed_Desktop = 'Raccourci du Bureau retiré'; log_shortcut_removed_Programs = 'Raccourci du menu Démarrer retiré'
         log_link_removed = 'Liens lancommander:// retirés de Windows'
     }
     en = @{
@@ -118,7 +118,7 @@ $Texts = @{
         clean_done = 'Cleaning done.'; clean_failed = 'The cleaning stopped: {0}'
         clean_launcher_done = 'Removed from this PC'; clean_games_done = 'Games deleted: {0}'
         log_game_removed = 'Game deleted: {0}'; log_game_kept = 'Game left in place (files in use?): {0}'
-        log_launcher_removed = 'LANCommander launcher removed: {0}'; log_shortcut_removed = 'Desktop shortcut removed'
+        log_launcher_removed = 'LANCommander launcher removed: {0}'; log_shortcut_removed_Desktop = 'Desktop shortcut removed'; log_shortcut_removed_Programs = 'Start menu shortcut removed'
         log_link_removed = 'lancommander:// links removed from Windows'
     }
     es = @{
@@ -177,7 +177,7 @@ $Texts = @{
         clean_done = 'Limpieza terminada.'; clean_failed = 'La limpieza se ha detenido: {0}'
         clean_launcher_done = 'Quitado de este PC'; clean_games_done = 'Juegos eliminados: {0}'
         log_game_removed = 'Juego eliminado: {0}'; log_game_kept = 'Juego que sigue en su sitio (¿archivos en uso?): {0}'
-        log_launcher_removed = 'Lanzador LANCommander quitado: {0}'; log_shortcut_removed = 'Acceso directo del Escritorio quitado'
+        log_launcher_removed = 'Lanzador LANCommander quitado: {0}'; log_shortcut_removed_Desktop = 'Acceso directo del Escritorio quitado'; log_shortcut_removed_Programs = 'Acceso directo del menú Inicio quitado'
         log_link_removed = 'Enlaces lancommander:// quitados de Windows'
     }
 }
