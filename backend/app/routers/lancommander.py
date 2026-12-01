@@ -1,7 +1,6 @@
 """Link with a LANCommander server: admin settings, the player's preparation, the setup script, the webhook."""
 import datetime
 import json
-import os
 import re
 import secrets
 import time as _time
@@ -11,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import auth, database, models
 from .. import lancommander as lc
+from .. import pilote
 from ..websockets import manager as ws_manager
 
 router = APIRouter(prefix="/lancommander", tags=["LANCommander"])
@@ -27,7 +27,6 @@ PILOTE_STEPS = ("network", "launcher", "games")
 PILOTE_STATES = ("running", "done", "failed", "skipped", "removed")   # removed: taken back by the cleaning after the LAN
 _pilote_tokens: dict[str, int] = {}   # report token -> user id
 _pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
-PILOTE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "pilote")
 
 
 async def _notify(db: Session, user_id: int, **extra) -> None:
@@ -232,24 +231,15 @@ async def download_pilote(data: dict, db: Session = Depends(database.get_db),
     # Both values end up inside a script: nothing but an address and a language code may get in
     if not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?", origin) or not re.fullmatch(r"[a-z]{2}", lang or "fr"):
         raise HTTPException(status_code=400, detail={"code": "lancommander_bad_url"})
-    if data.get("platform") != "windows":
+    platform = data.get("platform")
+    if platform not in pilote.PLATFORMS:
         raise HTTPException(status_code=400, detail={"code": "pilote_platform_unknown"})
     try:
         await lc.player_account(db, config, user)
     except lc.LanCommanderError as exc:
         raise _failure(exc)
-    with open(os.path.join(PILOTE_DIR, "alanbix-pilote.ps1"), encoding="utf-8") as f:
-        script = f.read()
-    with open(os.path.join(PILOTE_DIR, "texts.ps1"), encoding="utf-8") as f:
-        texts = f.read()
-    # The texts are kept in their own file and go back in place of their marker line
-    script = "\n".join(texts.rstrip("\n") if line.startswith("#__TEXTS__#") else line for line in script.splitlines()) + "\n"
-    script = script.replace("__ALANBIX_URL__", origin).replace("__CODE__", _new_code(user.id)).replace("__LANG__", lang or "fr")
-    with open(os.path.join(PILOTE_DIR, "windows-header.cmd"), encoding="utf-8") as f:
-        header = f.read()
-    # cmd.exe wants Windows line ends
-    content = "\r\n".join((header + script).splitlines()) + "\r\n"
-    return {"filename": "Alanbix-Pilote.cmd", "content": content, "expires_in": PAIRING_TTL}
+    filename, content = pilote.build(platform, origin, _new_code(user.id), lang or "fr")
+    return {"filename": filename, "content": content, "expires_in": PAIRING_TTL}
 
 
 @router.post("/setup")

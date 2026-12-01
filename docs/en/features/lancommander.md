@@ -9,7 +9,7 @@ Who does what:
 * **LANCommander** installs and launches those games.
 * **Alanbix Pilote** is a small program the player downloads from Alanbix. It installs the LANCommander launcher, signs it in to the player's account and has it install the games of their tournaments.
 
-The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC.
+The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC and on a Linux PC (Ubuntu 24.04).
 
 ---
 
@@ -17,7 +17,7 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC.
 
 * A LANCommander server that both the Alanbix server **and** the players' PCs can reach, at the same address. Enter an IP address (for example `http://192.168.1.50:1337`): a LAN venue often has no DNS.
 * In LANCommander, sign-ups open without approval by an administrator: Alanbix opens the players' accounts.
-* For a LAN without Internet, the launcher must be stored on the LANCommander server. Otherwise the server sends players to the Internet to download it. Put `LANCommander.Launcher-Windows-x64-v<version>.zip` in the server's `Data/Launcher` folder, then restart it.
+* For a LAN without Internet, the launcher must be stored on the LANCommander server. Otherwise the server sends players to the Internet to download it. Put `LANCommander.Launcher-Windows-x64-v<version>.zip` in the server's `Data/Launcher` folder, and `LANCommander.Launcher-Linux-x64-v<version>.zip` if some players come with Linux, then restart it.
 * The LANCommander server must be able to reach Alanbix, to report installs (see "Install tracking").
 
 ---
@@ -94,9 +94,12 @@ Good to know:
 
 ## 🚀 Alanbix Pilote
 
-The downloaded file, `Alanbix-Pilote.cmd`, already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. The player starts it with a double-click and has nothing to type.
+The downloaded file already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. Alanbix offers the one for the player's system:
 
-It is a PowerShell script anyone can read in a text editor. It exists for Windows.
+* **Windows**: `Alanbix-Pilote.cmd`, a PowerShell script. The player starts it with a double-click and has nothing to type.
+* **Linux**: `Alanbix-Pilote.sh`, a Python script. The player opens a terminal in the file's folder and types `bash Alanbix-Pilote.sh` (see "On Linux").
+
+Both can be read in any text editor and do the same thing, with the same window.
 
 What it does, in order:
 
@@ -136,6 +139,21 @@ The state before is saved: the cleaning after the LAN puts it back (see below).
 
 It is the only step that asks for administrator rights. The launcher and the games are installed as the player.
 
+### On Linux
+
+It needs `python3`, present on almost every distribution. Alanbix Pilote shows its window when GTK 3 for Python is installed, which is the case of most desktops; otherwise everything happens in the terminal, with the same questions.
+
+What differs from Windows:
+
+* **Network**: the step only works with NetworkManager. It switches the other connections off (Wi-Fi, VPN), one box per connection, replaces a fixed address by an automatic one, and opens the `ufw` firewall to the PCs of the LAN network when it is active. Only that last point asks for the administration password. A `firewalld` firewall is left as it is, which the detail says. When there is nothing to change, the step says so and asks nothing.
+* **Launcher**: it is installed in `~/.local/share/LANCommander/LANCommander.Launcher`, with a **LANCommander** entry in the applications menu. No Desktop shortcut.
+* **Links**: the `lancommander://` links are declared to the desktop. Alanbix Pilote makes that file read-only, because the launcher writes it again each time it opens, in a way that makes it lose its session when started from a browser; the launcher then notes a harmless error in its log.
+* **Games folder**: `~/LAN games` by default.
+
+The cleaning after the LAN undoes all this the same way.
+
+Good to know: LANCommander itself says its launcher is mostly tested on Windows, and most games of a LANCommander library are Windows programs. Alanbix Pilote installs the launcher and the games; running a Windows game on Linux remains a matter for the launcher and the distribution.
+
 ### After the LAN: cleaning the PC up
 
 Once its work is over, the window offers **After the LAN: clean this PC up**. The link opens three boxes:
@@ -146,7 +164,7 @@ Once its work is over, the window offers **After the LAN: clean this PC up**. Th
 
 Only what the launcher and Alanbix Pilote put on the PC is removed. A games folder that still holds something else stays in place.
 
-The cleaning works without Alanbix, so also once back home: the player starts their `Alanbix-Pilote.cmd` file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
+The cleaning works without Alanbix, so also once back home: the player starts their Alanbix Pilote file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
 
 Done at the LAN, right after the setup, the cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". Done later, by starting the file again, it is not: the file's code is no longer valid.
 
@@ -188,7 +206,7 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 
 ## ⚠️ Known limits
 
-* Alanbix Pilote only exists for Windows.
+* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window. Other distributions, the `firewalld` firewall, Wi-Fi and downloading from a browser on Linux were not tried.
 * A game's percentage is an estimate: the launcher says nothing while it installs, so Alanbix Pilote compares the room taken on the games disk with the size the server gives. Another program writing on that disk at the same moment blurs it, and a game reinstalled over its own files stays near 0%. Without a known size, or with games kept on a network folder, the window only says "game 2 of 3".
 * The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.
 * LANCommander moves fast. After a server update, run a full trial with one PC before the LAN.

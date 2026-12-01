@@ -1,4 +1,5 @@
 """Link with a LANCommander server: a fake server stands in for the real one."""
+import ast
 import datetime
 import hashlib
 import hmac
@@ -377,6 +378,30 @@ def test_pilote_refuses_anything_but_a_plain_address_a_language_and_a_known_syst
     for bad in ({"origin": "http://x'; Remove-Item C:/ -Recurse; '"}, {"origin": "lan-site.test"}, {"origin": "http://lan-site.test/path"},
                 {"lang": "f'r"}, {"platform": "amiga"}):
         assert client.post("/lancommander/pilote", json={**good, **bad}).status_code == 400, bad
+
+
+def test_pilote_for_linux_is_a_script_python_reads_with_the_same_texts(client, db_session, server):
+    _enable(client)
+    _as(_player(db_session))
+    res = client.post("/lancommander/pilote", json={"platform": "linux", "origin": "http://lan-site.test:41481", "lang": "es"})
+    assert res.status_code == 200, res.text
+    pilote = res.json()
+    assert pilote["filename"] == "Alanbix-Pilote.sh"
+    content = pilote["content"]
+    assert content.startswith("#!/bin/sh\n") and "\r" not in content   # a shell reads its first lines, then hands it to python3
+    assert "ALANBIX_URL = 'http://lan-site.test:41481'" in content and "LANG = 'es'" in content
+    assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "#__TEXTS__#" not in content
+    compile(content, "Alanbix-Pilote.sh", "exec")   # valid Python as handed out
+    code = content.split("CODE = '")[1].split("'")[0]
+    assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
+
+    # one set of texts for both systems, written in the form each script reads
+    line = content.split("TEXTS = json.loads(", 1)[1].split("\n", 1)[0]
+    texts = json.loads(ast.literal_eval(line[:-1]))
+    assert set(texts) == {"fr", "en", "es"} and set(texts["fr"]) == set(texts["en"]) == set(texts["es"])
+    windows = client.post("/lancommander/pilote", json={"platform": "windows", "origin": "http://lan-site.test:41481", "lang": "fr"}).json()["content"]
+    for key in ("subtitle", "clean_note", "log_dev_failed"):
+        assert f"        {key} = '" + texts["fr"][key].replace("'", "''") + "'" in windows.replace("\r\n", "\n")
 
 
 def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, db_session, server):
