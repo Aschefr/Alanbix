@@ -370,6 +370,8 @@ def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_se
     assert "__WATCH__" not in content and content.count("$WatchScript = @'\r\n") == 1
     watch = content.split("$WatchScript = @'\r\n")[1].split("\r\n'@\r\n")[0]
     assert "New-NetFirewallRule" in watch and "ReparsePoint" in watch and "\r\n'@" not in watch
+    # with errors set to stop, an error in one refresh would end the window: the timer goes through the guard
+    assert "$Timer.Add_Tick({ Invoke-Safely 'refresh' { Update-Window } })" in content
 
     code = content.split("$Code = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
@@ -400,6 +402,8 @@ def test_pilote_for_linux_is_a_script_python_reads_with_the_same_texts(client, d
     assert "shutil.which('xrandr')" in content and "launcher_needs_xrandr" in content
     # a code only works once: "Try again" after a later step failed goes on from the answer it already has
     assert "setup = self.setup" in content and "self.setup = setup" in content
+    # an error in one refresh of the window must not end its timer: the window would stay frozen
+    assert "GLib.timeout_add(150, safe_tick)" in content
     code = content.split("CODE = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
 
