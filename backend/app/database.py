@@ -86,6 +86,11 @@ def init_db():
         _safe_add_column(conn, "notifications", "is_archived", "BOOLEAN DEFAULT 0")
         # Embedding model that indexed a knowledge entry (vectors of two models cannot be compared)
         _safe_add_column(conn, "knowledge_base", "embed_model", "VARCHAR")
+        # Same game on the linked LANCommander server
+        _safe_add_column(conn, "games", "lancommander_id", "VARCHAR")
+        # Its LANCommander game servers for the matches
+        _safe_add_column(conn, "games", "lancommander_auto_server", "BOOLEAN DEFAULT 0")
+        _safe_add_column(conn, "games", "lancommander_commands", "TEXT")
 
         # Create critical performance indexes if they don't exist
         indexes = [

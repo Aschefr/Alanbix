@@ -43,6 +43,9 @@ This documentation is organized modularly to guide you step-by-step through the 
   * Three connection modes (LAN auto-discovery, direct IP and offline Demo Mode).
   * Background notifications without internet (OkHttp WebSocket service on Android / Local Push on iOS).
   * Full settings screen (alert categories, do not disturb, theme, LAN Wi-Fi).
+* 🎮 **[LANCommander game server and Alanbix Pilote](features/lancommander.md)** (optional):
+  * Link with a LANCommander server, install tracking, linked games.
+  * The player's "Getting ready" page and Alanbix Pilote, which sets their PC up (launcher, games, network).
 * 🛡️ **[System Administration & Moderation](features/administration.md)**:
   * Full profile and password management.
   * Game library and automatic cover art downloader (SearXNG).

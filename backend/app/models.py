@@ -43,6 +43,10 @@ class Game(Base):
     image_url = Column(String, nullable=True)
     rules = Column(Text, nullable=True)
     default_config = Column(JSON, nullable=True) # e.g. team_size, bracket_type
+    lancommander_id = Column(String, nullable=True) # same game on the linked LANCommander server
+    # Its LANCommander game servers: given to ready matches without waiting for an organiser, and what each is told
+    lancommander_auto_server = Column(Boolean, default=False)
+    lancommander_commands = Column(Text, nullable=True)
     
     tournaments = relationship("Tournament", back_populates="game", cascade="all, delete-orphan")
 
@@ -317,3 +321,45 @@ class PublicChatMessage(Base):
     reply_to         = relationship("PublicChatMessage", remote_side=[id], foreign_keys=[reply_to_id], backref="replies")
 
 
+class LanCommanderAccount(Base):
+    """A player's account on the linked LANCommander server, opened by Alanbix.
+    The password is one Alanbix generated for that server only: it renews the session."""
+    __tablename__ = "lancommander_accounts"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    lc_user_id = Column(String, index=True)  # the id LANCommander names in its webhooks
+    lc_username = Column(String)
+    password = Column(String)
+    access_token = Column(Text)
+    refresh_token = Column(Text)
+    expires_at = Column(DateTime, nullable=True)
+
+
+class LanCommanderMatchServer(Base):
+    """The LANCommander game server a match is played on, started by Alanbix and stopped once the score is in."""
+    __tablename__ = "lancommander_match_servers"
+    id = Column(Integer, primary_key=True, index=True)
+    # No foreign key: the row must outlive a deleted tournament, for its server to be stopped
+    tournament_id = Column(Integer, index=True)
+    # The match in the bracket (its id: s, r, m) and who played it then: another match in that place frees the server
+    section = Column(Integer)
+    round = Column(Integer)
+    number = Column(Integer)
+    players = Column(String)
+    lc_server_id = Column(String, index=True)
+    name = Column(String)
+    host = Column(String)
+    port = Column(Integer)
+    label = Column(String)   # the match as the server was told
+    status = Column(String)  # starting, running, failed
+    detail = Column(String, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class LanCommanderInstall(Base):
+    """Last install outcome LANCommander reported for a player and a game."""
+    __tablename__ = "lancommander_installs"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    lc_game_id = Column(String, index=True)
+    status = Column(String)  # installed, failed, removed
+    updated_at = Column(DateTime, default=utcnow)

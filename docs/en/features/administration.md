@@ -28,6 +28,8 @@ Progress is saved on the server (`admin_setup`). The administration shows a bann
 
 Live control gathers what needs the organiser's attention during the LAN:
 * **Help calls**: escalations raised by the AI assistant. "View" opens the original conversation (or the player's latest one); otherwise "Message player" opens their private messages. "Resolved" and "Ignore" close the request.
+* **Players getting ready** (only when Alanbix is linked to a LANCommander server): who has installed the games of their tournaments, and who is stuck. See [LANCommander game server and Alanbix Pilote](lancommander.md).
+* **Match servers** (only when LANCommander has servers for a linked game): which game server runs which match, and the ready matches waiting for one. See the same page, "Game servers for the matches".
 * **Scores to enter**: current-round scores, entered in place; "View" opens the tournament.
 * **Quick moderation**: search a player, then the "⋯" button: mute chat (15 min, 30 min, 1 h, 24 h) or unmute, block the AI, message the player, or open their full profile in Player Management.
 * **Running tournaments**: progress of each tournament.
@@ -72,6 +74,8 @@ To associate an image and rules with tournaments, administrators manage a local 
 The **Settings** tab has two parts: **General** (Event, Tournaments, Chat & moderation, Services, Danger Zone) and **AI Settings** (Servers, Model, Behaviour, Prompts, Knowledge). Changes are saved automatically, and each option is explained in place.
 
 * **LAN Renaming**: The change is saved via `PUT /admin/config/event_name` and updates in real time on every participant's dashboard through the WebSocket.
+
+* **LANCommander game server** (Services section, optional): links Alanbix to a LANCommander server so that each player sees the games to install and sets their PC up with Alanbix Pilote. See [LANCommander game server and Alanbix Pilote](lancommander.md).
 
 ![Administration Settings](../../../screenshots/en/admin_settings.png)
 

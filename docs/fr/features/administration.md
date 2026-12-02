@@ -28,6 +28,8 @@ La progression est enregistrée sur le serveur (`admin_setup`). L'administration
 
 La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN :
 * **Appels à l'aide** : demandes d'escalade venues de l'assistant IA. « Voir » ouvre la conversation d'origine (ou la plus récente du joueur) ; à défaut, « Écrire au joueur » ouvre ses messages privés. « Résolu » et « Ignorer » clôturent la demande.
+* **Préparation des joueurs** (seulement si Alanbix est relié à un serveur LANCommander) : qui a installé les jeux de ses tournois, et qui est bloqué. Voir [Serveur de jeux LANCommander et Alanbix Pilote](lancommander.md).
+* **Serveurs de match** (seulement si LANCommander a des serveurs pour un jeu relié) : quel serveur de jeu fait tourner quel match, et les matchs prêts qui en attendent un. Voir la même page, « Serveurs de jeu pour les matchs ».
 * **Matchs à saisir** : scores du tour en cours, saisissables directement ; « Voir » ouvre le tournoi concerné.
 * **Modération rapide** : recherche d'un joueur puis bouton « ⋯ » : couper le chat (15 min, 30 min, 1 h, 24 h) ou le rétablir, bloquer l'IA, écrire au joueur, ou ouvrir sa fiche complète dans Gestion Joueurs.
 * **Tournois en cours** : progression de chaque tournoi.
@@ -72,6 +74,8 @@ Pour associer une image et un règlement aux tournois, les administrateurs gère
 L'onglet **Réglages** a deux parties : **Général** (Événement, Tournois, Chat & modération, Services, Zone dangereuse) et **Intelligence Artificielle** (Serveurs, Modèle, Comportement, Consignes, Connaissances). Les modifications y sont enregistrées automatiquement, et chaque option est expliquée sur place.
 
 * **Renommage de la LAN** : Le changement est sauvegardé via `PUT /admin/config/event_name` et se met à jour en temps réel sur les dashboards de tous les participants grâce au WebSocket.
+
+* **Serveur de jeux LANCommander** (section Services, facultatif) : relie Alanbix à un serveur LANCommander pour que chaque joueur voie les jeux à installer et prépare son PC avec Alanbix Pilote. Voir [Serveur de jeux LANCommander et Alanbix Pilote](lancommander.md).
 
 ![Paramètres d'Administration](../../../screenshots/fr/admin_settings.png)
 

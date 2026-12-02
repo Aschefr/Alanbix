@@ -242,6 +242,11 @@ async def startup():
     from .ia_chat_review import review_loop
     _chat_review_task = asyncio.create_task(review_loop())
 
+    # LANCommander game servers for the matches (does nothing while the link is off)
+    global _match_servers_task
+    from .routers.lancommander_servers import watch_loop
+    _match_servers_task = asyncio.create_task(watch_loop())
+
     # Migrate game images from old ephemeral static/uploads/games/ to persistent data/game_images/
     game_images_dir = os.path.join(data_dir, "game_images")
     os.makedirs(game_images_dir, exist_ok=True)
@@ -293,11 +298,14 @@ async def startup():
     await discovery_manager.start()
 
 _chat_review_task = None
+_match_servers_task = None
 
 
 async def shutdown():
     if _chat_review_task:
         _chat_review_task.cancel()
+    if _match_servers_task:
+        _match_servers_task.cancel()
     from .ia_queue import queue_manager
     await queue_manager.stop()
     from .discovery import discovery_manager
@@ -392,7 +400,7 @@ def list_languages():
         pass
     return {"languages": ["fr", "en"]}
 
-from app.routers import users, awards, tournaments, tournament_closing, room, ia, ia_models, diagnostics, dashboard, i18n, public_chat
+from app.routers import users, awards, tournaments, tournament_closing, room, ia, ia_models, diagnostics, dashboard, i18n, public_chat, lancommander, lancommander_servers
 
 app.include_router(users.router)
 app.include_router(awards.router)
@@ -410,6 +418,8 @@ app.include_router(devices.router)
 app.include_router(devices.router, prefix="/api")
 app.include_router(players.router)
 app.include_router(public_chat.router)
+app.include_router(lancommander.router)
+app.include_router(lancommander_servers.router)
 
 # Serve uploaded images (legacy static mount)
 from fastapi.staticfiles import StaticFiles

@@ -1,0 +1,1218 @@
+<#
+    Alanbix Pilote (Windows) - prepares this PC for a LAN run with Alanbix and LANCommander.
+
+    Alanbix hands this file out with its own address and a one-time code already filled in.
+    What it does, in order:
+      1. trades the code with Alanbix for the player's LANCommander session and the games of their tournaments;
+      2. with the player's agreement, sets the network up for the LAN (see below);
+      3. installs the LANCommander launcher from the LAN's server (in the user's profile);
+      4. signs the launcher in and has it install those games.
+    It tells Alanbix where it is, so the player's "Getting ready" page follows along.
+
+    The network step is the only one that asks for administrator rights, and only after the player agreed
+    to the list of changes shown in the window: the other network cards are switched off (games look for
+    matches on the wrong one otherwise), the LAN card gets its address automatically, NetBIOS is turned
+    off on it, its network becomes "Private", and the firewall lets the launcher and the games in.
+    The state before is saved, and the cleaning offered after the LAN restores it (it can also remove the
+    launcher and the games it installed). The network step follows Auto_LAN,
+    a friend's LAN kit proven at real LAN parties, with its author's agreement.
+#>
+param(
+    [string]$InstallRoot,   # where the launcher goes (default: %LOCALAPPDATA%\LANCommander\LANCommander.Launcher)
+    [string]$GamesDir,      # games folder; given, no question is asked
+    [switch]$NoShortcut,    # tests: no shortcut on the Desktop, no lancommander:// links declared to Windows
+    [string]$Capture,       # tests: saves a picture of the window once the work ends, then closes
+    [string]$CapturePanel,  # tests: saves a picture of the network agreement panel, then answers 'apply'
+    [switch]$KeepConsole,   # tests: leaves the console window visible
+    [switch]$Simulation,    # tests: the network step lists what it would change and changes nothing
+    [string]$NetworkServer, # tests: plan the network step as if the LAN's server were at this address
+    [string]$NetworkAnswer, # tests: 'apply' or 'skip', instead of asking in the window
+    [string]$NetworkKeep,   # tests: names of cards to leave on, separated by '|', as if the player had unticked them
+    [switch]$ShowDetails,   # tests: opens the detail of the changes before the picture
+    [string]$Cleanup,       # tests: once the work ends, cleans up with these boxes ticked ('network|launcher|games');
+                            #        the picture of the panel goes to <Capture>.cleanup.png
+    [string]$ScriptFile,    # this very file, when it was not started by its own .cmd header
+    # The part that runs as administrator (started by the window, never by hand)
+    [string]$NetworkTask,   # 'Serve' (waits for requests) or 'Undo'
+    [string]$NetworkDir,    # folder the window and that part exchange requests and results in
+    [int]$ParentPid
+)
+
+$ErrorActionPreference = 'Stop'
+$AlanbixUrl = '__ALANBIX_URL__'
+$Code = '__CODE__'
+$Lang = '__LANG__'
+
+# ------------------------------------------------------------------ texts
+#__TEXTS__# the texts (fr, en, es) live in texts.ps1; Alanbix puts them here when it hands this file out
+if (-not $Texts.ContainsKey($Lang)) { $Lang = (Get-Culture).TwoLetterISOLanguageName }
+if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
+$T = $Texts[$Lang]
+
+# ================================================================== the network part (administrator)
+if ($NetworkTask) {
+    $FirewallGroup = 'Alanbix Pilote'
+    $stateDir = if ($Simulation) { $NetworkDir } else { Join-Path $env:ProgramData 'AlanbixPilote' }
+    $stateFile = Join-Path $stateDir 'network-state.json'
+    $script:Log = New-Object Collections.Generic.List[string]
+
+    # Every change goes through here, said in the player's language (the window shows the list on request):
+    # in simulation it is only listed
+    function Invoke-System([string]$What, [scriptblock]$Do) { $script:Log.Add($What); if (-not $Simulation) { & $Do } }
+    function Read-State { if (Test-Path -LiteralPath $stateFile) { Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json } }
+    $WatchTask = 'Alanbix Pilote - pare-feu des jeux'
+    # The script that task runs (firewall-watch.ps1, put here by Alanbix when it hands this file out)
+#__WATCH__#
+    # The folder of the saved state also holds what a task run by the system reads. Anyone may create a folder
+    # under ProgramData: whoever made this one first, only administrators may write in it from now on.
+    function Protect-StateDir {
+        New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+        if ($Simulation) { return }
+        & icacls $stateDir /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
+        & icacls $stateDir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q | Out-Null
+        & icacls (Join-Path $stateDir '*') /reset /T /C /Q | Out-Null
+    }
+    function Write-State($State) {
+        Protect-StateDir
+        $State | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $stateFile -Encoding UTF8
+    }
+    function Add-ToState([string]$List, [string[]]$Values) {
+        $state = Read-State
+        if (-not $state) { return }
+        $state.$List = @(@($state.$List) + $Values | Where-Object { $_ } | Select-Object -Unique)
+        Write-State $state
+    }
+    $netbt = 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters'
+
+    function Set-LanNetwork($Request) {
+        $lan = Get-NetAdapter -InterfaceIndex ([int]$Request.lanIndex)
+        $idx = $lan.ifIndex
+        if (-not (Read-State)) {
+            # Saved once: a second run must not take the LAN settings for the player's own
+            $ipif = Get-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4
+            Write-State ([ordered]@{
+                Date = (Get-Date).ToString('s'); Adapter = $lan.Name; Index = $idx; Guid = "$($lan.InterfaceGuid)"; Dhcp = "$($ipif.Dhcp)"
+                Addresses = @(Get-NetIPAddress -InterfaceIndex $idx -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                              Where-Object { $_.PrefixOrigin -eq 'Manual' } | ForEach-Object { @{ IP = $_.IPAddress; Prefix = $_.PrefixLength } })
+                Gateway = @(Get-NetRoute -InterfaceIndex $idx -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | ForEach-Object NextHop)
+                StaticDns = @("$((Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($lan.InterfaceGuid)" -ErrorAction SilentlyContinue).NameServer)" -split '[,\s]+' | Where-Object { $_ })
+                Category = "$((Get-NetConnectionProfile -InterfaceIndex $idx -ErrorAction SilentlyContinue | Select-Object -First 1).NetworkCategory)"
+                NetbiosOptions = (Get-ItemProperty "$netbt\Interfaces\Tcpip_$($lan.InterfaceGuid)" -ErrorAction SilentlyContinue).NetbiosOptions
+                EnableLMHOSTS = (Get-ItemProperty $netbt -ErrorAction SilentlyContinue).EnableLMHOSTS
+                DisabledAdapters = @(); DisabledBlockRules = @()
+            })
+        }
+        foreach ($name in @($Request.disable)) {
+            if (-not $name -or $name -eq $lan.Name) { continue }
+            Invoke-System ($T.log_adapter_off -f $name) {
+                try { Disable-NetAdapter -Name $name -Confirm:$false -ErrorAction Stop }
+                catch { Start-Process netsh -ArgumentList 'interface', 'set', 'interface', "name=`"$name`"", 'admin=disabled' -Wait -WindowStyle Hidden }
+                Add-ToState 'DisabledAdapters' @($name)
+            }
+        }
+        if ($Request.dhcp) {
+            Invoke-System ($T.log_dhcp -f $lan.Name) {
+                Get-NetRoute -InterfaceIndex $idx -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+                Get-NetIPAddress -InterfaceIndex $idx -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object PrefixOrigin -eq 'Manual' | Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+                Set-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4 -Dhcp Enabled
+            }
+        }
+        Invoke-System ($T.log_dns -f $lan.Name) { Set-DnsClientServerAddress -InterfaceIndex $idx -ResetServerAddresses }
+        # NetBIOS gets in the way of games finding matches by broadcast
+        Invoke-System ($T.log_netbios -f $lan.Name) {
+            $key = "$netbt\Interfaces\Tcpip_$($lan.InterfaceGuid)"
+            if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+            Set-ItemProperty -Path $key -Name NetbiosOptions -Value 2 -Type DWord
+            Set-ItemProperty -Path $netbt -Name EnableLMHOSTS -Value 0 -Type DWord
+        }
+        Invoke-System ($T.log_renew -f $lan.Name) { Start-Process ipconfig -ArgumentList '/renew', "`"$($lan.Name)`"" -Wait -WindowStyle Hidden }
+        Invoke-System ($T.log_private -f $lan.Name) {
+            for ($i = 0; $i -lt 10; $i++) {
+                $netProfile = Get-NetConnectionProfile -InterfaceIndex $idx -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (-not $netProfile) { Start-Sleep 3; continue }
+                if ("$($netProfile.NetworkCategory)" -in 'Private', 'DomainAuthenticated') { break }
+                try { Set-NetConnectionProfile -InterfaceIndex $idx -NetworkCategory Private -ErrorAction Stop; break } catch { Start-Sleep 3 }
+            }
+        }
+        if (-not (Get-NetFirewallRule -DisplayName "$FirewallGroup - ping" -ErrorAction SilentlyContinue)) {
+            Invoke-System $T.log_fw_ping {
+                New-NetFirewallRule -DisplayName "$FirewallGroup - ping" -Group $FirewallGroup -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -Action Allow -Profile Private, Domain | Out-Null
+            }
+        }
+    }
+
+    # Lets the launcher and the installed games in. Reads the existing rules in two global reads
+    # (rule by rule takes minutes), adds the missing ones, removes those of programs that are gone.
+    function Update-Firewall([string[]]$Programs) {
+        $wanted = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        foreach ($program in $Programs) { if ($program) { [void]$wanted.Add($program) } }
+        $programOf = @{}
+        foreach ($filter in @(Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue)) {
+            if ($filter.Program -and $filter.Program -ne 'Any') { $programOf[$filter.InstanceID] = $filter.Program }
+        }
+        $have = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        $obsolete = @()
+        foreach ($rule in @(Get-NetFirewallRule -Group $FirewallGroup -ErrorAction SilentlyContinue)) {
+            $program = $programOf[$rule.Name]
+            if (-not $program) { continue }   # the ping rule
+            if ($wanted.Contains($program) -and $have.Add($program)) { continue }
+            $obsolete += $rule
+        }
+        if ($obsolete.Count) { Invoke-System ($T.log_fw_obsolete -f $obsolete.Count) { $obsolete | Remove-NetFirewallRule -ErrorAction SilentlyContinue } }
+        foreach ($program in $wanted) {
+            if ($have.Contains($program)) { continue }
+            Invoke-System ($T.log_fw_allow -f $program) {
+                $name = "$FirewallGroup - " + (Split-Path (Split-Path $program -Parent) -Leaf) + '\' + (Split-Path $program -Leaf)
+                New-NetFirewallRule -DisplayName $name -Group $FirewallGroup -Direction Inbound -Program $program -Action Allow -Profile Private, Domain | Out-Null
+            }
+        }
+        # A "Block" rule (made when someone once clicked Cancel on the firewall prompt) wins over an Allow one
+        $blocking = @(Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue |
+                      Where-Object { $programOf[$_.Name] -and $wanted.Contains($programOf[$_.Name]) })
+        if ($blocking.Count) {
+            Invoke-System ($T.log_fw_unblock -f $blocking.Count) {
+                $blocking | Disable-NetFirewallRule
+                Add-ToState 'DisabledBlockRules' @($blocking | ForEach-Object Name)
+            }
+        }
+        $script:Allowed = @($wanted)
+    }
+
+    # A game installed later from the launcher would make Windows ask at its first start. A scheduled task,
+    # run by the system every minute, gives each new program of the games folders its rule: the firewall
+    # knows programs, not folders. The cleaning after the LAN removes it.
+    function Install-GamesWatch([string[]]$Folders) {
+        $folders = @($Folders | Where-Object { $_ })
+        if (-not $folders.Count) { return }
+        Invoke-System ($T.log_watch_on -f ($folders -join ', ')) {
+            Protect-StateDir
+            $watchFile = Join-Path $stateDir 'firewall-watch.ps1'
+            Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue   # never a file someone else put there
+            Set-Content -LiteralPath $watchFile -Value $WatchScript -Encoding UTF8
+            @{ folders = $folders } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stateDir 'firewall-watch.json') -Encoding UTF8
+            # the programs just let through are known to it: it only adds the ones that come later
+            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | ForEach-Object { "P|$_" }))
+            $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchFile`""
+            $triggers = @((New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)), (New-ScheduledTaskTrigger -AtStartup))
+            $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -RunLevel Highest
+            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+            Register-ScheduledTask -TaskName $WatchTask -Action $action -Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null
+        }
+    }
+
+    function Undo-LanNetwork {
+        $state = Read-State
+        if (-not $state) { $script:Log.Add($T.log_nothing); return }
+        $idx = [int]$state.Index
+        $lan = Get-NetAdapter -InterfaceIndex $idx -ErrorAction SilentlyContinue
+        if (-not $lan) { $lan = Get-NetAdapter -Name $state.Adapter -ErrorAction SilentlyContinue; if ($lan) { $idx = $lan.ifIndex } }
+        if ($lan -and $state.Dhcp -ne 'Enabled' -and @($state.Addresses).Count) {
+            Invoke-System ($T.log_static_back -f $state.Adapter) {
+                Set-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4 -Dhcp Disabled
+                Get-NetIPAddress -InterfaceIndex $idx -AddressFamily IPv4 -ErrorAction SilentlyContinue | Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+                $first = $true
+                foreach ($address in $state.Addresses) {
+                    $settings = @{ InterfaceIndex = $idx; IPAddress = $address.IP; PrefixLength = [int]$address.Prefix; AddressFamily = 'IPv4' }
+                    if ($first -and @($state.Gateway).Count) { $settings.DefaultGateway = @($state.Gateway)[0] }
+                    New-NetIPAddress @settings | Out-Null; $first = $false
+                }
+            }
+        }
+        $dns = @($state.StaticDns | Where-Object { $_ })
+        if ($lan -and $dns.Count) { Invoke-System ($T.log_dns_back -f ($dns -join ', ')) { Set-DnsClientServerAddress -InterfaceIndex $idx -ServerAddresses $dns } }
+        if ($lan -and $state.Category -eq 'Public') {
+            Invoke-System ($T.log_public_back -f $state.Adapter) { Set-NetConnectionProfile -InterfaceIndex $idx -NetworkCategory Public -ErrorAction SilentlyContinue }
+        }
+        if ($state.Guid) {
+            $key = "$netbt\Interfaces\Tcpip_$($state.Guid)"
+            $value = if ($null -ne $state.NetbiosOptions) { [int]$state.NetbiosOptions } else { 0 }
+            Invoke-System ($T.log_netbios_back -f $value, $state.Adapter) { if (Test-Path $key) { Set-ItemProperty -Path $key -Name NetbiosOptions -Value $value -Type DWord } }
+        }
+        if ($null -ne $state.EnableLMHOSTS) {
+            Invoke-System ($T.log_lmhosts_back -f $state.EnableLMHOSTS) { Set-ItemProperty -Path $netbt -Name EnableLMHOSTS -Value ([int]$state.EnableLMHOSTS) -Type DWord }
+        }
+        foreach ($name in @($state.DisabledAdapters)) {
+            if ($name) { Invoke-System ($T.log_adapter_on -f $name) { Enable-NetAdapter -Name $name -Confirm:$false -ErrorAction SilentlyContinue } }
+        }
+        Invoke-System ($T.log_fw_removed -f $FirewallGroup) { Get-NetFirewallRule -Group $FirewallGroup -ErrorAction SilentlyContinue | Remove-NetFirewallRule }
+        foreach ($name in @($state.DisabledBlockRules)) {
+            if ($name) { Invoke-System ($T.log_fw_block_back -f $name) { Enable-NetFirewallRule -Name $name -ErrorAction SilentlyContinue } }
+        }
+        if ($Simulation -or (Get-ScheduledTask -TaskName $WatchTask -ErrorAction SilentlyContinue)) {
+            Invoke-System $T.log_watch_off { Unregister-ScheduledTask -TaskName $WatchTask -Confirm:$false }
+        }
+        Invoke-System $T.log_state_removed {
+            Remove-Item -LiteralPath $stateFile -Force
+            Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue
+            # its folder goes with it, once empty: nothing of this script stays on the PC
+            if (-not (Get-ChildItem -LiteralPath $stateDir -Force | Select-Object -First 1)) { Remove-Item -LiteralPath $stateDir -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    function Invoke-Request($Request) {
+        $script:Log.Clear()
+        $result = @{ ok = $true; error = $null; log = @() }
+        try {
+            switch ($Request.task) {
+                'network' { Set-LanNetwork $Request }
+                'firewall' { Update-Firewall @($Request.programs); Install-GamesWatch @($Request.folders) }
+                'undo' { Undo-LanNetwork }
+                default { throw "unknown task: $($Request.task)" }
+            }
+        } catch { $result.ok = $false; $result.error = $_.Exception.Message }
+        $result.log = @($script:Log)
+        $result
+    }
+    function Write-Result([string]$Name, $Result) {
+        $target = Join-Path $NetworkDir $Name
+        $Result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$target.tmp" -Encoding UTF8
+        Move-Item -LiteralPath "$target.tmp" -Destination $target -Force   # the reader never sees half a file
+    }
+
+    if ($NetworkTask -eq 'Undo') { Write-Result 'result-undo.json' (Invoke-Request @{ task = 'undo' }); exit }
+    $n = 0
+    while ($true) {
+        if ($ParentPid -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { break }   # the window is gone
+        $file = Join-Path $NetworkDir "request-$($n + 1).json"
+        if (-not (Test-Path -LiteralPath $file)) { Start-Sleep -Milliseconds 250; continue }
+        $n++
+        $request = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($request.task -eq 'exit') { break }
+        Write-Result "result-$n.json" (Invoke-Request $request)
+    }
+    exit
+}
+
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+# ------------------------------------------------------------------ what the work shares with the window
+# The launcher keeps its settings and session in a "Data" folder under the folder it is started from,
+# and under %LOCALAPPDATA%\LANCommander\LANCommander.Launcher when that folder cannot be written to:
+# the case of a lancommander:// link opened from a browser. Installed right there, both are one folder,
+# so a link from Alanbix finds the launcher signed in instead of asking for the server again.
+$LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPPDATA 'LANCommander\LANCommander.Launcher' }
+$S = [hashtable]::Synchronized(@{
+    AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
+    LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
+    Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; NeedCode = $false; Ask = $null; ReportToken = $null
+    ScriptFile = $(if ($env:ALANBIX_PILOTE_FILE) { $env:ALANBIX_PILOTE_FILE } else { $ScriptFile }); MainPid = $PID
+    Simulation = [bool]$Simulation; NetworkServer = $NetworkServer; NetworkAnswer = $NetworkAnswer; NetworkPreset = $NetworkAnswer
+    NetworkPlan = $null; NetworkDir = $null; NetworkRequests = 0; NetworkLog = @()
+    NetworkKeep = @("$NetworkKeep" -split '\|' | Where-Object { $_ }); NetworkDisable = $null
+    # Where the network part keeps the state before the LAN (the window only looks whether it is there).
+    # A simulation keeps its own in the folder of its network part, known once that part has started.
+    StateFile = $(if ($Simulation) { Join-Path $env:TEMP 'AlanbixPilote-simulation\network-state.json' } else { Join-Path $env:ProgramData 'AlanbixPilote\network-state.json' })
+    InstalledGames = @(); Clean = $null; CleanState = ''; CleanResult = $null
+})
+
+# ------------------------------------------------------------------ the work (runs beside the window)
+$Work = {
+    param($S)
+    $ErrorActionPreference = 'Stop'
+    $exe = Join-Path $S.LauncherDir 'LANCommander.Launcher.exe'
+    $settings = Join-Path $S.LauncherDir 'Data\Settings.yml'
+
+    function Set-Step([string]$Name, [string]$State, [string]$Detail) { $S.Steps[$Name] = @{ State = $State; Detail = $Detail } }
+    function Send-Json([string]$Url, $Body) {
+        $json = $Body | ConvertTo-Json -Compress
+        Invoke-RestMethod -Uri $Url -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 60
+    }
+    # Alanbix shows this on the player's page; a lost report never stops the work
+    function Send-Progress([string]$Step, [string]$State, [string]$Detail) {
+        if (-not $S.ReportToken) { return }
+        try { Send-Json "$($S.AlanbixUrl)/lancommander/progress" @{ token = $S.ReportToken; step = $Step; state = $State; detail = $Detail } | Out-Null } catch {}
+    }
+    # Runs the launcher without its window and waits for it; $WhileRunning is called about once a second meanwhile
+    function Invoke-Launcher([string[]]$Arguments, [scriptblock]$WhileRunning) {
+        $log = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
+        $process = Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $S.LauncherDir -WindowStyle Hidden `
+            -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" -PassThru
+        while (-not $process.WaitForExit(1000)) { if ($WhileRunning) { try { & $WhileRunning } catch {} } }
+        $text = ''
+        foreach ($f in "$log.out", "$log.err") {
+            if (Test-Path -LiteralPath $f) { $text += [IO.File]::ReadAllText($f); Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+        }
+        $text
+    }
+    function Get-GamesDirs {
+        if (-not (Test-Path -LiteralPath $settings)) { return @() }
+        $m = [regex]::Match([IO.File]::ReadAllText($settings), '(?m)^\s*InstallDirectories:\s*\r?\n((?:[ \t]*-[ \t]*.+\r?\n?)+)')
+        if (-not $m.Success) { return @() }
+        @($m.Groups[1].Value -split "`n" | ForEach-Object { ($_ -replace '^\s*-\s*', '').Trim().Trim("'", '"').Replace("''", "'") } | Where-Object { $_ })
+    }
+    function Test-GameInstalled([string]$GameId) {
+        foreach ($dir in Get-GamesDirs) {
+            if (-not (Test-Path -LiteralPath $dir)) { continue }
+            foreach ($game in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+                if (Test-Path -LiteralPath (Join-Path $game.FullName ".lancommander\$GameId")) { return $true }
+            }
+        }
+        $false
+    }
+    # ---- how far an install is. The launcher does not say while it works, but it writes the game straight
+    # into its folder: the room lost on that disk, against the size the server gives, is a fair estimate
+    # (other programs writing on the same disk at that moment blur it).
+    function Get-GameSize($Setup, [string]$GameId) {
+        try {
+            $game = Invoke-RestMethod -Uri "$($Setup.server_url)/api/Games/$GameId" -Headers @{ Authorization = "Bearer $($Setup.token.access_token)" } -TimeoutSec 15
+            [long](@($game.archives) | Sort-Object createdOn -Descending | Select-Object -First 1).uncompressedSize
+        } catch { 0 }
+    }
+    function Get-GamesDrive {
+        try { New-Object IO.DriveInfo ([IO.Path]::GetPathRoot(@(Get-GamesDirs)[0])) } catch { $null }   # none for a network folder
+    }
+    # ---- network: what would change (read without rights), then the part that runs as administrator
+    function Get-NetworkPlan([string]$ServerUrl) {
+        $address = $S.NetworkServer
+        if (-not $address) {
+            $ip = [Net.Dns]::GetHostAddresses(([Uri]$ServerUrl).Host) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1
+            if (-not $ip -or [Net.IPAddress]::IsLoopback($ip)) { return @{ Skip = $true; Reason = $S.T.net_local } }
+            $address = $ip.ToString()
+        }
+        if (-not $S.ScriptFile) { return @{ Skip = $true; Reason = $S.T.net_no_file } }
+        $route = Find-NetRoute -RemoteIPAddress $address | Where-Object { $_.InterfaceIndex } | Select-Object -First 1
+        $lan = Get-NetAdapter -InterfaceIndex $route.InterfaceIndex
+        if ($lan.InterfaceDescription -match 'WireGuard|Tunnel|TAP|VPN|ZeroTier|Wintun|OpenVPN|Tailscale') { return @{ Skip = $true; Reason = $S.T.net_vpn } }
+        $keep = @($lan.ifIndex)
+        if ($lan.InterfaceDescription -match 'Hyper-V') {
+            # the physical card that carries a Hyper-V virtual one stays on with it
+            try {
+                $keep += @(Get-NetAdapterBinding -ComponentID vms_pp -ErrorAction Stop | Where-Object Enabled |
+                           ForEach-Object { (Get-NetAdapter -Name $_.Name -ErrorAction SilentlyContinue).ifIndex })
+            } catch {}
+        }
+        $others = @(Get-NetAdapter | Where-Object {
+            $_.ifIndex -notin $keep -and $_.Status -ne 'Disabled' -and "$($_.Name) $($_.InterfaceDescription)" -notmatch 'Xbox|Bluetooth|Loopback'
+        })
+        $static = ''
+        if ((Get-NetIPInterface -InterfaceIndex $lan.ifIndex -AddressFamily IPv4).Dhcp -ne 'Enabled') {
+            $static = (Get-NetIPAddress -InterfaceIndex $lan.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object IPAddress) -join ', '
+        }
+        @{ Skip = $false; LanIndex = $lan.ifIndex; LanName = "$($lan.Name) ($($lan.InterfaceDescription))"; Static = $static
+           Others = @($others | ForEach-Object { @{ Name = $_.Name; Label = "$($_.Name) ($($_.InterfaceDescription))" } }) }
+    }
+    function Start-NetworkPart {
+        $S.NetworkDir = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force -Path $S.NetworkDir | Out-Null
+        if ($S.Simulation) { $S.StateFile = Join-Path $S.NetworkDir 'network-state.json' }
+        $quote = { param($text) "'" + $text.Replace("'", "''") + "'" }
+        $command = "& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath $(& $quote $S.ScriptFile)))) " +
+                   "-NetworkTask Serve -NetworkDir $(& $quote $S.NetworkDir) -ParentPid $($S.MainPid)" + $(if ($S.Simulation) { ' -Simulation' })
+        $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', "`"$command`"")
+        try {
+            # A simulation changes nothing, so it asks for no rights
+            if ($S.Simulation) { Start-Process powershell -ArgumentList $arguments -WindowStyle Hidden }
+            else { Start-Process powershell -Verb RunAs -ArgumentList $arguments }
+            $true
+        } catch { $false }
+    }
+    function Send-NetworkRequest($Request, [int]$TimeoutSeconds = 240) {
+        $S.NetworkRequests++
+        $n = $S.NetworkRequests
+        $file = Join-Path $S.NetworkDir "request-$n.json"
+        $Request | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$file.tmp" -Encoding UTF8
+        Move-Item -LiteralPath "$file.tmp" -Destination $file -Force
+        if ($Request.task -eq 'exit') { return }
+        $answer = Join-Path $S.NetworkDir "result-$n.json"
+        for ($i = 0; $i -lt $TimeoutSeconds * 4; $i++) {
+            if (Test-Path -LiteralPath $answer) { return (Get-Content -LiteralPath $answer -Raw -Encoding UTF8 | ConvertFrom-Json) }
+            Start-Sleep -Milliseconds 250
+        }
+        throw 'the network part did not answer'
+    }
+    # The launcher and every program of the installed games: the firewall lets them in
+    function Get-GamePrograms {
+        $junk = '^(unins|crash|unitycrashhandler|vc_?redist|dxsetup|dxwebsetup|directx|dotnet|setup|uninstall|ue4prereq|ueprereq|easyanticheat|be_|battleye|cefprocess|.*webhelper|.*crashreport)'
+        $programs = @($exe)
+        foreach ($dir in Get-GamesDirs) {
+            if (-not (Test-Path -LiteralPath $dir)) { continue }
+            foreach ($game in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+                if (-not (Test-Path -LiteralPath (Join-Path $game.FullName '.lancommander'))) { continue }
+                $programs += @(Get-ChildItem -LiteralPath $game.FullName -Recurse -File -Filter *.exe -ErrorAction SilentlyContinue |
+                               Where-Object { $_.BaseName -notmatch $junk -and $_.FullName -notlike "$($game.FullName)\.lancommander\*" } | ForEach-Object FullName)
+            }
+        }
+        @($programs | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
+    }
+
+    # Signs the launcher in: the session goes into its settings, so the player types no password
+    function Set-LauncherSession($Setup) {
+        $expires = ([datetime]::Parse("$($Setup.token.expiration)", [Globalization.CultureInfo]::InvariantCulture,
+            [Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal')).ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ')
+        $auth = @('Authentication:', "  ServerAddress: $($Setup.server_url)/", '  Token:',
+                  "    AccessToken: $($Setup.token.access_token)", "    RefreshToken: $($Setup.token.refresh_token)", "    Expiration: $expires")
+        $lines = New-Object Collections.Generic.List[string]
+        if (Test-Path -LiteralPath $settings) {
+            $old = [IO.File]::ReadAllLines($settings); $found = $false; $i = 0
+            while ($i -lt $old.Count) {
+                if ($old[$i] -match '^Authentication:\s*$') {
+                    $found = $true; $lines.AddRange([string[]]$auth); $i++
+                    while ($i -lt $old.Count -and $old[$i] -notmatch '^\S') {
+                        # the block's other settings stay; its address and session are the new ones
+                        if ($old[$i] -match '^  (?!ServerAddress:|Token:)\S') { $lines.Add($old[$i]) }
+                        $i++
+                    }
+                } else { $lines.Add($old[$i]); $i++ }
+            }
+            if (-not $found) { $lines.InsertRange(0, [string[]]$auth) }
+        } else { $lines.AddRange([string[]]$auth) }
+        if ($S.GamesDir) {
+            # The folder the player just chose becomes the launcher's games folder
+            $folder = "  - '$($S.GamesDir.Replace("'", "''"))'"
+            $at = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s+InstallDirectories:') { $at = $i; break } }
+            if ($at -ge 0) {
+                while ($at + 1 -lt $lines.Count -and $lines[$at + 1] -match '^\s*-\s') { $lines.RemoveAt($at + 1) }
+                $lines[$at] = '  InstallDirectories:'
+                $lines.Insert($at + 1, $folder)
+            } else {
+                $games = $lines.IndexOf('Games:')
+                if ($games -ge 0) { $lines.InsertRange($games + 1, [string[]]@('  InstallDirectories:', $folder)) }
+                else { $lines.AddRange([string[]]@('Games:', '  InstallDirectories:', $folder)) }
+            }
+        }
+        New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
+        [IO.File]::WriteAllLines($settings, $lines, (New-Object Text.UTF8Encoding $false))
+    }
+
+    # ---- after the LAN: the boxes the player ticked in the cleaning panel. Only what the launcher and this
+    # script put on the PC goes: the launcher's own folder, and the game folders that carry its mark.
+    function Get-LauncherGames {
+        foreach ($dir in Get-GamesDirs) {
+            if (-not (Test-Path -LiteralPath $dir)) { continue }
+            foreach ($game in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+                $mark = Join-Path $game.FullName '.lancommander'
+                if (-not (Test-Path -LiteralPath $mark)) { continue }
+                @{ Name = $game.Name; Path = $game.FullName; Root = $dir
+                   Ids = @(Get-ChildItem -LiteralPath $mark -ErrorAction SilentlyContinue | ForEach-Object Name | Where-Object { $_ -match '^[0-9a-fA-F-]{36}$' }) }
+            }
+        }
+    }
+    function Remove-Folder([string]$Path) {
+        try { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop }
+        catch { Start-Process cmd -ArgumentList '/c', 'rd', '/s', '/q', "`"\\?\$Path`"" -Wait -WindowStyle Hidden }   # paths too long for the first way
+        -not (Test-Path -LiteralPath $Path)
+    }
+    if ($S.Clean) {
+        function Add-Line([string]$Text) { $S.NetworkLog = @($S.NetworkLog) + $Text }
+        try {
+            $installed = @(Get-LauncherGames)   # read first: the launcher's settings name the games folders
+            if ($S.Clean.Network) {
+                # One run of the administrator part, then its answer
+                $S.CleanState = $S.T.undo_running
+                $dir = if ($S.Simulation) { Split-Path $S.StateFile } else { Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N')) }
+                New-Item -ItemType Directory -Force -Path $dir | Out-Null
+                Remove-Item -LiteralPath (Join-Path $dir 'result-undo.json') -Force -ErrorAction SilentlyContinue
+                $quote = { param($text) "'" + $text.Replace("'", "''") + "'" }
+                $command = "& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath $(& $quote $S.ScriptFile)))) " +
+                           "-NetworkTask Undo -NetworkDir $(& $quote $dir)" + $(if ($S.Simulation) { ' -Simulation' })
+                $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', "`"$command`"")
+                if ($S.Simulation) { Start-Process powershell -ArgumentList $arguments -WindowStyle Hidden -Wait }
+                else { Start-Process powershell -Verb RunAs -ArgumentList $arguments -Wait }
+                $result = Get-Content -LiteralPath (Join-Path $dir 'result-undo.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($line in @($result.log)) { Add-Line $line }
+                if (-not $result.ok) { throw $result.error }
+                # The step no longer says "ready", in the window and on the player's page in Alanbix (when it can be told)
+                Set-Step 'network' 'skipped' $S.T.undo_done; Send-Progress 'network' 'removed' ''
+            }
+            if ($S.Clean.Games -or $S.Clean.Launcher) {
+                Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
+                    ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }
+            }
+            if ($S.Clean.Games) {
+                # A launcher that reaches its server uninstalls for good: the server, and Alanbix, hear about it.
+                # At home, away from the LAN, the folders are simply deleted.
+                $online = $false
+                if ((Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $settings)) {
+                    $address = [regex]::Match([IO.File]::ReadAllText($settings), '(?m)^\s*ServerAddress:\s*(\S+)').Groups[1].Value.Trim("'", '"')
+                    try {
+                        $server = [Uri]$address; $probe = New-Object Net.Sockets.TcpClient
+                        try { $online = $probe.ConnectAsync($server.Host, $server.Port).Wait(1500) -and $probe.Connected } finally { $probe.Close() }
+                    } catch {}
+                }
+                $gone = 0
+                foreach ($game in $installed) {
+                    $S.CleanState = $S.T.clean_running_game -f $game.Name
+                    if ($online) { foreach ($id in $game.Ids) { [void](Invoke-Launcher @('Uninstall', '--GameId', $id)) } }
+                    if (-not (Test-Path -LiteralPath $game.Path) -or (Remove-Folder $game.Path)) { $gone++; Add-Line ($S.T.log_game_removed -f $game.Name) }
+                    else { Add-Line ($S.T.log_game_kept -f $game.Name) }
+                }
+                # A games folder left empty goes too; one that still holds something stays
+                foreach ($root in @($installed | ForEach-Object { $_.Root } | Select-Object -Unique)) {
+                    if ((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
+                        Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
+                    }
+                }
+                Set-Step 'games' 'skipped' ($S.T.clean_games_done -f $gone); Send-Progress 'games' 'removed' ''
+            }
+            if ($S.Clean.Launcher -and (Test-Path -LiteralPath $exe)) {
+                $S.CleanState = $S.T.clean_running_launcher
+                # The shortcut this script put on the Desktop, and the one the launcher adds to the Start menu
+                # when it is opened: each goes only if it leads to this launcher
+                $shell = New-Object -ComObject WScript.Shell
+                foreach ($place in 'Desktop', 'Programs') {
+                    $shortcutFile = Join-Path ([Environment]::GetFolderPath($place)) 'LANCommander.lnk'
+                    if ((Test-Path -LiteralPath $shortcutFile) -and $shell.CreateShortcut($shortcutFile).TargetPath -eq $exe) {
+                        Remove-Item -LiteralPath $shortcutFile -Force; Add-Line ($S.T."log_shortcut_removed_$place")
+                    }
+                }
+                # The lancommander:// links, when the launcher registered them for this user and they lead to this launcher
+                $link = 'HKCU:\Software\Classes\lancommander'
+                $opens = "$((Get-ItemProperty -LiteralPath "$link\shell\open\command" -ErrorAction SilentlyContinue).'(default)')"
+                if ($opens.IndexOf($exe, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -LiteralPath $link -Recurse -Force; Add-Line $S.T.log_link_removed }
+                if (-not (Remove-Folder $S.LauncherDir)) { throw $S.LauncherDir }
+                $parent = Split-Path $S.LauncherDir   # ...\LANCommander, once nothing else is left in it
+                if ((Split-Path $parent -Leaf) -eq 'LANCommander' -and -not (Get-ChildItem -LiteralPath $parent -Force | Select-Object -First 1)) {
+                    Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
+                }
+                Add-Line ($S.T.log_launcher_removed -f $S.LauncherDir)
+                Set-Step 'launcher' 'skipped' $S.T.clean_launcher_done; Send-Progress 'launcher' 'removed' ''
+            }
+            $S.CleanResult = 'ok'
+        } catch { $S.CleanResult = "$($_.Exception.Message)" }
+        $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
+        return
+    }
+    $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })   # what the cleaning panel can offer, even if the rest fails
+
+    # ---- 1. the code against the player's session
+    Set-Step 'pair' 'running' $S.T.pair_running
+    try { $setup = Send-Json "$($S.AlanbixUrl)/lancommander/setup" @{ code = $S.Code } }
+    catch {
+        $status = 0; try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+        if ($status -eq 404 -or $status -eq 429) { Set-Step 'pair' 'failed' $S.T.pair_failed_code; $S.NeedCode = $true }
+        else { Set-Step 'pair' 'failed' ($S.T.pair_failed_net -f $_.Exception.Message) }
+        $S.Finished = 'failed'; return
+    }
+    $S.ReportToken = $setup.report_token
+    Set-Step 'pair' 'done' ($S.T.pair_done -f $setup.username)
+
+    # ---- 2. the network, only with the player's agreement. Whatever happens here, the rest goes on.
+    $networkOn = $false
+    function Complete([string]$Result) {
+        if ($networkOn) { try { Send-NetworkRequest @{ task = 'exit' } } catch {} }
+        $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
+        $S.Progress = -1; $S.Finished = $Result
+    }
+    try {
+        Set-Step 'network' 'running' $S.T.net_checking
+        $plan = Get-NetworkPlan $setup.server_url
+        if ($plan.Skip) { Set-Step 'network' 'skipped' $plan.Reason; Send-Progress 'network' 'skipped' '' }
+        else {
+            $S.NetworkPlan = $plan
+            if (-not $S.NetworkPreset) { Set-Step 'network' 'running' $S.T.net_asking; $S.NetworkAnswer = $null; $S.Ask = 'network'; while (-not $S.NetworkAnswer) { Start-Sleep -Milliseconds 200 } }
+            if ($S.NetworkAnswer -ne 'apply') { Set-Step 'network' 'skipped' $S.T.net_skipped; Send-Progress 'network' 'skipped' '' }
+            else {
+                Set-Step 'network' 'running' $S.T.net_applying; Send-Progress 'network' 'running' ''
+                if (-not (Start-NetworkPart)) { Set-Step 'network' 'skipped' $S.T.net_refused; Send-Progress 'network' 'skipped' '' }
+                else {
+                    $networkOn = $true
+                    # The cards the player left ticked in the window; all of them when nothing was asked (tests)
+                    $disable = if ($null -ne $S.NetworkDisable) { @($S.NetworkDisable) } else { @($plan.Others | ForEach-Object { $_.Name } | Where-Object { $_ -notin $S.NetworkKeep }) }
+                    $result = Send-NetworkRequest @{ task = 'network'; lanIndex = $plan.LanIndex; disable = @($disable); dhcp = [bool]$plan.Static }
+                    $S.NetworkLog = @($result.log)
+                    if (-not $result.ok) { throw $result.error }
+                    # A new address may take a moment: wait until the LAN's server answers again
+                    $server = [Uri]$setup.server_url
+                    for ($i = 0; $i -lt 30; $i++) {
+                        $probe = New-Object Net.Sockets.TcpClient
+                        try { if ($probe.ConnectAsync($server.Host, $server.Port).Wait(1000) -and $probe.Connected) { break } } catch {} finally { $probe.Close() }
+                    }
+                    Set-Step 'network' 'done' $S.T.net_done; Send-Progress 'network' 'done' ''
+                }
+            }
+        }
+    } catch { Set-Step 'network' 'failed' "$($_.Exception.Message)"; Send-Progress 'network' 'failed' "$($_.Exception.Message)" }
+
+    # ---- 3. the launcher, from the LAN's own server
+    try {
+        Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
+            ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its settings and library are about to change
+        $freshLauncher = -not (Test-Path -LiteralPath $exe)
+        if (-not $freshLauncher) { Set-Step 'launcher' 'done' $S.T.launcher_present }
+        else {
+            Set-Step 'launcher' 'running' ($S.T.launcher_download -f 0); Send-Progress 'launcher' 'running' ''
+            $zip = Join-Path $env:TEMP 'AlanbixPilote-launcher.zip'
+            $request = [Net.HttpWebRequest]::Create("$($setup.server_url)/api/Launcher/Download?platform=Windows&architecture=x64")
+            $request.Timeout = 30000; $request.ReadWriteTimeout = 60000
+            $response = $request.GetResponse(); $total = $response.ContentLength
+            $in = $response.GetResponseStream(); $out = [IO.File]::Create($zip)
+            try {
+                $buffer = New-Object byte[] 1048576; $done = 0
+                while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    $out.Write($buffer, 0, $n); $done += $n
+                    if ($total -gt 0) { $S.Progress = [int](100 * $done / $total); Set-Step 'launcher' 'running' ($S.T.launcher_download -f $S.Progress) }
+                }
+            } finally { $out.Dispose(); $in.Dispose(); $response.Dispose() }
+            $S.Progress = -1; Set-Step 'launcher' 'running' $S.T.launcher_extract
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            New-Item -ItemType Directory -Force -Path $S.LauncherDir | Out-Null
+            $root = [IO.Path]::GetFullPath($S.LauncherDir).TrimEnd('\') + '\'
+            $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+            try {
+                foreach ($entry in $archive.Entries) {
+                    $target = [IO.Path]::GetFullPath((Join-Path $S.LauncherDir $entry.FullName))
+                    if (-not $target.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { continue }   # an entry stays inside the folder
+                    if ($entry.FullName.EndsWith('/')) { New-Item -ItemType Directory -Force -Path $target | Out-Null; continue }
+                    New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+                }
+            } finally { $archive.Dispose() }
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            Set-Step 'launcher' 'done' $S.T.launcher_done
+        }
+        # A games folder that exists is kept: the player chose it. Settings without one (a launcher only
+        # ever opened, still on its default folder) are treated like no settings: the player chooses.
+        $hasGamesFolder = @(Get-GamesDirs | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+        if (-not $hasGamesFolder -and -not $S.GamesDir) {
+            $S.Ask = 'folder'   # the window asks; the work waits for the answer
+            while (-not $S.GamesDir) { Start-Sleep -Milliseconds 200 }
+        }
+        Set-LauncherSession $setup
+        if (-not $S.NoShortcut) {
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'LANCommander.lnk'))
+            $shortcut.TargetPath = $exe; $shortcut.WorkingDirectory = $S.LauncherDir; $shortcut.Save()
+            # The launcher only declares its lancommander:// links to Windows the first time it is opened:
+            # until then the links of Alanbix did nothing. Declared here, the same way, they work at once.
+            $link = 'HKCU:\Software\Classes\lancommander'
+            New-Item -Path "$link\DefaultIcon", "$link\shell\open\command" -Force | Out-Null
+            Set-ItemProperty -LiteralPath $link -Name '(default)' -Value 'URL:LANCommander'
+            Set-ItemProperty -LiteralPath $link -Name 'URL Protocol' -Value ''
+            Set-ItemProperty -LiteralPath "$link\DefaultIcon" -Name '(default)' -Value "`"$exe`",0"
+            Set-ItemProperty -LiteralPath "$link\shell\open\command" -Name '(default)' -Value "`"$exe`" `"%1`""
+        }
+        Send-Progress 'launcher' 'done' ''
+    } catch {
+        Set-Step 'launcher' 'failed' $_.Exception.Message; Send-Progress 'launcher' 'failed' $_.Exception.Message
+        Complete 'failed'; return
+    }
+
+    # The firewall is opened last, once the launcher and the games are there to be named
+    function Open-Firewall {
+        if (-not $networkOn) { return }
+        try {
+            $programs = @(Get-GamePrograms)
+            $result = Send-NetworkRequest @{ task = 'firewall'; programs = $programs; folders = @(Get-GamesDirs) }
+            $S.NetworkLog = @($S.NetworkLog) + @($result.log)
+            if ($result.ok) { Set-Step 'network' 'done' ($S.T.net_done_firewall -f $programs.Count) }
+            else { Set-Step 'network' 'failed' "$($result.error)"; Send-Progress 'network' 'failed' "$($result.error)" }
+        } catch { Set-Step 'network' 'failed' "$($_.Exception.Message)" }
+    }
+
+    # ---- 4. the games of the player's tournaments
+    $games = @($setup.games)
+    if ($games.Count -eq 0) { Set-Step 'games' 'done' $S.T.games_none; Send-Progress 'games' 'done' ''; Open-Firewall; Complete 'ok'; return }
+    try {
+        Set-Step 'games' 'running' $S.T.games_sync; Send-Progress 'games' 'running' ''
+        [void](Invoke-Launcher @('Sync'))
+        $ready = 0; $failed = @(); $i = 0
+        foreach ($game in $games) {
+            $i++; $S.Progress = [int](100 * ($i - 1) / $games.Count)
+            Set-Step 'games' 'running' ($S.T.game_installing -f $game.name, $i, $games.Count)
+            Send-Progress 'games' 'running' "$($game.name) ($i/$($games.Count))"
+            # A game folder left by an earlier launcher is unknown to a launcher installed just now:
+            # only a launcher that was already there is trusted on what it has installed
+            if (-not $freshLauncher -and (Test-GameInstalled $game.id)) { $ready++; continue }
+            $size = Get-GameSize $setup $game.id; $drive = Get-GamesDrive
+            $watch = @{ Free = $(if ($drive) { $drive.AvailableFreeSpace } else { 0 }); Told = 0; At = Get-Date }
+            [void](Invoke-Launcher @('Install', '--GameId', $game.id) {
+                $percent = -1
+                if ($size -gt 0 -and $drive) {
+                    $percent = [int][math]::Floor([math]::Max(0, [math]::Min(99, 100 * ($watch.Free - $drive.AvailableFreeSpace) / $size)))
+                    $S.Progress = [int](100 * ($i - 1 + $percent / 100) / $games.Count)
+                    Set-Step 'games' 'running' ($S.T.game_installing_pct -f $game.name, $i, $games.Count, $percent)
+                }
+                # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
+                if ($percent -ge $watch.Told + 10 -or ((Get-Date) - $watch.At).TotalSeconds -ge 300) {
+                    if ($percent -ge 0) { $watch.Told = $percent - $percent % 10 }
+                    $watch.At = Get-Date
+                    Send-Progress 'games' 'running' ("$($game.name) ($i/$($games.Count))" + $(if ($percent -ge 0) { " $percent %" }))
+                }
+            })
+            if (Test-GameInstalled $game.id) { $ready++ } else { $failed += $game.name }
+        }
+        $S.Progress = -1
+        Open-Firewall
+        if ($failed.Count) {
+            $detail = $S.T.games_failed -f $ready, ($failed -join ', ')
+            Set-Step 'games' 'failed' $detail; Send-Progress 'games' 'failed' ($failed -join ', '); Complete 'failed'
+        } else {
+            Set-Step 'games' 'done' ($S.T.games_done -f $ready); Send-Progress 'games' 'done' ''; Complete 'ok'
+        }
+    } catch {
+        Set-Step 'games' 'failed' $_.Exception.Message; Send-Progress 'games' 'failed' $_.Exception.Message
+        Complete 'failed'
+    }
+}
+
+# ------------------------------------------------------------------ the window
+[xml]$Xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Alanbix Pilote" Width="470" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="#0E1220" FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style x:Key="Btn" TargetType="Button">
+      <Setter Property="Foreground" Value="#E8EBF5"/>
+      <Setter Property="Background" Value="#1C2236"/>
+      <Setter Property="BorderBrush" Value="#2B3350"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Margin" Value="8,0,0,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.86"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Chk" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#C3C9DB"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Margin" Value="2,6,0,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border x:Name="Box" Width="17" Height="17" CornerRadius="5" BorderThickness="1.5" BorderBrush="#4A5375" Background="#0E1220" VerticalAlignment="Top" Margin="0,0,9,0">
+                <Path x:Name="Mark" Data="M2.5,7 L5.5,10 L11,3.5" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+              </Border>
+              <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="#4C6FFF"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="#4C6FFF"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#9DB1FF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="Foreground" Value="#7C97FF"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,18,0"/>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#3A4262"/></ControlTemplate></Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Border x:Name="Root" Background="#0E1220">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="26,24,26,22">
+      <StackPanel Orientation="Horizontal">
+        <Border Width="40" Height="40" CornerRadius="12">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5B7CFF" Offset="0"/><GradientStop Color="#8A5BFF" Offset="1"/></LinearGradientBrush>
+          </Border.Background>
+          <Path Data="M9,21 L20,9 L31,21 M14,26 L20,20 L26,26" Stroke="White" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+        </Border>
+        <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+          <TextBlock FontSize="19" FontWeight="Bold" Foreground="#F3F5FB"><Run Text="ALANBIX" Foreground="#7C97FF"/><Run Text=" Pilote"/></TextBlock>
+          <TextBlock x:Name="Subtitle" Foreground="#8D95AE" FontSize="12.5" Margin="0,1,0,0"/>
+        </StackPanel>
+      </StackPanel>
+      <Border Margin="0,20,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#242B42" BorderThickness="1" Padding="16,6">
+        <StackPanel x:Name="Steps"/>
+      </Border>
+      <Grid x:Name="Track" Height="5" Margin="0,16,0,0">
+        <Border CornerRadius="2.5" Background="#1D2439"/>
+        <Border x:Name="Fill" CornerRadius="2.5" Background="#5B7CFF" HorizontalAlignment="Left" Width="0"/>
+      </Grid>
+      <Border x:Name="NetPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="NetTitle" FontSize="14" FontWeight="SemiBold" Foreground="#F3F5FB"/>
+          <TextBlock x:Name="NetLines" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" Margin="0,7,0,0" LineHeight="19"/>
+          <StackPanel x:Name="NetCardsBlock" Margin="0,7,0,0">
+            <TextBlock x:Name="NetCardsLabel" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5"/>
+            <StackPanel x:Name="NetCards" Margin="10,0,0,0"/>
+          </StackPanel>
+          <TextBlock x:Name="NetUndo" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="0,7,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="NetSkip" Style="{StaticResource Btn}"/>
+            <Button x:Name="NetApply" Style="{StaticResource Btn}" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border x:Name="CleanPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="CleanTitle" FontSize="14" FontWeight="SemiBold" Foreground="#F3F5FB"/>
+          <StackPanel x:Name="CleanChoices" Margin="0,3,0,0"/>
+          <TextBlock x:Name="CleanNote" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="0,10,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="CleanCancel" Style="{StaticResource Btn}"/>
+            <Button x:Name="CleanGo" Style="{StaticResource Btn}" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <StackPanel x:Name="CodePanel" Visibility="Collapsed" Margin="0,16,0,0">
+        <TextBlock x:Name="CodeLabel" Foreground="#8D95AE" FontSize="12" Margin="2,0,0,5"/>
+        <TextBox x:Name="CodeBox" FontFamily="Consolas" FontSize="20" FontWeight="Bold" CharacterCasing="Upper" MaxLength="9" Padding="10,7"
+                 Background="#161B2C" Foreground="#F3F5FB" BorderBrush="#5B7CFF" CaretBrush="#F3F5FB" HorizontalContentAlignment="Center"/>
+      </StackPanel>
+      <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
+      <WrapPanel Margin="2,10,0,0">
+        <Button x:Name="Clean" Style="{StaticResource Link}" Visibility="Collapsed"/>
+        <Button x:Name="Details" Style="{StaticResource Link}" Visibility="Collapsed"/>
+      </WrapPanel>
+      <Border x:Name="DetailsPanel" Visibility="Collapsed" Margin="0,10,0,0" CornerRadius="10" Background="#12172A" BorderBrush="#242B42" BorderThickness="1" Padding="12,9,6,9">
+        <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+          <TextBlock x:Name="DetailsText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12" LineHeight="18" Margin="0,0,8,0"/>
+        </ScrollViewer>
+      </Border>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+        <Button x:Name="Retry" Style="{StaticResource Btn}" Visibility="Collapsed"/>
+        <Button x:Name="Open" Style="{StaticResource Btn}" Visibility="Collapsed" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+        <Button x:Name="Close" Style="{StaticResource Btn}"/>
+      </StackPanel>
+    </StackPanel>
+    </ScrollViewer>
+  </Border>
+</Window>
+'@
+$Window = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $Xaml))
+# On a small screen the window grows with its panels: it never gets taller than the screen (its content
+# scrolls then), and it moves up rather than let its buttons slip under the taskbar
+$Window.MaxHeight = [Windows.SystemParameters]::WorkArea.Height
+$Window.Add_SizeChanged({
+    $area = [Windows.SystemParameters]::WorkArea
+    if ($Window.Top + $Window.ActualHeight -gt $area.Bottom) { $Window.Top = [math]::Max($area.Top, $area.Bottom - $Window.ActualHeight) }
+})
+$UI = @{}
+foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'CodePanel', 'CodeLabel', 'CodeBox', 'Footer', 'Retry', 'Open', 'Close',
+                  'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
+                  'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
+                  'Details', 'DetailsPanel', 'DetailsText') { $UI[$name] = $Window.FindName($name) }
+$UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer; $UI.CodeLabel.Text = $T.code_label
+$UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
+$UI.NetTitle.Text = $T.net_plan_title; $UI.NetUndo.Text = $T.net_plan_undo
+$UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply
+$UI.Clean.Content = $T.btn_clean; $UI.CleanTitle.Text = $T.clean_title; $UI.CleanNote.Text = $T.clean_note
+$UI.CleanCancel.Content = $T.btn_cancel; $UI.CleanGo.Content = $T.btn_clean_go
+$UI.NetCardsLabel.Text = [char]0x2022 + ' ' + $T.net_plan_cards; $UI.Details.Content = $T.btn_details
+
+function New-Brush([string]$Hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($Hex)) }
+$Brush = @{ Dim = New-Brush '#3A4262'; Accent = New-Brush '#5B7CFF'; Ok = New-Brush '#10B981'; Bad = New-Brush '#EF4444'
+            Text = New-Brush '#F3F5FB'; Muted = New-Brush '#8D95AE'; White = New-Brush '#FFFFFF'; None = [Windows.Media.Brushes]::Transparent }
+
+# One row per step: a round mark, a title, a line of detail
+$Rows = [ordered]@{}
+foreach ($name in 'pair', 'network', 'launcher', 'games') {
+    $grid = New-Object Windows.Controls.Grid; $grid.Margin = '0,10,0,10'
+    foreach ($w in 'Auto', '*') { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; [void]$grid.ColumnDefinitions.Add($c) }
+    $mark = New-Object Windows.Controls.Grid; $mark.Width = 24; $mark.Height = 24; $mark.VerticalAlignment = 'Top'; $mark.Margin = '0,1,13,0'
+    $ring = New-Object Windows.Shapes.Ellipse; $ring.StrokeThickness = 2
+    $dot = New-Object Windows.Shapes.Ellipse; $dot.Width = 8; $dot.Height = 8
+    $check = New-Object Windows.Shapes.Path; $check.Data = [Windows.Media.Geometry]::Parse('M6.5,12.5 L10.5,16.5 L17.5,8.5')
+    $check.Stroke = $Brush.White; $check.StrokeThickness = 2.3; $check.StrokeStartLineCap = 'Round'; $check.StrokeEndLineCap = 'Round'; $check.StrokeLineJoin = 'Round'
+    $cross = New-Object Windows.Shapes.Path; $cross.Data = [Windows.Media.Geometry]::Parse('M8.5,8.5 L15.5,15.5 M15.5,8.5 L8.5,15.5')
+    $cross.Stroke = $Brush.White; $cross.StrokeThickness = 2.3; $cross.StrokeStartLineCap = 'Round'; $cross.StrokeEndLineCap = 'Round'
+    $dash = New-Object Windows.Shapes.Path; $dash.Data = [Windows.Media.Geometry]::Parse('M8,12 L16,12')   # a step that was skipped
+    $dash.Stroke = $Brush.Muted; $dash.StrokeThickness = 2.3; $dash.StrokeStartLineCap = 'Round'; $dash.StrokeEndLineCap = 'Round'
+    foreach ($shape in $ring, $dot, $check, $cross, $dash) { [void]$mark.Children.Add($shape) }
+    $text = New-Object Windows.Controls.StackPanel; [Windows.Controls.Grid]::SetColumn($text, 1)
+    $title = New-Object Windows.Controls.TextBlock; $title.Text = $T["step_$name"]; $title.FontSize = 14; $title.FontWeight = 'SemiBold'
+    $detail = New-Object Windows.Controls.TextBlock; $detail.FontSize = 12.5; $detail.TextWrapping = 'Wrap'; $detail.Margin = '0,2,0,0'
+    [void]$text.Children.Add($title); [void]$text.Children.Add($detail)
+    [void]$grid.Children.Add($mark); [void]$grid.Children.Add($text); [void]$UI.Steps.Children.Add($grid)
+    $Rows[$name] = @{ Ring = $ring; Dot = $dot; Check = $check; Cross = $cross; Dash = $dash; Title = $title; Detail = $detail }
+}
+
+function Save-Picture([string]$Path) {
+    $Window.UpdateLayout()
+    $picture = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$UI.Root.ActualWidth), ([int]$UI.Root.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $picture.Render($UI.Root)
+    $png = New-Object Windows.Media.Imaging.PngBitmapEncoder; [void]$png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($picture))
+    $file = [IO.File]::Create($Path); try { $png.Save($file) } finally { $file.Dispose() }
+}
+
+# The folder question, asked with the dialog of today's Windows (the one Windows Forms offers is the small
+# tree of Windows XP). Gives nothing when the player cancels. Falls back on the old dialog if the new one
+# cannot be built on this PC.
+function Select-Folder([string]$Title, [string]$Start, [IntPtr]$Owner) {
+    try {
+        if (-not ('AlanbixPilote.FolderPicker' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace AlanbixPilote {
+    [ComImport, Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7")] class FileOpenDialog { }
+    [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem {
+        void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+        void GetParent(out IShellItem ppsi);
+        void GetDisplayName(uint sigdnName, [MarshalAs(UnmanagedType.LPWStr)] out string ppszName);
+    }
+    [ComImport, Guid("42F85136-DB7E-439C-85F1-E4075D135FC8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IFileDialog {
+        [PreserveSig] int Show(IntPtr parent);
+        void SetFileTypes(uint cFileTypes, IntPtr rgFilterSpec);
+        void SetFileTypeIndex(uint iFileType);
+        void GetFileTypeIndex(out uint piFileType);
+        void Advise(IntPtr pfde, out uint pdwCookie);
+        void Unadvise(uint dwCookie);
+        void SetOptions(uint fos);
+        void GetOptions(out uint pfos);
+        void SetDefaultFolder(IShellItem psi);
+        void SetFolder(IShellItem psi);
+        void GetFolder(out IShellItem ppsi);
+        void GetCurrentSelection(out IShellItem ppsi);
+        void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string pszName);
+        void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string pszTitle);
+        void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string pszText);
+        void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string pszLabel);
+        void GetResult(out IShellItem ppsi);
+    }
+    public static class FolderPicker {
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+        static extern void SHCreateItemFromParsingName(string pszPath, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IShellItem ppv);
+        public static string Pick(IntPtr owner, string title, string start) {
+            IFileDialog dialog = (IFileDialog)new FileOpenDialog();
+            uint options; dialog.GetOptions(out options);
+            dialog.SetOptions(options | 0x20 | 0x40);   // folders only, and only real ones
+            dialog.SetTitle(title);
+            IShellItem folder; SHCreateItemFromParsingName(start, IntPtr.Zero, typeof(IShellItem).GUID, out folder);
+            dialog.SetFolder(folder);
+            if (dialog.Show(owner) != 0) return null;   // cancelled
+            IShellItem result; dialog.GetResult(out result);
+            string path; result.GetDisplayName(0x80058000, out path);   // its path on the disk
+            return path;
+        }
+    }
+}
+'@
+        }
+        return [AlanbixPilote.FolderPicker]::Pick($Owner, $Title, $Start)
+    } catch {
+        $dialog = New-Object Windows.Forms.FolderBrowserDialog
+        $dialog.Description = $Title; $dialog.ShowNewFolderButton = $true; $dialog.SelectedPath = $Start
+        if ($dialog.ShowDialog() -eq 'OK') { return $dialog.SelectedPath }
+    }
+}
+
+# The player's answer to the network panel, with the cards left ticked (the work waits for the answer: it comes last)
+function Send-NetworkAnswer([string]$Answer) {
+    $S.NetworkDisable = @($UI.NetCards.Children | Where-Object { $_.IsChecked } | ForEach-Object { "$($_.Tag)" })
+    $UI.NetPanel.Visibility = 'Collapsed'
+    $S.NetworkAnswer = $Answer
+}
+
+# After the LAN: one box for each thing this script can take back, the games unticked because deleting
+# them also deletes what a game keeps in its own folder
+function Show-CleanPanel {
+    $choices = @()
+    if ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile)) { $choices += @{ Key = 'network'; Text = $T.clean_network; On = $true } }
+    if (Test-Path -LiteralPath (Join-Path $LauncherDir 'LANCommander.Launcher.exe')) { $choices += @{ Key = 'launcher'; Text = $T.clean_launcher; On = $true } }
+    if (@($S.InstalledGames).Count) { $choices += @{ Key = 'games'; Text = ($T.clean_games -f (@($S.InstalledGames) -join ', ')); On = $false } }
+    $UI.CleanChoices.Children.Clear()
+    foreach ($choice in $choices) {
+        $label = New-Object Windows.Controls.TextBlock; $label.Text = $choice.Text; $label.TextWrapping = 'Wrap'
+        $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
+        $box.Content = $label; $box.Tag = $choice.Key; $box.IsChecked = $choice.On
+        [void]$UI.CleanChoices.Children.Add($box)
+    }
+    $UI.CleanPanel.Visibility = 'Visible'
+}
+# Starts the cleaning with the boxes left ticked; it runs beside the window, like the rest of the work
+function Start-Clean {
+    $ticked = @($UI.CleanChoices.Children | Where-Object { $_.IsChecked } | ForEach-Object { "$($_.Tag)" })
+    $UI.CleanPanel.Visibility = 'Collapsed'
+    if (-not $ticked.Count) { return }
+    $S.CleanResult = $null; $S.CleanState = ''
+    $S.Clean = @{ Network = 'network' -in $ticked; Launcher = 'launcher' -in $ticked; Games = 'games' -in $ticked }
+    if ($script:Runner) { $script:Runner.Dispose() }
+    $script:Runner = [powershell]::Create().AddScript($Work).AddArgument($S)
+    [void]$script:Runner.BeginInvoke()
+}
+
+$script:Tick = 0
+function Update-Window {
+    $script:Tick++
+    foreach ($name in $Rows.Keys) {
+        $row = $Rows[$name]; $step = $S.Steps[$name]
+        $state = if ($step) { $step.State } else { 'pending' }
+        $row.Detail.Text = if ($step) { $step.Detail } else { $T.waiting }
+        $row.Title.Foreground = if ($state -eq 'pending') { $Brush.Muted } else { $Brush.Text }
+        $row.Detail.Foreground = if ($state -eq 'failed') { $Brush.Bad } else { $Brush.Muted }
+        $row.Ring.Stroke = switch ($state) { 'running' { $Brush.Accent } 'done' { $Brush.Ok } 'failed' { $Brush.Bad } default { $Brush.Dim } }
+        $row.Ring.Fill = switch ($state) { 'done' { $Brush.Ok } 'failed' { $Brush.Bad } default { $Brush.None } }
+        $row.Dot.Fill = $Brush.Accent
+        $row.Dot.Visibility = if ($state -eq 'running') { 'Visible' } else { 'Collapsed' }
+        $row.Dot.Opacity = 0.45 + 0.55 * [math]::Abs([math]::Sin($script:Tick / 4.0))   # a slow pulse while it works
+        $row.Check.Visibility = if ($state -eq 'done') { 'Visible' } else { 'Collapsed' }
+        $row.Cross.Visibility = if ($state -eq 'failed') { 'Visible' } else { 'Collapsed' }
+        $row.Dash.Visibility = if ($state -eq 'skipped') { 'Visible' } else { 'Collapsed' }
+    }
+
+    if ($S.Ask -eq 'network') {
+        # The player reads what would change before anything asks for administrator rights
+        $S.Ask = $null
+        $plan = $S.NetworkPlan
+        $lines = @($T.net_plan_card -f $plan.LanName)
+        if ($plan.Static) { $lines += $T.net_plan_dhcp -f $plan.Static }
+        $lines += $T.net_plan_other
+        $UI.NetLines.Text = ($lines | ForEach-Object { [char]0x2022 + ' ' + $_ }) -join "`n"
+        # One box per other card, ticked: the player unticks the ones to keep (a second screen's dock, a VPN for work)
+        $UI.NetCards.Children.Clear()
+        foreach ($card in @($plan.Others)) {
+            $label = New-Object Windows.Controls.TextBlock; $label.Text = $card.Label; $label.TextWrapping = 'Wrap'
+            $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
+            $box.Content = $label; $box.Tag = $card.Name; $box.IsChecked = $card.Name -notin $S.NetworkKeep
+            [void]$UI.NetCards.Children.Add($box)
+        }
+        $UI.NetCardsBlock.Visibility = if (@($plan.Others).Count) { 'Visible' } else { 'Collapsed' }
+        $UI.NetPanel.Visibility = 'Visible'
+        if ($CapturePanel) { Save-Picture $CapturePanel; Send-NetworkAnswer 'apply' }
+    }
+    # The bar: a share when the work knows it, a sliding block while it only knows it is busy
+    $width = $UI.Track.ActualWidth
+    if ($S.Finished -and -not $S.Clean) { $UI.Fill.Margin = '0'; $UI.Fill.Width = if ($S.Finished -eq 'ok') { $width } else { 0 }; $UI.Fill.Background = $Brush.Ok }
+    elseif ($S.Progress -ge 0 -and -not $S.Clean) { $UI.Fill.Margin = '0'; $UI.Fill.Width = $width * $S.Progress / 100; $UI.Fill.Background = $Brush.Accent }
+    else {
+        $block = $width * 0.28; $x = ($width - $block) * (0.5 + 0.5 * [math]::Sin($script:Tick / 6.0))
+        $UI.Fill.Width = $block; $UI.Fill.Margin = "$([int]$x),0,0,0"; $UI.Fill.Background = $Brush.Accent
+    }
+
+    if ($S.Ask -eq 'folder') {
+        $S.Ask = $null
+        $best = [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | Sort-Object AvailableFreeSpace -Descending | Select-Object -First 1
+        $root = $best.RootDirectory.FullName
+        $picked = Select-Folder $T.folder_question $root (New-Object Windows.Interop.WindowInteropHelper $Window).Handle
+        # No answer, or the disk itself: a folder of its own on the disk with the most room
+        $S.GamesDir = if ($picked -and $picked.TrimEnd('\') -ne $root.TrimEnd('\')) { $picked } else { Join-Path $root $T.games_folder }
+    }
+
+    # What the administrator part did is on offer as soon as it has said something
+    $log = @($S.NetworkLog)
+    $UI.Details.Visibility = if ($log.Count) { 'Visible' } else { 'Collapsed' }
+    if (-not $log.Count) { $UI.DetailsPanel.Visibility = 'Collapsed'; $UI.Details.Content = $T.btn_details }
+    elseif ($UI.DetailsPanel.Visibility -eq 'Visible') {
+        $text = ($log | ForEach-Object { [char]0x2022 + ' ' + $_ }) -join "`n"
+        if ($S.Simulation) { $text = $T.details_simulation + "`n" + $text }
+        if ($UI.DetailsText.Text -ne $text) { $UI.DetailsText.Text = $text }
+    }
+
+    # The cleaning after the LAN: where it is, then how it ended
+    if ($S.Clean) {
+        if (-not $S.CleanResult) { if ($S.CleanState) { $UI.Footer.Text = $S.CleanState } }
+        else {
+            $UI.Footer.Text = if ($S.CleanResult -eq 'ok') { $T.clean_done } else { $T.clean_failed -f $S.CleanResult }
+            $S.Clean = $null
+        }
+    }
+
+    if ($S.Finished) {
+        $busy = [bool]$S.Clean
+        $hasLauncher = Test-Path -LiteralPath (Join-Path $LauncherDir 'LANCommander.Launcher.exe')
+        $UI.Open.Visibility = if ($S.Finished -eq 'ok' -and $hasLauncher -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        $UI.Retry.Visibility = if ($S.Finished -eq 'failed' -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        $UI.CodePanel.Visibility = if ($S.NeedCode -and -not $busy) { 'Visible' } else { 'Collapsed' }
+        # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
+        $left = $hasLauncher -or @($S.InstalledGames).Count -or ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile))
+        $UI.Clean.Visibility = if ($left -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
+        if ($Cleanup -and $script:CleanupAsked -lt 2) {
+            $script:CleanupAsked++
+            if ($script:CleanupAsked -eq 1) {
+                Show-CleanPanel
+                foreach ($box in $UI.CleanChoices.Children) { $box.IsChecked = "$($box.Tag)" -in ($Cleanup -split '\|') }
+            } else {   # one tick later, so that the picture shows the window as the player sees it
+                if ($Capture) { Save-Picture "$Capture.cleanup.png" }
+                Start-Clean
+            }
+            return
+        }
+        if ($busy) { return }
+        if ($Capture -and -not $script:Captured) {
+            if ($ShowDetails -and $log.Count -and $UI.DetailsPanel.Visibility -ne 'Visible') {
+                $UI.Details.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
+                return   # the next tick fills the detail, then takes the picture
+            }
+            $script:Captured = $true
+            Save-Picture $Capture
+            if ($S.NetworkLog) { [IO.File]::WriteAllLines("$Capture.network.txt", [string[]]@($S.NetworkLog)) }
+            $Window.Close()
+        }
+    }
+}
+
+$script:Runner = $null
+function Start-Work {
+    $S.Steps.Clear(); $S.Progress = -1; $S.Finished = $null; $S.NeedCode = $false
+    $S.NetworkAnswer = $S.NetworkPreset; $S.NetworkRequests = 0; $S.NetworkLog = @(); $S.NetworkDisable = $null
+    $UI.Retry.Visibility = 'Collapsed'; $UI.Open.Visibility = 'Collapsed'; $UI.CodePanel.Visibility = 'Collapsed'
+    $UI.NetPanel.Visibility = 'Collapsed'; $UI.Clean.Visibility = 'Collapsed'; $UI.CleanPanel.Visibility = 'Collapsed'
+    $S.Clean = $null; $UI.Footer.Text = $T.footer
+    if ($script:Runner) { $script:Runner.Dispose() }
+    $script:Runner = [powershell]::Create().AddScript($Work).AddArgument($S)
+    [void]$script:Runner.BeginInvoke()
+}
+
+$UI.Close.Add_Click({ $Window.Close() })
+$UI.NetApply.Add_Click({ Send-NetworkAnswer 'apply' })
+$UI.NetSkip.Add_Click({ Send-NetworkAnswer 'skip' })
+$UI.Details.Add_Click({
+    $open = $UI.DetailsPanel.Visibility -ne 'Visible'
+    $UI.DetailsPanel.Visibility = if ($open) { 'Visible' } else { 'Collapsed' }
+    $UI.Details.Content = if ($open) { $T.btn_details_hide } else { $T.btn_details }
+})
+$UI.Clean.Add_Click({ Show-CleanPanel })
+$UI.CleanCancel.Add_Click({ $UI.CleanPanel.Visibility = 'Collapsed' })
+$UI.CleanGo.Add_Click({ Start-Clean })
+$UI.Retry.Add_Click({
+    if ($S.NeedCode) { if (-not $UI.CodeBox.Text.Trim()) { $UI.CodeBox.Focus(); return }; $S.Code = $UI.CodeBox.Text.Trim() }
+    Start-Work
+})
+$UI.Open.Add_Click({
+    Start-Process -FilePath (Join-Path $LauncherDir 'LANCommander.Launcher.exe') -WorkingDirectory $LauncherDir
+    $Window.Close()
+})
+
+$Timer = New-Object Windows.Threading.DispatcherTimer
+$Timer.Interval = [TimeSpan]::FromMilliseconds(120)
+$Timer.Add_Tick({ Update-Window })
+$Window.Add_ContentRendered({
+    if (-not $KeepConsole) {
+        # The console that started this script has nothing to show: the window does the talking
+        try {
+            Add-Type -Namespace AlanbixPilote -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);'
+            [void][AlanbixPilote.Console]::ShowWindow([AlanbixPilote.Console]::GetConsoleWindow(), 0)
+        } catch {}
+    }
+    $Timer.Start(); Start-Work
+})
+$Window.Add_Closed({ $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() } })
+[void]$Window.ShowDialog()

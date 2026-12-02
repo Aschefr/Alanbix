@@ -1,0 +1,1242 @@
+#!/bin/sh
+''':'
+# Alanbix Pilote (Linux). Start it with:   bash Alanbix-Pilote.sh
+# These few lines are shell: they hand this very file to python3. Everything below them is Python,
+# readable in any text editor.
+command -v python3 >/dev/null 2>&1 || { echo "Alanbix Pilote: python3 is missing on this PC."; exit 1; }
+exec python3 "$0" "$@"
+'''
+"""Alanbix Pilote (Linux) - prepares this PC for a LAN run with Alanbix and LANCommander.
+
+Alanbix hands this file out with its own address and a one-time code already filled in.
+What it does, in order (the same as its Windows twin, alanbix-pilote.ps1):
+  1. trades the code with Alanbix for the player's LANCommander session and the games of their tournaments;
+  2. with the player's agreement, sets the network up for the LAN (see below);
+  3. installs the LANCommander launcher from the LAN's server, in the user's own folders;
+  4. signs the launcher in and has it install those games.
+It tells Alanbix where it is, so the player's "Getting ready" page follows along. After the LAN it can take
+back what it did: the network, the launcher, and (only if asked) the games.
+
+The network step only works with NetworkManager, and only after the player agreed to the list shown:
+the other connections are switched off (games look for matches on the wrong one otherwise), a fixed address
+on the LAN card gives way to an automatic one, and an active firewall (ufw or firewalld) lets the PCs of
+the LAN in. That last change is the only one that asks for administrator rights. The state before is saved.
+
+It needs python3, and shows a window when GTK 3 for Python is there (it is on most desktops);
+otherwise everything happens in the terminal.
+"""
+import argparse
+import datetime
+import ipaddress
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+ALANBIX_URL = '__ALANBIX_URL__'
+CODE = '__CODE__'
+LANG = '__LANG__'
+#__TEXTS__# the texts (fr, en, es) live in texts.json; Alanbix puts them here when it hands this file out
+try:
+    TEXTS
+except NameError:   # the file as it sits in the repository, started by hand for a test
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'texts.json'), encoding='utf-8') as _f:
+        TEXTS = json.load(_f)
+
+parser = argparse.ArgumentParser(description='Alanbix Pilote')
+parser.add_argument('--install-root', help='where the launcher goes (default: ~/.local/share/LANCommander/LANCommander.Launcher)')
+parser.add_argument('--games-dir', help='games folder; given, no question is asked')
+parser.add_argument('--terminal', action='store_true', help='no window, even when one could be shown')
+# The rest is for tests
+parser.add_argument('--no-menu-entry', action='store_true', help='tests: no entry in the applications menu, no lancommander:// links declared')
+parser.add_argument('--simulation', action='store_true', help='tests: the network step lists what it would change and changes nothing')
+parser.add_argument('--network-server', help='tests: plan the network step as if the LAN server were at this address')
+parser.add_argument('--network-answer', choices=('apply', 'skip'), help='tests: instead of asking')
+parser.add_argument('--network-keep', default='', help="tests: connections to leave on, separated by '|', as if unticked")
+parser.add_argument('--cleanup', default='', help="tests: once the work ends, clean up with these boxes ticked ('network|launcher|games')")
+parser.add_argument('--capture', help='tests: saves a picture of the window once everything ends, then closes')
+parser.add_argument('--capture-panel', help='tests: saves a picture of the network agreement panel, then answers apply')
+parser.add_argument('--show-details', action='store_true', help='tests: opens the detail of the changes before the picture')
+ARGS = parser.parse_args()
+
+if LANG not in TEXTS:
+    LANG = (os.environ.get('LANG') or 'en')[:2].lower()
+if LANG not in TEXTS:
+    LANG = 'en'
+T = TEXTS[LANG]
+
+DATA_HOME = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+STATE_HOME = os.environ.get('XDG_STATE_HOME') or os.path.expanduser('~/.local/state')
+# The launcher keeps its settings and session in a "Data" folder under the folder it is started from, and
+# under <user data>/LANCommander/LANCommander.Launcher when that folder cannot be written to: the case of a
+# lancommander:// link opened from a browser. Installed right there, both are one folder.
+LAUNCHER_DIR = os.path.abspath(ARGS.install_root) if ARGS.install_root else os.path.join(DATA_HOME, 'LANCommander', 'LANCommander.Launcher')
+EXE = os.path.join(LAUNCHER_DIR, 'LANCommander.Launcher')
+SETTINGS = os.path.join(LAUNCHER_DIR, 'Data', 'Settings.yml')
+MENU_ENTRY = os.path.join(DATA_HOME, 'applications', 'alanbix-lancommander.desktop')
+# The file the launcher itself writes, the first time its window opens, to tell the desktop that
+# lancommander:// links are for it
+LINK_HANDLER = os.path.join(DATA_HOME, 'applications', 'lancommander-url-handler.desktop')
+LINK_KIND = 'x-scheme-handler/lancommander'
+STEPS = ('pair', 'network', 'launcher', 'games')
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # the LAN is reached directly, never through a proxy
+
+
+def http_json(url, body=None, token=None, timeout=60):
+    headers = {'Content-Type': 'application/json; charset=utf-8'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    data = json.dumps(body).encode('utf-8') if body is not None else None
+    with OPENER.open(urllib.request.Request(url, data=data, headers=headers), timeout=timeout) as answer:
+        return json.loads(answer.read().decode('utf-8') or 'null')
+
+
+def run(command, timeout=120):
+    """(exit code, output) of a command; a missing or stuck one counts as failed."""
+    try:
+        done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+        return done.returncode, done.stdout.decode('utf-8', 'replace').strip()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, str(error)
+
+
+def run_as_root(command):
+    """For the one change that needs it (ufw). sudo when it asks nothing, else the desktop's own prompt."""
+    if os.geteuid() != 0:
+        if run(['sudo', '-n', 'true'])[0] == 0:
+            command = ['sudo', '-n'] + command
+        elif shutil.which('pkexec'):
+            command = ['pkexec'] + command
+        else:
+            command = ['sudo'] + command
+    code, output = run(command, timeout=300)
+    if code != 0:
+        raise RuntimeError(output or 'administrator rights refused')
+
+
+def reachable(host, port, seconds=1.5):
+    try:
+        socket.create_connection((host, port), timeout=seconds).close()
+        return True
+    except OSError:
+        return False
+
+
+class Pilote:
+    """The work, and what it shares with whatever shows it (window or terminal)."""
+
+    def __init__(self):
+        self.code = CODE
+        self.games_dir = os.path.abspath(ARGS.games_dir) if ARGS.games_dir else None
+        self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'network-state.json')
+        if ARGS.simulation:   # a simulation keeps its own state, away from the real one
+            self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'simulation', 'network-state.json')
+        self.keep = [name for name in ARGS.network_keep.split('|') if name]
+        self.installed = []
+        self.reset()
+
+    def reset(self):
+        self.steps = {}            # name -> (state, detail)
+        self.progress = -1         # 0..100, or -1 while it only knows it is busy
+        self.finished = None       # 'ok' / 'failed'
+        self.need_code = False
+        self.ask = None            # 'network' / 'folder': the work waits for the answer
+        self.answer = ARGS.network_answer
+        self.plan = None
+        self.disable = None        # the connections the player left ticked
+        self.log = []              # what was changed on this PC, line by line
+        self.report_token = None
+        self.clean = None          # the boxes ticked in the cleaning panel, while it runs
+        self.clean_state = ''
+        self.clean_result = None
+
+    # ------------------------------------------------------------------ small tools
+    def step(self, name, state, detail=''):
+        self.steps[name] = (state, detail)
+
+    def report(self, name, state, detail=''):
+        """Alanbix shows this on the player's page; a lost report never stops the work."""
+        if not self.report_token:
+            return
+        try:
+            http_json(ALANBIX_URL.rstrip('/') + '/lancommander/progress',
+                      {'token': self.report_token, 'step': name, 'state': state, 'detail': detail}, timeout=15)
+        except (OSError, ValueError):
+            pass
+
+    def launcher(self, *arguments, while_running=None):
+        """Runs the launcher without its window and waits for it."""
+        process = subprocess.Popen([EXE] + list(arguments), cwd=LAUNCHER_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while process.poll() is None:
+            time.sleep(1)
+            if while_running:
+                try:
+                    while_running()
+                except Exception:   # an estimate of the progress never stops an install
+                    pass
+
+    def stop_launcher(self):
+        """Its settings and library are about to change."""
+        mine = []
+        for pid in filter(str.isdigit, os.listdir('/proc')):
+            try:
+                if os.path.realpath('/proc/%s/exe' % pid) == os.path.realpath(EXE):
+                    mine.append(int(pid))
+            except OSError:
+                pass
+        for pid in mine:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        for _ in range(25):
+            if not any(os.path.exists('/proc/%d' % pid) for pid in mine):
+                return
+            time.sleep(0.2)
+        for pid in mine:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+    def games_dirs(self):
+        try:
+            with open(SETTINGS, encoding='utf-8') as f:
+                found = re.search(r'(?m)^\s*InstallDirectories:\s*\n((?:[ \t]*-[ \t]*.+\n?)+)', f.read())
+        except OSError:
+            return []
+        if not found:
+            return []
+        return [d for d in (re.sub(r'^\s*-\s*', '', line).strip().strip('\'"').replace("''", "'")
+                            for line in found.group(1).split('\n')) if d]
+
+    def launcher_games(self):
+        """The game folders that carry the launcher's mark: (name, path, games folder, ids)."""
+        games = []
+        for folder in self.games_dirs():
+            if not os.path.isdir(folder):
+                continue
+            for name in sorted(os.listdir(folder)):
+                mark = os.path.join(folder, name, '.lancommander')
+                if os.path.isdir(mark):
+                    ids = [i for i in os.listdir(mark) if re.fullmatch(r'[0-9a-fA-F-]{36}', i)]
+                    games.append((name, os.path.join(folder, name), folder, ids))
+        return games
+
+    def game_installed(self, game_id):
+        return any(game_id in ids for _, _, _, ids in self.launcher_games())
+
+    # ------------------------------------------------------------------ network (NetworkManager)
+    def read_state(self):
+        try:
+            with open(self.state_file, encoding='utf-8') as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    def write_state(self, state):
+        os.makedirs(os.path.dirname(self.state_file), exist_ok=True)
+        with open(self.state_file, 'w', encoding='utf-8') as f:
+            json.dump(state, f, indent=1)
+
+    def change(self, text, command=None, root=False):
+        """Every change goes through here, said in the player's language once it is made: in simulation it is only listed."""
+        if command and not ARGS.simulation:
+            if root:
+                run_as_root(command)
+            else:
+                self.network_manager(command)
+        self.log = self.log + [text]
+
+    def network_manager(self, command):
+        """One change asked of NetworkManager. A desktop session may change its own network; where this PC is
+        stricter, the same change is made with administrator rights."""
+        code, output = run(command)
+        if code != 0 and 'not authorized' in output:
+            run_as_root(command)
+        elif code != 0:
+            raise RuntimeError(output or ' '.join(command))
+
+    def network_plan(self, server_url):
+        """What would change, read without any right."""
+        address = ARGS.network_server
+        if not address:
+            address = socket.gethostbyname(urllib.parse.urlparse(server_url).hostname)
+            if ipaddress.ip_address(address).is_loopback:
+                return {'skip': T['net_local']}
+        if not shutil.which('nmcli') or run(['nmcli', '-t', '-f', 'RUNNING', 'general'])[1] != 'running':
+            return {'skip': T['net_no_nm']}
+        route = re.search(r'\bdev (\S+)', run(['ip', '-4', 'route', 'get', address])[1])
+        if not route:
+            return {'skip': T['net_no_nm']}
+        lan = route.group(1)
+        devices = [line.split(':') for line in run(['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE', 'device'])[1].split('\n') if line.count(':') >= 2]
+        kinds = {d[0]: d[1] for d in devices}
+        if kinds.get(lan) in ('tun', 'wireguard', 'vpn') or re.match(r'(tun|tap|wg|tailscale|zt)', lan):
+            return {'skip': T['net_vpn']}
+        # only what NetworkManager itself connected: bridges of containers and such are left alone
+        others = [{'name': d[0], 'label': '%s (%s)' % (d[0], d[1])} for d in devices
+                  if d[0] != lan and d[2] == 'connected' and d[1] in ('wifi', 'ethernet', 'wireguard', 'tun', 'vpn', 'gsm')]
+        uuid = run(['nmcli', '-g', 'GENERAL.CON-UUID', 'device', 'show', lan])[1].strip()
+        static = ''
+        if uuid and run(['nmcli', '-g', 'ipv4.method', 'connection', 'show', uuid])[1].strip() == 'manual':
+            static = run(['nmcli', '-g', 'ipv4.addresses', 'connection', 'show', uuid])[1].strip()
+        # A firewall that is on gets one opening: the PCs of the LAN's own network (Linux firewalls know no programs)
+        inet = re.search(r'\binet (\S+)', run(['ip', '-4', '-o', 'addr', 'show', 'dev', lan])[1])
+        subnet = str(ipaddress.ip_interface(inet.group(1)).network) if inet else ''
+        try:
+            with open('/etc/ufw/ufw.conf', encoding='utf-8') as f:
+                enabled = re.search(r'(?m)^\s*ENABLED\s*=\s*yes', f.read()) is not None
+        except OSError:
+            enabled = False
+        ufw = subnet if enabled and shutil.which('ufw') else ''
+        firewalld = ''
+        if subnet and shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active':
+            if subnet not in run(['firewall-cmd', '--zone=trusted', '--list-sources'])[1].split():
+                firewalld = subnet
+        if not others and not static and not ufw and not firewalld:
+            return {'ready': True}
+        return {'lan': lan, 'lan_label': '%s (%s)' % (lan, kinds.get(lan, '?')), 'uuid': uuid, 'others': others, 'static': static,
+                'ufw': ufw, 'firewalld': firewalld}
+
+    def apply_network(self, plan, disable):
+        if not self.read_state():
+            # Saved once: a second run must not take the LAN settings for the player's own
+            saved = {'date': datetime.datetime.now().isoformat(timespec='seconds'), 'lan': plan['lan'], 'uuid': plan['uuid'],
+                     'disconnected': [], 'ipv4': None, 'ufw': '', 'firewalld': ''}
+            if plan['static']:
+                values = run(['nmcli', '-g', 'ipv4.addresses,ipv4.gateway,ipv4.dns', 'connection', 'show', plan['uuid']])[1].split('\n')
+                values += [''] * 3
+                saved['ipv4'] = {'addresses': values[0], 'gateway': values[1], 'dns': values[2]}
+            self.write_state(saved)
+        state = self.read_state()
+        for name in disable:
+            # its connection is noted first: a VPN's card is gone once it is switched off
+            uuid = run(['nmcli', '-g', 'GENERAL.CON-UUID', 'device', 'show', name])[1].strip()
+            self.change(T['log_dev_off'].format(name), ['nmcli', 'device', 'disconnect', name])
+            state['disconnected'] = [d for d in state['disconnected'] if d['name'] != name] + [{'name': name, 'uuid': uuid}]
+            self.write_state(state)
+        if plan['static']:
+            self.change(T['log_dhcp'].format(plan['lan']),
+                        ['nmcli', 'connection', 'modify', plan['uuid'], 'ipv4.method', 'auto', 'ipv4.addresses', '', 'ipv4.gateway', '', 'ipv4.dns', ''])
+            self.change(T['log_renew'].format(plan['lan']), ['nmcli', 'connection', 'up', plan['uuid']])
+        if plan['ufw']:
+            self.change(T['log_ufw_allow'].format(plan['ufw']), ['ufw', 'allow', 'from', plan['ufw'], 'comment', 'Alanbix Pilote'], root=True)
+            state['ufw'] = plan['ufw']
+            self.write_state(state)
+        if plan['firewalld']:
+            # its "trusted" zone, now and after a restart; one command, so one question for the rights
+            self.change(T['log_firewalld_allow'].format(plan['firewalld']),
+                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
+                                     'firewall-cmd -q --zone=trusted --add-source={0}'.format(plan['firewalld'])], root=True)
+            state['firewalld'] = plan['firewalld']
+            self.write_state(state)
+
+    def undo_network(self):
+        state = self.read_state()
+        if not state:
+            self.log = self.log + [T['log_nothing']]
+            return
+        for item in state.get('disconnected') or []:
+            name = item['name']
+            if not ARGS.simulation:
+                try:
+                    try:
+                        # A card that is still there may connect by itself again: at once when its network is around
+                        # (a home Wi-Fi is not, at the LAN), by itself later otherwise
+                        self.network_manager(['nmcli', 'device', 'set', name, 'autoconnect', 'yes'])
+                        run(['nmcli', 'device', 'connect', name])
+                    except RuntimeError:
+                        if not item.get('uuid'):
+                            raise
+                        self.network_manager(['nmcli', 'connection', 'up', item['uuid']])   # a VPN: its connection is started again
+                except RuntimeError as error:
+                    # one connection that will not come back never keeps the rest of the cleaning from being done
+                    self.log = self.log + [T['log_dev_failed'].format(name, error)]
+                    continue
+            self.log = self.log + [T['log_dev_on'].format(name)]
+        ipv4 = state.get('ipv4')
+        if ipv4 and ipv4.get('addresses'):
+            def clean(value):
+                return ','.join(part.strip() for part in re.split(r'[,|]', value) if part.strip())
+            self.change(T['log_static_back'].format(state['lan']),
+                        ['nmcli', 'connection', 'modify', state['uuid'], 'ipv4.addresses', clean(ipv4['addresses']),
+                         'ipv4.gateway', ipv4.get('gateway', '').strip(), 'ipv4.dns', clean(ipv4.get('dns', '')), 'ipv4.method', 'manual'])
+            self.change(T['log_renew'].format(state['lan']), ['nmcli', 'connection', 'up', state['uuid']])
+        if state.get('ufw'):
+            self.change(T['log_ufw_back'].format(state['ufw']), ['ufw', 'delete', 'allow', 'from', state['ufw']], root=True)
+        if state.get('firewalld'):
+            self.change(T['log_firewalld_back'].format(state['firewalld']),
+                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --remove-source={0}; '
+                                     'firewall-cmd -q --zone=trusted --remove-source={0}'.format(state['firewalld'])], root=True)
+        self.log = self.log + [T['log_state_removed']]
+        if not ARGS.simulation:
+            os.remove(self.state_file)
+            try:
+                os.rmdir(os.path.dirname(self.state_file))   # nothing of this script stays on the PC
+            except OSError:
+                pass
+
+    # ------------------------------------------------------------------ the launcher's settings
+    def write_session(self, setup):
+        """Signs the launcher in: the session goes into its settings, so the player types no password."""
+        expiration = datetime.datetime.fromisoformat(str(setup['token']['expiration']).replace('Z', '+00:00'))
+        if expiration.tzinfo:
+            expiration = expiration.astimezone(datetime.timezone.utc)
+        expires = expiration.strftime('%Y-%m-%dT%H:%M:%S.') + '%07dZ' % (expiration.microsecond * 10)
+        session = ['Authentication:', '  ServerAddress: %s/' % setup['server_url'], '  Token:',
+                   '    AccessToken: %s' % setup['token']['access_token'], '    RefreshToken: %s' % setup['token']['refresh_token'],
+                   '    Expiration: %s' % expires]
+        lines = []
+        if os.path.exists(SETTINGS):
+            with open(SETTINGS, encoding='utf-8') as f:
+                old = f.read().split('\n')
+            found, i = False, 0
+            while i < len(old):
+                if re.fullmatch(r'Authentication:\s*', old[i]):
+                    found = True
+                    lines += session
+                    i += 1
+                    while i < len(old) and not re.match(r'\S', old[i]):
+                        # the block's other settings stay; its address and session are the new ones
+                        if re.match(r'  (?!ServerAddress:|Token:)\S', old[i]):
+                            lines.append(old[i])
+                        i += 1
+                else:
+                    lines.append(old[i])
+                    i += 1
+            if not found:
+                lines = session + lines
+        else:
+            lines = session
+        if self.games_dir:
+            # The folder the player just chose becomes the launcher's games folder
+            folder = "  - '%s'" % self.games_dir.replace("'", "''")
+            at = next((n for n, line in enumerate(lines) if re.match(r'\s+InstallDirectories:', line)), -1)
+            if at >= 0:
+                while at + 1 < len(lines) and re.match(r'\s*-\s', lines[at + 1]):
+                    del lines[at + 1]
+                lines[at] = '  InstallDirectories:'
+                lines.insert(at + 1, folder)
+            elif 'Games:' in lines:
+                lines[lines.index('Games:') + 1:lines.index('Games:') + 1] = ['  InstallDirectories:', folder]
+            else:
+                lines += ['Games:', '  InstallDirectories:', folder]
+        os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+        with open(SETTINGS, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines).rstrip('\n') + '\n')
+
+    def write_menu_entry(self):
+        """An entry in the applications menu, and the lancommander:// links declared to the desktop.
+
+        Two traps of the launcher on Linux are closed here. It only declares its links the first time its window is
+        opened: written now, the links of Alanbix work at once. And it keeps its session under whatever folder it is
+        started from, so a link opened from a browser found a launcher that asked for the server again: both entries
+        name the data folder outright. The launcher writes the links file again, without that, each time its window
+        opens: the file is made read-only, which the launcher only notes in its log."""
+        os.makedirs(os.path.dirname(MENU_ENTRY), exist_ok=True)
+        command = 'env LANCOMMANDER_DATA_DIR="%s" "%s"' % (os.path.join(LAUNCHER_DIR, 'Data'), EXE)
+        with open(MENU_ENTRY, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(['[Desktop Entry]', 'Type=Application', 'Name=LANCommander', 'Comment=Alanbix Pilote', 'Exec=' + command,
+                               'Path=%s' % LAUNCHER_DIR, 'Icon=lancommander', 'Terminal=false', 'Categories=Game;', '']))
+        if os.path.exists(LINK_HANDLER):
+            os.chmod(LINK_HANDLER, 0o644)
+        with open(LINK_HANDLER, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(['[Desktop Entry]', 'Type=Application', 'Name=LANCommander Launcher', 'Comment=Opens lancommander:// links',
+                               'Exec=' + command + ' %u', 'Icon=lancommander', 'Terminal=false', 'NoDisplay=true', 'MimeType=%s;' % LINK_KIND, '']))
+        os.chmod(LINK_HANDLER, 0o444)
+        run(['xdg-mime', 'default', os.path.basename(LINK_HANDLER), LINK_KIND])
+        run(['update-desktop-database', os.path.dirname(MENU_ENTRY)])
+
+    def remove_menu_entry(self):
+        """Takes back what leads to this launcher, and nothing that leads elsewhere."""
+        for path, text in ((MENU_ENTRY, T['log_menu_removed']), (LINK_HANDLER, T['log_link_removed_linux'])):
+            try:
+                with open(path, encoding='utf-8') as f:
+                    mine = '"%s"' % EXE in f.read()
+            except OSError:
+                continue
+            if mine:
+                os.remove(path)
+                self.log = self.log + [text]
+                if path == LINK_HANDLER:   # the desktop's note that these links go to that file
+                    for config in (os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'mimeapps.list'),):
+                        try:
+                            with open(config, encoding='utf-8') as f:
+                                lines = f.read().split('\n')
+                            kept = [line for line in lines if not (line.startswith(LINK_KIND + '=') and os.path.basename(LINK_HANDLER) in line)]
+                            if kept != lines:
+                                with open(config, 'w', encoding='utf-8') as f:
+                                    f.write('\n'.join(kept))
+                        except OSError:
+                            pass
+        run(['update-desktop-database', os.path.dirname(MENU_ENTRY)])
+
+    # ------------------------------------------------------------------ the work
+    def work(self):
+        try:
+            if self.clean:
+                self.work_clean()
+            else:
+                self.installed = [g[0] for g in self.launcher_games()]   # what the cleaning can offer, even if the rest fails
+                self.work_setup()
+        except Exception as error:   # nothing may leave the window waiting for ever
+            if self.clean:
+                self.clean_result = str(error)
+            else:
+                self.finish('failed')
+
+    def finish(self, result):
+        self.installed = [g[0] for g in self.launcher_games()]
+        self.progress = -1
+        self.finished = result
+
+    def work_setup(self):
+        # ---- 1. the code against the player's session
+        self.step('pair', 'running', T['pair_running'])
+        try:
+            setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
+        except urllib.error.HTTPError as error:
+            if error.code in (404, 429):
+                self.step('pair', 'failed', T['pair_failed_code'])
+                self.need_code = True
+            else:
+                self.step('pair', 'failed', T['pair_failed_net'].format(error))
+            return self.finish('failed')
+        except (OSError, ValueError) as error:
+            self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
+            return self.finish('failed')
+        self.report_token = setup['report_token']
+        self.step('pair', 'done', T['pair_done'].format(setup['username']))
+
+        # ---- 2. the network, only with the player's agreement. Whatever happens here, the rest goes on.
+        try:
+            self.step('network', 'running', T['net_checking'])
+            plan = self.network_plan(setup['server_url'])
+            if plan.get('skip'):
+                self.step('network', 'skipped', plan['skip'])
+                self.report('network', 'skipped')
+            elif plan.get('ready'):
+                self.step('network', 'done', T['net_ready'])
+                self.report('network', 'done')
+            else:
+                self.plan = plan
+                if not self.answer:
+                    self.step('network', 'running', T['net_asking'])
+                    self.ask = 'network'
+                    while not self.answer:
+                        time.sleep(0.2)
+                if self.answer != 'apply':
+                    self.step('network', 'skipped', T['net_skipped'])
+                    self.report('network', 'skipped')
+                else:
+                    self.step('network', 'running', T['net_applying_linux'])
+                    self.report('network', 'running')
+                    disable = self.disable if self.disable is not None else [o['name'] for o in plan['others'] if o['name'] not in self.keep]
+                    self.apply_network(plan, disable)
+                    server = urllib.parse.urlparse(setup['server_url'])
+                    for _ in range(30):   # a new address may take a moment: wait until the LAN's server answers again
+                        if reachable(server.hostname, server.port or 80, 1):
+                            break
+                        time.sleep(1)
+                    self.step('network', 'done', T['net_done'])
+                    self.report('network', 'done')
+        except Exception as error:
+            self.step('network', 'failed', str(error))
+            self.report('network', 'failed', str(error))
+
+        # ---- 3. the launcher, from the LAN's own server
+        try:
+            self.stop_launcher()
+            fresh = not os.path.exists(EXE)
+            if not fresh:
+                self.step('launcher', 'done', T['launcher_present'])
+            else:
+                self.step('launcher', 'running', T['launcher_download'].format(0))
+                self.report('launcher', 'running')
+                machine = 'arm64' if os.uname().machine in ('aarch64', 'arm64') else 'x64'
+                os.makedirs(LAUNCHER_DIR, exist_ok=True)
+                archive = os.path.join(LAUNCHER_DIR, 'launcher.zip.part')
+                with OPENER.open(setup['server_url'] + '/api/Launcher/Download?platform=Linux&architecture=' + machine, timeout=60) as answer, \
+                        open(archive, 'wb') as out:
+                    total, done = int(answer.headers.get('Content-Length') or 0), 0
+                    while True:
+                        block = answer.read(1048576)
+                        if not block:
+                            break
+                        out.write(block)
+                        done += len(block)
+                        if total:
+                            self.progress = int(100 * done / total)
+                            self.step('launcher', 'running', T['launcher_download'].format(self.progress))
+                self.progress = -1
+                self.step('launcher', 'running', T['launcher_extract'])
+                root = os.path.realpath(LAUNCHER_DIR) + os.sep
+                with zipfile.ZipFile(archive) as z:
+                    for entry in z.infolist():
+                        target = os.path.realpath(os.path.join(LAUNCHER_DIR, entry.filename))
+                        if not target.startswith(root):   # an entry stays inside the folder
+                            continue
+                        z.extract(entry, LAUNCHER_DIR)
+                os.remove(archive)
+                os.chmod(EXE, 0o755)   # the archive does not carry the right to run it
+                self.step('launcher', 'done', T['launcher_done'])
+            # A games folder that exists is kept: the player chose it. Settings without one (a launcher only
+            # ever opened, still on its default folder) are treated like no settings: the player chooses.
+            if not self.games_dir and not any(os.path.isdir(d) for d in self.games_dirs()):
+                self.ask = 'folder'   # whatever shows the work asks; the work waits for the answer
+                while not self.games_dir:
+                    time.sleep(0.2)
+            if self.games_dir:
+                os.makedirs(self.games_dir, exist_ok=True)
+            self.write_session(setup)
+            if not ARGS.no_menu_entry:
+                self.write_menu_entry()
+            self.report('launcher', 'done')
+        except Exception as error:
+            self.step('launcher', 'failed', str(error))
+            self.report('launcher', 'failed', str(error))
+            return self.finish('failed')
+
+        # ---- 4. the games of the player's tournaments
+        games = setup.get('games') or []
+        if not games:
+            self.step('games', 'done', T['games_none'])
+            self.report('games', 'done')
+            return self.finish('ok')
+        try:
+            self.step('games', 'running', T['games_sync'])
+            self.report('games', 'running')
+            self.launcher('Sync')
+            ready, failed = 0, []
+            for number, game in enumerate(games, 1):
+                self.progress = int(100 * (number - 1) / len(games))
+                self.step('games', 'running', T['game_installing'].format(game['name'], number, len(games)))
+                self.report('games', 'running', '%s (%d/%d)' % (game['name'], number, len(games)))
+                # A game folder left by an earlier launcher is unknown to a launcher installed just now:
+                # only a launcher that was already there is trusted on what it has installed
+                if not fresh and self.game_installed(game['id']):
+                    ready += 1
+                    continue
+                self.launcher('Install', '--GameId', game['id'], while_running=self.install_watch(setup, game, number, len(games)))
+                if self.game_installed(game['id']):
+                    ready += 1
+                else:
+                    failed.append(game['name'])
+            if failed:
+                self.step('games', 'failed', T['games_failed'].format(ready, ', '.join(failed)))
+                self.report('games', 'failed', ', '.join(failed))
+                return self.finish('failed')
+            self.step('games', 'done', T['games_done'].format(ready))
+            self.report('games', 'done')
+            self.finish('ok')
+        except Exception as error:
+            self.step('games', 'failed', str(error))
+            self.report('games', 'failed', str(error))
+            self.finish('failed')
+
+    def install_watch(self, setup, game, number, count):
+        """How far an install is. The launcher does not say while it works, but it writes the game straight into
+        its folder: the room lost on that disk, against the size the server gives, is a fair estimate
+        (other programs writing on the same disk at that moment blur it)."""
+        try:
+            archives = http_json('%s/api/Games/%s' % (setup['server_url'], game['id']), token=setup['token']['access_token'], timeout=15).get('archives') or []
+            size = int(sorted(archives, key=lambda a: a.get('createdOn') or '')[-1].get('uncompressedSize') or 0)
+            folder = self.games_dirs()[0]
+            free = shutil.disk_usage(folder).free
+        except Exception:
+            size, folder, free = 0, None, 0
+        watch = {'told': 0, 'at': time.time()}
+
+        def tick():
+            percent = -1
+            if size > 0:
+                percent = int(max(0, min(99, 100 * (free - shutil.disk_usage(folder).free) / size)))
+                self.progress = int(100 * (number - 1 + percent / 100) / count)
+                self.step('games', 'running', T['game_installing_pct'].format(game['name'], number, count, percent))
+            # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
+            if percent >= watch['told'] + 10 or time.time() - watch['at'] >= 300:
+                if percent >= 0:
+                    watch['told'] = percent - percent % 10
+                watch['at'] = time.time()
+                self.report('games', 'running', '%s (%d/%d)' % (game['name'], number, count) + (' %d %%' % percent if percent >= 0 else ''))
+        return tick
+
+    # ---- after the LAN: the boxes the player ticked. Only what the launcher and this script put on the PC
+    # goes: the launcher's own folder, and the game folders that carry its mark.
+    def work_clean(self):
+        choice = self.clean
+        try:
+            installed = self.launcher_games()   # read first: the launcher's settings name the games folders
+            if choice.get('network'):
+                self.clean_state = T['undo_running_linux']
+                self.undo_network()
+                self.step('network', 'skipped', T['undo_done'])   # the step no longer says "ready"
+                self.report('network', 'removed')
+            if choice.get('games') or choice.get('launcher'):
+                self.stop_launcher()
+            if choice.get('games'):
+                # A launcher that reaches its server uninstalls for good: the server, and Alanbix, hear about it.
+                # At home, away from the LAN, the folders are simply deleted.
+                online = False
+                if os.path.exists(EXE) and os.path.exists(SETTINGS):
+                    with open(SETTINGS, encoding='utf-8') as f:
+                        found = re.search(r'(?m)^\s*ServerAddress:\s*(\S+)', f.read())
+                    if found:
+                        server = urllib.parse.urlparse(found.group(1).strip('\'"'))
+                        online = bool(server.hostname) and reachable(server.hostname, server.port or 80)
+                gone = 0
+                for name, path, _, ids in installed:
+                    self.clean_state = T['clean_running_game'].format(name)
+                    if online:
+                        for game_id in ids:
+                            self.launcher('Uninstall', '--GameId', game_id)
+                    shutil.rmtree(path, ignore_errors=True)
+                    if os.path.exists(path):
+                        self.log = self.log + [T['log_game_kept'].format(name)]
+                    else:
+                        gone += 1
+                        self.log = self.log + [T['log_game_removed'].format(name)]
+                for folder in sorted({g[2] for g in installed}):   # a games folder left empty goes too
+                    try:
+                        os.rmdir(folder)
+                    except OSError:
+                        pass
+                self.step('games', 'skipped', T['clean_games_done'].format(gone))
+                self.report('games', 'removed')
+            if choice.get('launcher') and os.path.exists(EXE):
+                self.clean_state = T['clean_running_launcher']
+                self.remove_menu_entry()
+                shutil.rmtree(LAUNCHER_DIR, ignore_errors=True)
+                if os.path.exists(LAUNCHER_DIR):
+                    raise RuntimeError(LAUNCHER_DIR)
+                try:
+                    os.rmdir(os.path.dirname(LAUNCHER_DIR))   # .../LANCommander, once nothing else is left in it
+                except OSError:
+                    pass
+                self.log = self.log + [T['log_launcher_removed'].format(LAUNCHER_DIR)]
+                self.step('launcher', 'skipped', T['clean_launcher_done'])
+                self.report('launcher', 'removed')
+            self.clean_result = 'ok'
+        except Exception as error:
+            self.clean_result = str(error)
+        self.installed = [g[0] for g in self.launcher_games()]
+
+    # ------------------------------------------------------------------ what both the window and the terminal need
+    def start(self, clean=None):
+        if clean is None:
+            self.reset()
+        else:
+            self.clean_result, self.clean_state, self.clean = None, '', clean
+        threading.Thread(target=self.work, daemon=True).start()
+
+    def clean_choices(self):
+        """One box for each thing this script can take back; the games unticked, because deleting them also
+        deletes what a game keeps in its own folder."""
+        choices = []
+        if os.path.exists(self.state_file):
+            choices.append(('network', T['clean_network_linux'], True))
+        if os.path.exists(EXE):
+            choices.append(('launcher', T['clean_launcher_linux'], True))
+        if self.installed:
+            choices.append(('games', T['clean_games'].format(', '.join(self.installed)), False))
+        return choices
+
+    def plan_lines(self):
+        plan = self.plan
+        lines = [T['net_plan_card'].format(plan['lan_label'])]
+        if plan['static']:
+            lines.append(T['net_plan_dhcp'].format(plan['static']))
+        if plan['ufw']:
+            lines.append(T['net_plan_ufw'].format(plan['ufw']) + ' ' + T['net_plan_root'])
+        if plan['firewalld']:
+            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + ' ' + T['net_plan_root'])
+        return lines
+
+    def default_games_dir(self):
+        return os.path.join(os.path.expanduser('~'), T['games_folder'])
+
+    def details(self):
+        lines = ['• ' + line for line in self.log]
+        if ARGS.simulation and lines:
+            lines.insert(0, T['details_simulation'])
+        return '\n'.join(lines)
+
+
+# ====================================================================== the terminal
+def run_terminal(app):
+    print('ALANBIX Pilote - ' + T['subtitle'])
+    print(T['term_hint'] + '\n')
+    marks = {'running': '..', 'done': 'OK', 'failed': '!!', 'skipped': '--'}
+    shown = {}
+
+    def answer(question):
+        """What the player types; nothing when no keyboard is behind this terminal (the defaults then apply)."""
+        try:
+            return input(question).strip()
+        except EOFError:
+            return ''
+
+    def follow(until):
+        last = 0
+        while True:
+            over = until()   # read first: what changed just before the end is still printed
+            for name in STEPS:
+                current = app.steps.get(name)
+                # a percentage moves all the time: one line every few seconds is enough
+                if current and current != shown.get(name) and (over or current[0] != shown.get(name, ('',))[0] or time.time() - last > 4):
+                    shown[name] = current
+                    last = time.time()
+                    print('[%s] %s : %s' % (marks.get(current[0], '  '), T['step_' + name], current[1]))
+            if app.ask == 'network':
+                app.ask = None
+                print('\n' + T['net_plan_title'])
+                for line in app.plan_lines():
+                    print('  - ' + line)
+                others = app.plan['others']
+                keep = []
+                if others:
+                    print('  - ' + T['net_plan_cards'])
+                    for number, other in enumerate(others, 1):
+                        print('      %d. %s' % (number, other['label']))
+                    keep = answer(T['term_keep']).split()
+                print(T['net_plan_undo'])
+                app.disable = [o['name'] for n, o in enumerate(others, 1) if str(n) not in keep]
+                app.answer = 'skip' if answer(T['term_apply']).lower() in ('n', 'no', 'non') else 'apply'
+                print()
+            if app.ask == 'folder':
+                app.ask = None
+                default = app.default_games_dir()
+                print('\n' + T['folder_question'])
+                app.games_dir = os.path.abspath(os.path.expanduser(answer(T['term_folder'].format(default)) or default))
+            if over:
+                return
+            time.sleep(0.2)
+
+    app.start()
+    follow(lambda: app.finished)
+    while True:
+        choices = app.clean_choices()
+        wanted = set(ARGS.cleanup.split('|')) if ARGS.cleanup else None
+        ARGS.cleanup = ''
+        if wanted is None:
+            if not choices:
+                break
+            print('\n' + T['clean_title'])
+            for number, (_, text, _) in enumerate(choices, 1):
+                print('  %d. %s' % (number, text))
+            print('  ' + T['clean_note'])
+            numbers = answer(T['term_clean']).split()
+            wanted = {key for number, (key, _, _) in enumerate(choices, 1) if str(number) in numbers}
+        wanted &= {key for key, _, _ in choices}
+        if not wanted:
+            break
+        app.start(clean={key: True for key in wanted})
+        follow(lambda: app.clean_result)
+        print(T['clean_done'] if app.clean_result == 'ok' else T['clean_failed'].format(app.clean_result))
+        app.clean = None
+    if app.log:
+        print('\n' + app.details())
+    return 0 if app.finished == 'ok' else 1
+
+
+# ====================================================================== the window (GTK 3)
+CSS = b"""
+window.pilote { background-color: #0E1220; }
+.pilote label { color: #E8EBF5; }
+.pilote .card { background-color: #161B2C; border: 1px solid #242B42; border-radius: 13px; padding: 6px 16px; }
+.pilote .panel { background-color: #161B2C; border: 1px solid #5B7CFF; border-radius: 13px; padding: 13px 16px; }
+.pilote .details { background-color: #12172A; border: 1px solid #242B42; border-radius: 10px; padding: 9px 12px; }
+.pilote .details label, .pilote .panel-text { color: #C3C9DB; font-size: 12.5px; }
+.pilote .muted, .pilote .panel .muted { color: #8D95AE; font-size: 12px; }
+.pilote .panel-title, .pilote .step-title { font-size: 14px; font-weight: 600; color: #F3F5FB; }
+.pilote .step-title.pending { color: #8D95AE; }
+.pilote .step-detail { color: #8D95AE; font-size: 12.5px; }
+.pilote .step-detail.bad { color: #EF4444; }
+.pilote .logo { background-image: linear-gradient(135deg, #5B7CFF, #8A5BFF); border-radius: 12px; color: #FFFFFF; font-weight: 800; font-size: 24px; }
+.pilote .mark { border: 2px solid #3A4262; border-radius: 12px; font-size: 11px; font-weight: 800; color: #8D95AE; }
+.pilote .mark.running { border-color: #5B7CFF; color: #5B7CFF; }
+.pilote .mark.running.dim { color: rgba(91, 124, 255, 0.45); }
+.pilote .mark.done { background-color: #10B981; border-color: #10B981; color: #FFFFFF; }
+.pilote .mark.failed { background-color: #EF4444; border-color: #EF4444; color: #FFFFFF; }
+.pilote button { background-image: none; background-color: #1C2236; color: #E8EBF5; border: 1px solid #2B3350; border-radius: 9px;
+         padding: 7px 16px; font-weight: 600; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+.pilote button label { color: #E8EBF5; font-size: 13px; }
+.pilote button:hover { opacity: 0.86; }
+.pilote button.primary { background-color: #4C6FFF; border-color: #4C6FFF; }
+.pilote button.primary label { color: #FFFFFF; }
+.pilote button.link { background-color: transparent; border: none; padding: 0; }
+.pilote button.link label { color: #7C97FF; font-size: 12px; font-weight: 600; }
+.pilote checkbutton label { color: #C3C9DB; font-size: 12.5px; }
+.pilote checkbutton check { background-image: none; background-color: #0E1220; border: 1px solid #4A5375; border-radius: 4px; min-width: 16px; min-height: 16px;
+                    padding: 0; margin-right: 6px; color: #FFFFFF; }
+.pilote checkbutton check:checked { background-color: #4C6FFF; border-color: #4C6FFF; }
+.pilote entry { background-image: none; background-color: #161B2C; color: #F3F5FB; border: 1px solid #5B7CFF; border-radius: 6px;
+        font-family: monospace; font-size: 20px; font-weight: bold; padding: 7px 10px; caret-color: #F3F5FB; }
+.pilote progressbar trough { background-image: none; background-color: #1D2439; border: none; border-radius: 3px; min-height: 5px; }
+.pilote progressbar progress { background-image: none; background-color: #5B7CFF; border: none; border-radius: 3px; min-height: 5px; }
+.pilote progressbar.ok progress { background-color: #10B981; }
+.pilote scrolledwindow, .pilote scrolledwindow viewport { background-color: transparent; border: none; }
+.pilote scrollbar { background-color: transparent; border: none; }
+.pilote scrollbar slider { background-color: #3A4262; border-radius: 4px; min-width: 6px; }
+"""
+
+
+def run_window(app):
+    import gi
+    gi.require_version('Gtk', '3.0')
+    from gi.repository import Gdk, GLib, Gtk
+
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    ui = {'tick': 0, 'captured': False, 'cleanup': 0, 'settle': 0}
+
+    def label(text='', css=None, width=48):
+        widget = Gtk.Label(label=text, xalign=0)
+        widget.set_line_wrap(True)
+        widget.set_max_width_chars(width)
+        for name in (css or '').split():
+            widget.get_style_context().add_class(name)
+        return widget
+
+    def button(text, css=None, action=None):
+        widget = Gtk.Button(label=text)
+        for name in (css or '').split():
+            widget.get_style_context().add_class(name)
+        if action:
+            widget.connect('clicked', lambda _: action())
+        return widget
+
+    def box(vertical=True, spacing=0, css=None, **margins):
+        widget = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=spacing)
+        for name in (css or '').split():
+            widget.get_style_context().add_class(name)
+        for side, value in margins.items():
+            getattr(widget, 'set_margin_' + side)(value)
+        return widget
+
+    def tick_box(text, key, on):
+        widget = Gtk.CheckButton()
+        widget.add(label(text, width=44))
+        widget.set_active(on)
+        widget.key = key
+        return widget
+
+    window = Gtk.Window(title='Alanbix Pilote')
+    window.get_style_context().add_class('pilote')   # the styles above stop at this window: a folder dialog keeps the desktop's own
+    window.set_resizable(False)
+    window.set_position(Gtk.WindowPosition.CENTER)
+    window.connect('destroy', Gtk.main_quit)
+    root = box(spacing=0, top=24, bottom=22, start=26, end=26)
+    root.set_size_request(418, -1)
+    display = Gdk.Display.get_default()
+    screen = (display.get_primary_monitor() or display.get_monitor(0)).get_workarea()
+    scroll = Gtk.ScrolledWindow()   # on a small screen the window stops at the screen's height and its content scrolls
+    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroll.set_propagate_natural_height(True)
+    scroll.set_max_content_height(max(300, screen.height - 40))   # the title bar takes the rest
+    scroll.add(root)
+    window.add(scroll)
+
+    # ---- header (drawn with styles only: the drawing library of GTK for Python is not on every desktop)
+    header = box(vertical=False, spacing=13)
+    logo = Gtk.Label(label='^')
+    logo.get_style_context().add_class('logo')
+    logo.set_size_request(40, 40)
+    header.pack_start(logo, False, False, 0)
+    names = box()
+    names.set_valign(Gtk.Align.CENTER)
+    title = Gtk.Label(xalign=0)
+    title.set_markup('<span foreground="#7C97FF" weight="bold" size="14500">ALANBIX</span><span foreground="#F3F5FB" weight="bold" size="14500"> Pilote</span>')
+    names.pack_start(title, False, False, 0)
+    names.pack_start(label(T['subtitle'], 'muted'), False, False, 0)
+    header.pack_start(names, False, False, 0)
+    root.pack_start(header, False, False, 0)
+
+    # ---- one row per step: a round mark, a title, a line of detail
+    rows = {}
+
+    SIGNS = {'running': chr(0x25CF), 'done': chr(0x2713), 'failed': chr(0x2715), 'skipped': chr(0x2013)}
+
+    card = box(css='card')
+    card.set_margin_top(20)
+    for name in STEPS:
+        row = box(vertical=False, spacing=13, top=10, bottom=10)
+        mark = Gtk.Label()
+        mark.get_style_context().add_class('mark')
+        mark.set_size_request(24, 24)
+        mark.set_valign(Gtk.Align.START)
+        texts = box(spacing=2)
+        step_title, step_detail = label(T['step_' + name], 'step-title', 42), label(T['waiting'], 'step-detail', 42)
+        texts.pack_start(step_title, False, False, 0)
+        texts.pack_start(step_detail, False, False, 0)
+        row.pack_start(mark, False, False, 0)
+        row.pack_start(texts, True, True, 0)
+        card.pack_start(row, False, False, 0)
+        rows[name] = (mark, step_title, step_detail)
+    root.pack_start(card, False, False, 0)
+
+    bar = Gtk.ProgressBar()
+    bar.set_margin_top(16)
+    bar.set_pulse_step(0.06)
+    root.pack_start(bar, False, False, 0)
+
+    # ---- the network agreement
+    net_panel = box(css='panel', spacing=7)
+    net_panel.set_margin_top(16)
+    net_lines, net_cards_label, net_cards = label('', 'panel-text'), label('• ' + T['net_plan_cards'], 'panel-text'), box()
+    net_cards.set_margin_start(10)
+    net_buttons = box(vertical=False, spacing=8)
+    net_buttons.set_halign(Gtk.Align.END)
+
+    def answer_network(answer):
+        app.disable = [child.key for child in net_cards.get_children() if child.get_active()]
+        net_panel.hide()
+        app.answer = answer   # the work waits for the answer: it comes last
+
+    net_buttons.pack_start(button(T['btn_skip'], action=lambda: answer_network('skip')), False, False, 0)
+    net_buttons.pack_start(button(T['btn_apply'], 'primary', lambda: answer_network('apply')), False, False, 0)
+    for widget in (label(T['net_plan_title'], 'panel-title'), net_lines, net_cards_label, net_cards, label(T['net_plan_undo'], 'muted'), net_buttons):
+        net_panel.pack_start(widget, False, False, 0)
+    root.pack_start(net_panel, False, False, 0)
+
+    # ---- the cleaning after the LAN
+    clean_panel = box(css='panel', spacing=7)
+    clean_panel.set_margin_top(16)
+    clean_boxes = box()
+    clean_buttons = box(vertical=False, spacing=8)
+    clean_buttons.set_halign(Gtk.Align.END)
+
+    def start_clean():
+        ticked = {child.key: True for child in clean_boxes.get_children() if child.get_active()}
+        clean_panel.hide()
+        if ticked:
+            app.start(clean=ticked)
+
+    clean_buttons.pack_start(button(T['btn_cancel'], action=clean_panel.hide), False, False, 0)
+    clean_buttons.pack_start(button(T['btn_clean_go'], 'primary', start_clean), False, False, 0)
+    for widget in (label(T['clean_title'], 'panel-title'), clean_boxes, label(T['clean_note'], 'muted'), clean_buttons):
+        clean_panel.pack_start(widget, False, False, 0)
+    root.pack_start(clean_panel, False, False, 0)
+
+    def show_clean_panel():
+        for child in clean_boxes.get_children():
+            clean_boxes.remove(child)
+        for key, text, on in app.clean_choices():
+            clean_boxes.pack_start(tick_box(text, key, on), False, False, 3)
+        clean_panel.show_all()
+
+    # ---- a new code, when the one in the file is no longer valid
+    code_panel = box(spacing=5)
+    code_panel.set_margin_top(16)
+    code_entry = Gtk.Entry()
+    code_entry.set_max_length(9)
+    code_entry.set_alignment(0.5)
+    code_panel.pack_start(label(T['code_label'], 'muted'), False, False, 0)
+    code_panel.pack_start(code_entry, False, False, 0)
+    root.pack_start(code_panel, False, False, 0)
+
+    footer = label(T['footer'], 'muted')
+    footer.set_margin_top(14)
+    root.pack_start(footer, False, False, 0)
+
+    links = box(vertical=False, spacing=18)
+    links.set_margin_top(10)
+    clean_link = button(T['btn_clean'], 'link', show_clean_panel)
+    details_text = label('', width=50)
+    details_panel = box(css='details')
+    details_panel.set_margin_top(10)
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroller.set_max_content_height(150)
+    scroller.set_propagate_natural_height(True)
+    scroller.add(details_text)
+    details_panel.pack_start(scroller, False, False, 0)
+
+    def toggle_details():
+        if details_panel.get_visible():
+            details_panel.hide()
+            details_link.set_label(T['btn_details'])
+        else:
+            details_panel.show_all()
+            details_link.set_label(T['btn_details_hide'])
+
+    details_link = button(T['btn_details'], 'link', toggle_details)
+    links.pack_start(clean_link, False, False, 0)
+    links.pack_start(details_link, False, False, 0)
+    root.pack_start(links, False, False, 0)
+    root.pack_start(details_panel, False, False, 0)
+
+    def retry():
+        if app.need_code:
+            if not code_entry.get_text().strip():
+                return code_entry.grab_focus()
+            app.code = code_entry.get_text().strip().upper()
+        footer.set_text(T['footer'])
+        app.start()
+
+    def open_launcher():
+        subprocess.Popen([EXE], cwd=LAUNCHER_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        window.destroy()
+
+    buttons = box(vertical=False, spacing=8)
+    buttons.set_margin_top(18)
+    buttons.set_halign(Gtk.Align.END)
+    retry_button, open_button = button(T['btn_retry'], action=retry), button(T['btn_open'], 'primary', open_launcher)
+    for widget in (retry_button, open_button, button(T['btn_close'], action=window.destroy)):
+        buttons.pack_start(widget, False, False, 0)
+    root.pack_start(buttons, False, False, 0)
+
+    def save_picture(path):
+        surface = window.get_window()
+        Gdk.pixbuf_get_from_window(surface, 0, 0, surface.get_width(), surface.get_height()).savev(path, 'png', [], [])
+
+    def set_visible(widget, visible):
+        if visible != widget.get_visible():
+            widget.show_all() if visible else widget.hide()
+
+    def tick():
+        ui['tick'] += 1
+        # The window grows with its panels: it moves up rather than let its buttons slip below the screen
+        frame = window.get_window().get_frame_extents()   # the window with its title bar
+        below = frame.y + frame.height - (screen.y + screen.height)
+        if below > 0 and frame.y > screen.y:
+            window.move(frame.x, max(screen.y, frame.y - below))
+        for name, (mark, step_title, step_detail) in rows.items():
+            state, detail = app.steps.get(name, ('pending', T['waiting']))
+            if step_detail.get_text() != detail:
+                step_detail.set_text(detail)
+            for css, on in ((step_title, state == 'pending'), (step_detail, state == 'failed')):
+                context = css.get_style_context()
+                (context.add_class if on else context.remove_class)('pending' if css is step_title else 'bad')
+            if mark.get_text() != SIGNS.get(state, ''):
+                mark.set_text(SIGNS.get(state, ''))
+            context = mark.get_style_context()
+            for css in ('running', 'done', 'failed', 'skipped'):
+                (context.add_class if css == state else context.remove_class)(css)
+            (context.add_class if state == 'running' and ui['tick'] // 4 % 2 else context.remove_class)('dim')   # a slow pulse while it works
+
+        if app.ask == 'network':
+            # The player reads what would change before anything is touched
+            app.ask = None
+            net_lines.set_text('\n'.join('• ' + line for line in app.plan_lines()))
+            for child in net_cards.get_children():
+                net_cards.remove(child)
+            # One box per other connection, ticked: the player unticks the ones to keep (a VPN for work)
+            for other in app.plan['others']:
+                net_cards.pack_start(tick_box(other['label'], other['name'], other['name'] not in app.keep), False, False, 3)
+            net_panel.show_all()
+            set_visible(net_cards_label, bool(app.plan['others']))
+            if ARGS.capture_panel:
+                GLib.timeout_add(400, lambda: (save_picture(ARGS.capture_panel), answer_network('apply')) and False)
+
+        if app.ask == 'folder':
+            app.ask = None
+            chooser = Gtk.FileChooserDialog(title=T['folder_question'], transient_for=window, action=Gtk.FileChooserAction.SELECT_FOLDER)
+            chooser.add_buttons(T['btn_cancel'], Gtk.ResponseType.CANCEL, T['btn_choose'], Gtk.ResponseType.ACCEPT)
+            chooser.set_default_size(min(900, screen.width - 80), min(560, screen.height - 140))
+            chooser.set_current_folder(os.path.expanduser('~'))
+            picked = chooser.get_filename() if chooser.run() == Gtk.ResponseType.ACCEPT else None
+            chooser.destroy()
+            # No answer, or the home folder itself: a folder of its own in it
+            home = os.path.realpath(os.path.expanduser('~'))
+            app.games_dir = picked if picked and os.path.realpath(picked) != home else app.default_games_dir()
+
+        # The bar: a share when the work knows it, a sliding block while it only knows it is busy
+        context = bar.get_style_context()
+        if app.finished and not app.clean:
+            bar.set_fraction(1 if app.finished == 'ok' else 0)
+            context.add_class('ok')
+        elif app.progress >= 0 and not app.clean:
+            context.remove_class('ok')
+            bar.set_fraction(app.progress / 100)
+        else:
+            context.remove_class('ok')
+            bar.pulse()
+
+        # What was changed on this PC is on offer as soon as there is something to tell
+        set_visible(details_link, bool(app.log))
+        if not app.log:
+            details_panel.hide()
+        elif details_panel.get_visible() and details_text.get_text() != app.details():
+            details_text.set_text(app.details())
+
+        # The cleaning after the LAN: where it is, then how it ended
+        if app.clean:
+            if not app.clean_result:
+                if app.clean_state:
+                    footer.set_text(app.clean_state)
+            else:
+                footer.set_text(T['clean_done'] if app.clean_result == 'ok' else T['clean_failed'].format(app.clean_result))
+                app.clean = None
+
+        busy = bool(app.clean)
+        done = bool(app.finished)
+        set_visible(open_button, done and app.finished == 'ok' and os.path.exists(EXE) and not busy)
+        set_visible(retry_button, done and app.finished == 'failed' and not busy)
+        set_visible(code_panel, done and app.need_code and not busy)
+        # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
+        set_visible(clean_link, done and not busy and not clean_panel.get_visible() and bool(app.clean_choices()))
+        if not done or busy:
+            return True
+        if ARGS.cleanup and ui['cleanup'] < 2:
+            ui['cleanup'] += 1
+            if ui['cleanup'] == 1:
+                show_clean_panel()
+                for child in clean_boxes.get_children():
+                    child.set_active(child.key in ARGS.cleanup.split('|'))
+            else:   # one tick later, so that the picture shows the window as the player sees it
+                if ARGS.capture:
+                    save_picture(ARGS.capture + '.cleanup.png')
+                start_clean()
+            return True
+        if ARGS.capture and not ui['captured']:
+            if ARGS.show_details and app.log and not details_panel.get_visible():
+                toggle_details()
+                return True   # the next ticks fill the detail, then take the picture
+            ui['settle'] += 1
+            if ui['settle'] > 3:   # a few ticks for the window to settle
+                ui['captured'] = True
+                save_picture(ARGS.capture)
+                if app.log:
+                    with open(ARGS.capture + '.network.txt', 'w', encoding='utf-8') as f:
+                        f.write('\n'.join(app.log) + '\n')
+                window.destroy()
+        return True
+
+    window.show_all()
+    for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button):
+        widget.hide()
+    GLib.timeout_add(150, tick)
+    app.start()
+    Gtk.main()
+    return 0 if app.finished == 'ok' else 1
+
+
+def main():
+    app = Pilote()
+    if not ARGS.terminal and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+        try:
+            import gi
+            gi.require_version('Gtk', '3.0')
+            from gi.repository import Gtk
+            if Gtk.init_check(sys.argv)[0]:
+                return run_window(app)
+        except (ImportError, ValueError):
+            pass
+    return run_terminal(app)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

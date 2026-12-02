@@ -47,6 +47,7 @@
 		if (path === '/') return $t('login_submit');
 		if (path === '/dashboard') return $t('nav_dashboard');
 		if (path === '/dashboard/info') return $t('nav_infos');
+		if (path === '/dashboard/preparation') return $t('prep_title');
 		if (path === '/dashboard/tournaments') return $t('nav_tournaments');
 		if (path.startsWith('/dashboard/tournaments/')) {
 			return $t('nav_tournaments');

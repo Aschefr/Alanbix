@@ -66,11 +66,17 @@ RULES = {
 
 LIVE = {
     "fr": {"title": "=== CONTEXTE EN DIRECT ===", "now": "Date et heure", "event": "Événement", "player": "Joueur qui te parle",
-           "team": "équipe", "no_team": "sans équipe", "table": "table", "seat": "place", "no_seat": "place non attribuée", "admin": "c'est un administrateur de la LAN"},
+           "team": "équipe", "no_team": "sans équipe", "table": "table", "seat": "place", "no_seat": "place non attribuée", "admin": "c'est un administrateur de la LAN",
+           "games": "Jeux de la LAN : distribués par LANCommander. La page « Préparation » du menu fait télécharger Alanbix Pilote, qui prépare le PC du joueur et installe les jeux de ses tournois. Jeux installés pour ce joueur : {done} sur {total}",
+           "server": "Serveur de son match {match} : {server} ({address}). Le bouton « Rejoindre le match », sous ce match sur la page Accueil, lance le jeu dessus"},
     "en": {"title": "=== LIVE CONTEXT ===", "now": "Date and time", "event": "Event", "player": "Player talking to you",
-           "team": "team", "no_team": "no team", "table": "table", "seat": "seat", "no_seat": "no seat assigned", "admin": "they are a LAN administrator"},
+           "team": "team", "no_team": "no team", "table": "table", "seat": "seat", "no_seat": "no seat assigned", "admin": "they are a LAN administrator",
+           "games": "Games of the LAN: handed out by LANCommander. The \"Get ready\" page of the menu has the player download Alanbix Pilote, which sets their PC up and installs the games of their tournaments. Games installed for this player: {done} of {total}",
+           "server": "Server of their match {match}: {server} ({address}). The \"Join the match\" button, under that match on the Home page, starts the game on it"},
     "es": {"title": "=== CONTEXTO EN VIVO ===", "now": "Fecha y hora", "event": "Evento", "player": "Jugador que te habla",
-           "team": "equipo", "no_team": "sin equipo", "table": "mesa", "seat": "asiento", "no_seat": "asiento no asignado", "admin": "es un administrador de la LAN"},
+           "team": "equipo", "no_team": "sin equipo", "table": "mesa", "seat": "asiento", "no_seat": "asiento no asignado", "admin": "es un administrador de la LAN",
+           "games": "Juegos de la LAN: distribuidos por LANCommander. La página «Preparación» del menú hace descargar Alanbix Pilote, que prepara el PC del jugador e instala los juegos de sus torneos. Juegos instalados para este jugador: {done} de {total}",
+           "server": "Servidor de su partida {match}: {server} ({address}). El botón «Unirse a la partida», bajo esa partida en la página Inicio, inicia el juego en él"},
 }
 
 
@@ -129,9 +135,26 @@ def live_context_block(db, models, user, lang: str) -> str:
     if user.is_admin:
         details.append(L["admin"])
     sep = " : " if lang == "fr" else ": "
-    return "\n".join([
+    lines = [
         L["title"],
         f"- {L['now']}{sep}{dt.datetime.now(zoneinfo.ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d %H:%M')}",
         f"- {L['event']}{sep}{event_name}",
         f"- {who} ({', '.join(details)})",
-    ])
+    ]
+    return "\n".join(lines + _lancommander_lines(db, user, L))
+
+
+def _lancommander_lines(db, user, L: dict) -> list:
+    """Only on a LAN linked to LANCommander: where the games come from, and the server of the player's match."""
+    from . import lancommander as lc
+    from . import lancommander_servers as servers
+    if not lc.is_enabled(lc.get_config(db)):
+        return []
+    games = [g for g in lc.needed_games(db, user) if g["lancommander_id"]]
+    statuses = lc.install_statuses(db, user.id)
+    done = sum(1 for g in games if statuses.get(g["lancommander_id"]) == "installed")
+    lines = ["- " + L["games"].format(done=done, total=len(games))]
+    for server in servers.servers_of_player(db, user.id):
+        if server["status"] == "running":
+            lines.append("- " + L["server"].format(match=server["match"], server=server["name"], address=server["address"]))
+    return lines
