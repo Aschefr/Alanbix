@@ -127,7 +127,9 @@ def test_without_the_administrator_role_the_board_says_so(client, db_session, se
     cup = _running_cup(db_session)
     board = client.get("/lancommander/servers").json()
     assert board["enabled"] is True and board["error"]["code"] == "lancommander_forbidden"
-    assert board["games"][0]["servers"] == [] and board["waiting"] == []
+    assert board["games"][0]["servers"] == []
+    # the ready matches are listed all the same: an address can still be typed for them
+    assert [w["has_servers"] for w in board["waiting"]] == [False, False]
     res = _give(client, cup, 1)
     assert res.status_code == 409 and res.json()["detail"]["code"] == "lancommander_forbidden"
 
@@ -557,3 +559,91 @@ def test_without_the_role_the_loop_does_not_sign_in_every_ten_seconds(client, db
 
 def test_names_reach_a_console_without_signs_it_reads_as_everybody_or_a_number(client, db_session, server):
     assert servers.render_commands("kick {team1}", {"team1": "@a #3 Bob"}) == ["kick a 3 Bob"]
+
+
+# ------------------------------------------------------------------ an address typed by an organiser
+def test_an_address_typed_by_hand_is_given_to_the_match_without_touching_lancommander(client, db_session, server):
+    _enable(client)
+    cup = _running_cup(db_session)
+    server.down = True                                   # LANCommander is not asked anything
+    res = _give(client, cup, 1, address=" game-box.test:27015 ")
+    assert res.status_code == 200
+    given = res.json()
+    assert (given["host"], given["port"], given["status"], given["manual"], given["name"]) == ("game-box.test", 27015, "running", True, "")
+    assert _give(client, cup, 1, address="other.test:1").json()["id"] == given["id"]      # asked twice: the same one
+    # the players of the match are told where, once
+    player = _player(db_session, "Player1")
+    notes = db_session.query(models.Notification).filter(models.Notification.user_id == player.id).all()
+    assert len(notes) == 1 and "game-box.test:27015" in notes[0].content
+    _as(player)
+    mine = client.get("/lancommander/match-servers").json()["servers"][0]
+    assert (mine["host"], mine["port"], mine["manual"], mine["lancommander_id"]) == ("game-box.test", 27015, True, GAME_A)
+    assert "server_id" not in mine
+
+
+def test_a_typed_address_leaves_with_the_score_and_stops_nothing(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    _give(client, cup, 1, address="192.0.2.10:7777")
+    _give(client, cup, 2)                                # a LANCommander server next to it
+    board = client.get("/lancommander/servers").json()
+    assert [(o["host"], o["manual"], o["label"]) for o in board["others"]] == [("192.0.2.10", True, "Player1 vs Player2")]
+    assert board["games"][0]["servers"][0]["match"]["label"] == "Player3 vs Player4"
+    server.down = True                                   # even while LANCommander does not answer
+    _score(db_session, cup, 1, [2, 1])
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    assert [row.lc_server_id for row in db_session.query(models.LanCommanderMatchServer).all()] == [SERVER_1]
+
+
+def test_two_typed_addresses_are_both_on_the_board_and_can_be_taken_off(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    first = _give(client, cup, 1, address="192.0.2.10:7777").json()
+    _give(client, cup, 2, address="192.0.2.11:7777")
+    board = client.get("/lancommander/servers").json()
+    assert [o["host"] for o in board["others"]] == ["192.0.2.10", "192.0.2.11"] and board["waiting"] == []
+    assert client.delete(f"/lancommander/match-servers/{first['id']}").status_code == 200
+    assert server.states[SERVER_1] == 1                  # nothing was stopped
+    board = client.get("/lancommander/servers").json()
+    assert [o["host"] for o in board["others"]] == ["192.0.2.11"]
+    assert [(w["label"], w["has_servers"]) for w in board["waiting"]] == [("Player1 vs Player2", True)]
+    # no command goes to an address typed by hand
+    left = board["others"][0]["id"]
+    assert client.post(f"/lancommander/match-servers/{left}/commands").json()["detail"]["code"] == "lancommander_unknown_server"
+
+
+@pytest.mark.parametrize("address", ["game-box.test", "game-box.test:0", "game-box.test:70000", ":27015", "a b:27015",
+                                     "host;rm:27015", "host:27015 & calc", "-host:27015", "hôte:27015", "[::1]:27015",
+                                     "host:٢٧٠١٥", "host:27015\nquit"])
+def test_an_address_that_is_not_host_and_port_is_refused(client, db_session, server, address):
+    _enable(client)
+    cup = _running_cup(db_session)
+    res = _give(client, cup, 1, address=address)
+    assert res.status_code == 422 and res.json()["detail"]["code"] == "lancommander_bad_address"
+    assert db_session.query(models.LanCommanderMatchServer).count() == 0
+
+
+def test_a_player_with_a_typed_address_is_busy_for_the_automatic_mode(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    game = models.Game(name="Alpha Arena", lancommander_id=GAME_A, lancommander_auto_server=True)
+    db_session.add(game)
+    db_session.commit()
+    a, b, c = (_player(db_session, f"Player{i}").id for i in range(1, 4))
+    bracket = [{"id": {"s": 1, "r": 1, "m": 1}, "p": [a, b], "score": [None, None]},
+               {"id": {"s": 1, "r": 2, "m": 1}, "p": [a, c], "score": [None, None]}]
+    cup = models.Tournament(name="League", status="RUNNING", game_id=game.id, config={"bracket_type": "round_robin"}, bracket=bracket)
+    db_session.add(cup)
+    db_session.commit()
+    _give(client, cup, 1, address="192.0.2.10:7777")
+    assert asyncio.run(servers.reconcile(db_session))["launched"] == []      # Player1 is already called somewhere
+
+
+def test_the_assistant_names_the_typed_address(client, db_session, server):
+    from app.ia_prompt import live_context_block
+    _enable(client)
+    cup = _running_cup(db_session)
+    _give(client, cup, 1, address="game-box.test:27015")
+    assert "game-box.test:27015" in live_context_block(db_session, models, _player(db_session, "Player1"), "en")

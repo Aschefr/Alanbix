@@ -162,6 +162,16 @@ Good to know:
 * "match settings not received": the server runs and can be joined, but its console did not take the commands. The resend button sends them again;
 * the address shown to the players is the one typed in the server's page (Host and Port). Without a Host, it is the address of the LANCommander server.
 
+### An address given by hand
+
+Not every server goes through LANCommander: a machine in the room hosting the game, a server started elsewhere. In the **Match servers** block, each ready match has a **Give an address** button (a link icon next to "Start a server"). Write the address and the port, for example `192.168.1.50:27015`, then confirm.
+
+* The players of the match get the address, the notification and the **Join the match** button, as for a LANCommander server.
+* Alanbix starts nothing, sends no command and stops nothing: it keeps the address until the score comes in. The cross takes it off before that.
+* The ready matches of a linked game that has no server in LANCommander sit under a folded line, "Ready matches of games without a LANCommander server": the block therefore shows for them too.
+* The address is a name or an IPv4 address followed by its port. It is written into the link handed to the launcher: Alanbix refuses any other character.
+* The last address typed for a game is offered for the next match, as long as the page stays open.
+
 ### For the player
 
 Under their ready match, the player sees "Your match is played on…", the address of the server, and the **Join the match** button. The button starts the game through the LANCommander launcher of their PC, straight on the server. On a phone, only the address is shown. The player also gets a "Server ready" notification.
@@ -284,7 +294,7 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 | "LANCommander refused the request" | Sign-ups are open in LANCommander, without approval by an administrator. |
 | Games stay "To install" although they are installed | The webhook: address, secret, the three events, and LANCommander's log. |
 | The launcher asks for the server address again | It was installed some other way than by Alanbix Pilote, in another folder. Start Alanbix Pilote again. |
-| The "Match servers" block does not show in Live control | In LANCommander, the server is attached to the linked game; in Alanbix's settings, Alanbix's account is an administrator of LANCommander. |
+| The "Match servers" block does not show in Live control | It shows when a linked game has a server in LANCommander, or a match ready to play. For the servers: in LANCommander, the server is attached to the linked game; in Alanbix's settings, Alanbix's account is an administrator of LANCommander. |
 | "Join the match" opens the launcher without starting the game | The game is installed on that PC, and it has in LANCommander an action of type Join with `{ServerHost}` and `{ServerPort}`. |
 | On Linux, a click on a link to the launcher does nothing | A browser installed as a snap or a flatpak (Ubuntu's Firefox) goes through the desktop "portal" to open another program. Install `xdg-desktop-portal` and its companion for your desktop (`xdg-desktop-portal-gtk` for example), then start the browser again. Full desktops ship it. |
 | Alanbix Pilote fails at "Game launcher" without Internet | The launcher is not stored on the LANCommander server (see "What you need"). |

@@ -27,7 +27,7 @@ def _enabled_config(db: Session) -> dict:
 
 
 def _failure(exc: servers.ServerError) -> HTTPException:
-    status = 502 if exc.code == "unreachable" else 409
+    status = 502 if exc.code == "unreachable" else 422 if exc.code == "bad_address" else 409
     return HTTPException(status_code=status, detail={"code": f"lancommander_{exc.code}", "message": exc.detail})
 
 
@@ -41,11 +41,12 @@ async def _announce(db: Session, row: models.LanCommanderMatchServer) -> None:
     match = servers.find_match(tournament, (row.section, row.round, row.number)) if tournament else None
     if not match or row.status != "running" or tournament.is_hidden:
         return
+    where = row.name or (f"{row.host}:{row.port}" if row.port else row.host)   # a typed address has no name
     title, body, meta = localized_text(db, "notif_match_server_title", "notif_match_server_body",
-                                       {"tournament": tournament.name or "", "server": row.name or ""}, icon="🎮")
+                                       {"tournament": tournament.name or "", "server": where}, icon="🎮")
     for user_id in servers.match_facts(db, tournament, match)["user_ids"]:
         await notify_user(db, user_id, "match_ready", title, body, link="/dashboard",
-                          data={**meta, "tournament_id": tournament.id, "server": row.name})
+                          data={**meta, "tournament_id": tournament.id, "server": where})
 
 
 # ------------------------------------------------------------------ players
@@ -77,7 +78,8 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
         return {"enabled": False}
     games = db.query(models.Game).filter(models.Game.lancommander_id.isnot(None)).order_by(models.Game.name).all()
     # account: Alanbix's own on LANCommander, the one to make an administrator there
-    # others: matches whose server is not in LANCommander's list (it went away, or LANCommander does not answer)
+    # others: matches whose server is not in LANCommander's list (an address typed by hand, a server that went
+    # away, or all of them while LANCommander does not answer)
     result = {"enabled": True, "error": None, "games": [], "waiting": [], "others": [],
               "account": (config.get("service") or {}).get("username") or lc.SERVICE_USERNAME}
     pool, states = [], {}
@@ -86,9 +88,10 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
         states = await servers.server_statuses(db, config)
     except (servers.ServerError, lc.LanCommanderError) as exc:
         result["error"] = {"code": f"lancommander_{exc.code}", "message": exc.detail}
-    rows = {row.lc_server_id: row for row in db.query(models.LanCommanderMatchServer).all()}
+    every = db.query(models.LanCommanderMatchServer).order_by(models.LanCommanderMatchServer.id).all()
+    rows = {row.lc_server_id: row for row in every if row.lc_server_id}
     tournaments = {t.id: t.name for t in db.query(models.Tournament).filter(
-        models.Tournament.id.in_([row.tournament_id for row in rows.values()])).all()} if rows else {}
+        models.Tournament.id.in_([row.tournament_id for row in every])).all()} if every else {}
     for game in games:
         mine = [s for s in pool if s["lc_game_id"] == game.lancommander_id.lower()]
         result["games"].append({
@@ -102,16 +105,16 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
         })
     listed = {s["id"] for s in pool}
     result["others"] = [{**servers.view(row), "tournament": tournaments.get(row.tournament_id, "")}
-                        for row in rows.values() if row.lc_server_id not in listed]
+                        for row in every if row.lc_server_id not in listed]
     with_servers = {g["id"] for g in result["games"] if g["servers"]}
     for item in servers.waiting_matches(db):
         tournament, match = item["tournament"], item["match"]
-        if tournament.game_id not in with_servers:
-            continue
         key = servers.match_key(match)
         result["waiting"].append({
             "tournament_id": tournament.id, "tournament": tournament.name, "game_id": tournament.game_id,
             "s": key[0], "r": key[1], "m": key[2], "label": servers.match_facts(db, tournament, match)["match"],
+            # no LANCommander server for its game: only an address typed by hand can be given
+            "has_servers": tournament.game_id in with_servers,
         })
     return result
 
@@ -134,7 +137,8 @@ async def game_servers_settings(game_id: int, data: dict, db: Session = Depends(
 @router.post("/match-servers")
 async def give_server(data: dict, db: Session = Depends(database.get_db),
                       admin: models.User = Depends(auth.get_current_admin)):
-    """Gives a match a server of its game: a free one, or the one named."""
+    """Gives a match a server of its game: a free one, the one named, or (address) one LANCommander does
+    not run, whose host:port an organiser typed."""
     config = _enabled_config(db)
     tournament = db.query(models.Tournament).filter(models.Tournament.id == data.get("tournament_id")).first()
     try:
@@ -148,7 +152,10 @@ async def give_server(data: dict, db: Session = Depends(database.get_db),
     if existing:
         return servers.view(existing)   # asked twice: the same server, and the players are not told again
     try:
-        row, given = await servers.launch(db, config, tournament, match, str(data.get("server_id") or "") or None)
+        if data.get("address"):
+            row, given = await servers.give_address(db, tournament, match, data["address"])
+        else:
+            row, given = await servers.launch(db, config, tournament, match, str(data.get("server_id") or "") or None)
     except servers.ServerError as exc:
         raise _failure(exc)
     if given:

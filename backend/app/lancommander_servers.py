@@ -6,10 +6,14 @@ starts it, tells it the name of the match and how many players come (commands th
 that game), shows the players where to join, and stops it once the score is in.
 
 LANCommander only lets administrators run servers: Alanbix's own account there must be given that role.
+
+A match can also be given an address typed by an organiser (a server LANCommander does not run): its row
+has no lc_server_id, nothing is started nor stopped, the players only get where to join.
 """
 import asyncio
 import datetime
 import logging
+import re
 import time
 from typing import List, Optional
 from urllib.parse import urlparse
@@ -36,6 +40,9 @@ COMMAND_PAUSE = 3.0
 # Characters a name may carry into a server's console: no quote, no separator, nothing a console reads as a command
 # (nor @ and #, which some consoles read as "everybody" or as a player number)
 _SAFE_PUNCTUATION = " -_.()[]!?+,:"
+# A host typed by an organiser ends up in a launcher link and in a game's command line: a name or an IPv4
+# address, nothing else
+_HOST = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
 # One launch or release at a time: two would pick the same free server
 _lock = asyncio.Lock()
@@ -46,7 +53,7 @@ _auto_pause_until = 0.0
 
 class ServerError(Exception):
     """code: 'forbidden' (Alanbix's account is not an administrator there), 'no_server', 'not_ready',
-    'unknown_server', or one of LanCommanderError's."""
+    'unknown_server', 'bad_address', or one of LanCommanderError's."""
 
     def __init__(self, code: str, detail: str = ""):
         super().__init__(detail or code)
@@ -207,6 +214,7 @@ def view(row: models.LanCommanderMatchServer) -> dict:
         "s": row.section, "r": row.round, "m": row.number,
         "server_id": row.lc_server_id, "name": row.name, "host": row.host, "port": row.port,
         "label": row.label, "status": row.status, "detail": row.detail or "",
+        "manual": not row.lc_server_id,
     }
 
 
@@ -219,8 +227,8 @@ def servers_of_player(db: Session, user_id: int) -> List[dict]:
         # Not for a tournament hidden from the players: its page does not show them the server either
         if not match or tournament.is_hidden or user_id not in match_facts(db, tournament, match)["user_ids"]:
             continue
-        mine.append({"match": row.label, "name": row.name, "status": row.status,
-                     "address": f"{row.host}:{row.port}" if row.port else row.host})
+        address = f"{row.host}:{row.port}" if row.port else row.host
+        mine.append({"match": row.label, "name": row.name or address, "status": row.status, "address": address})
     return mine
 
 
@@ -310,6 +318,39 @@ async def launch(db: Session, config: dict, tournament: models.Tournament, match
         return row, True
 
 
+def parse_address(text) -> tuple:
+    """'host:port' as an organiser types it -> (host, port)."""
+    host, _, port = str(text or "").strip().rpartition(":")
+    if not _HOST.match(host) or not (port.isascii() and port.isdigit()) or not 0 < int(port) < 65536:
+        raise ServerError("bad_address", "expected host:port")
+    return host, int(port)
+
+
+async def give_address(db: Session, tournament: models.Tournament, match: dict, address) -> tuple:
+    """Gives the match the address of a server LANCommander does not run. Same answer as launch()."""
+    game = tournament.game
+    if not game or not game.lancommander_id:
+        raise ServerError("no_server", "the game is not tied to LANCommander")
+    host, port = parse_address(address)
+    key = match_key(match)
+    async with _lock:
+        db.refresh(tournament)
+        match = find_match(tournament, key)
+        if not match or tournament.status != "RUNNING" or not is_ready(match, tournament.bracket):
+            raise ServerError("not_ready", "the match is not ready, or already played")
+        existing = row_for(db, tournament.id, key)
+        if existing:
+            return existing, False
+        row = models.LanCommanderMatchServer(
+            tournament_id=tournament.id, section=key[0], round=key[1], number=key[2], players=_signature(match),
+            lc_server_id=None, name="", host=host, port=port,
+            label=match_facts(db, tournament, match)["match"], status="running", detail="",
+        )
+        db.add(row)
+        db.commit()
+        return row, True
+
+
 async def resend_commands(db: Session, config: dict, row_id: int) -> models.LanCommanderMatchServer:
     """Sends the game's commands to the match's server again. Under the same lock as the launches: the
     server must not go to another match while its commands are on their way."""
@@ -319,6 +360,8 @@ async def resend_commands(db: Session, config: dict, row_id: int) -> models.LanC
         match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
         if not match or not tournament.game:
             raise ServerError("not_ready", "the match is gone")
+        if not row.lc_server_id:
+            raise ServerError("unknown_server", "an address typed by hand takes no command")
         facts = match_facts(db, tournament, match)
         await _configure(db, config, row, render_commands(tournament.game.lancommander_commands, facts, row.name))
         return row
@@ -330,6 +373,10 @@ async def release(db: Session, config: dict, row_id: int) -> None:
     async with _lock:
         row = db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.id == row_id).first()
         if not row:
+            return
+        if not row.lc_server_id:   # an address typed by hand: nothing of LANCommander's to stop
+            db.delete(row)
+            db.commit()
             return
         try:
             await _admin_call(db, config, "POST", f"/api/Server/{row.lc_server_id}/Stop", timeout=START_TIMEOUT)
@@ -438,7 +485,7 @@ async def reconcile(db: Session) -> dict:
     db.commit()
     # A server that died under its match is said so
     running = [row.id for row in db.query(models.LanCommanderMatchServer).filter(
-        models.LanCommanderMatchServer.status == "running").all()]
+        models.LanCommanderMatchServer.status == "running", models.LanCommanderMatchServer.lc_server_id.isnot(None)).all()]
     if running:
         try:
             states = await server_statuses(db, config)
@@ -446,7 +493,7 @@ async def reconcile(db: Session) -> dict:
             states = {}
         # Read again: an organiser may have taken a server back while LANCommander was answering
         for row in db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.id.in_(running)).all():
-            if row.status == "running" and states.get(row.lc_server_id) in ("stopped", "error"):
+            if row.status == "running" and row.lc_server_id and states.get(row.lc_server_id) in ("stopped", "error"):
                 row.status, row.detail = "failed", "stopped"
                 changed = True
         db.commit()
