@@ -40,7 +40,7 @@
 
 <style>
 	.queue-section-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
-	.queue-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--hover-tint); border: 1px solid transparent; margin-bottom: 0.3rem; transition: all 0.2s; }
+	.queue-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border-radius: var(--radius-md); background: var(--hover-tint); border: 1px solid transparent; margin-bottom: 0.3rem; transition: all 0.2s; }
 	.queue-row:hover { border-color: var(--glass-border); }
 	.queue-row.active { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.2); }
 	.queue-row-pos { font-size: 0.75rem; font-weight: 800; color: var(--accent); min-width: 1.5rem; }

@@ -35,5 +35,5 @@
 {/if}
 
 <style>
-	.qr { display: block; border-radius: 8px; max-width: 100%; height: auto; }
+	.qr { display: block; border-radius: var(--radius-md); max-width: 100%; height: auto; }
 </style>

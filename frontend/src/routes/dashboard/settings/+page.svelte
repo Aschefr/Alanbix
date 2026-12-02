@@ -758,7 +758,7 @@
 		width: var(--tile);
 		height: var(--tile);
 		flex-shrink: 0;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		background: var(--accent-soft);
 		color: var(--accent);
 	}
@@ -809,7 +809,7 @@
 		gap: 0.3rem;
 		font-size: 0.75rem;
 		padding: 0.2rem 0.6rem;
-		border-radius: 999px;
+		border-radius: var(--radius-sm);
 		font-weight: 600;
 		border: 1px solid transparent;
 		white-space: nowrap;

@@ -109,7 +109,7 @@
 	.pb header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 	.pb h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
 	.pb-counts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-	.pb-count { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 0.1rem 0.55rem; color: var(--text-dim); background: var(--hover-tint); }
+	.pb-count { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; color: var(--text-dim); background: var(--hover-tint); }
 	.pb-count-label { font-weight: 600; }
 	.pb-count.state-blocked { color: #fff; background: var(--danger); }
 	.pb-count.state-running { color: var(--accent); background: var(--accent-soft); }

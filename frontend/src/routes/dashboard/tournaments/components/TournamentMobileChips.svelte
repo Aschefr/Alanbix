@@ -61,8 +61,7 @@
 			overflow-x: auto;
 			scrollbar-width: none;
 			border-bottom: 1px solid var(--glass-border);
-			background: rgba(15, 23, 42, 0.75);
-			backdrop-filter: blur(8px);
+			background: var(--bg-secondary);
 			flex-shrink: 0;
 			z-index: 10;
 		}

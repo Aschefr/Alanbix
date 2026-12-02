@@ -180,7 +180,7 @@
 			<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
 				{$t('admin_tab_chats')}
 				{#if adminUnreadConvsCount > 0}
-					<span class="tab-unread-badge" style="background:#22c55e;color:white;padding:0.1rem 0.4rem;border-radius:10px;font-size: 0.75rem;font-weight:bold;margin-left:0.4rem">{adminUnreadConvsCount}</span>
+					<span class="tab-unread-badge" style="background:#22c55e;color:white;padding:0.1rem 0.4rem;border-radius:var(--radius-sm);font-size: 0.75rem;font-weight:bold;margin-left:0.4rem">{adminUnreadConvsCount}</span>
 				{/if}
 			</button>
 			<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
@@ -309,7 +309,7 @@
 		/* Exception: the AI conversations list stays in its own scrolling frame so the admin calls below stay close */
 		.tab-content :global(section.glass.conv-list) {
 			max-height: min(55vh, 460px) !important; overflow-y: auto !important; overscroll-behavior: contain;
-			border: 1px solid var(--glass-border); border-radius: 12px; padding: 0.5rem 0.6rem !important;
+			border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 0.5rem 0.6rem !important;
 			background: var(--surface-sunken);
 		}
 	}

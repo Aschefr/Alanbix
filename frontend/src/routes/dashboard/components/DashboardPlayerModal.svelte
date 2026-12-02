@@ -196,7 +196,6 @@
 		justify-content: center;
 		font-size: 1.4rem;
 		font-weight: 800;
-		box-shadow: 0 0 10px var(--accent-glow);
 		overflow: hidden;
 	}
 	.player-modal-avatar-img {
@@ -264,7 +263,7 @@
 	.summary-stat-card {
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		padding: 1rem;
 		display: flex;
 		flex-direction: column;
@@ -279,7 +278,6 @@
 	}
 	.summary-stat-card .val.accent-gradient {
 		color: var(--accent);
-		text-shadow: 0 0 10px var(--accent-glow);
 	}
 	.summary-stat-card .lbl {
 		font-family: var(--font-main);
@@ -333,7 +331,7 @@
 		align-items: center;
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.6rem 0.8rem;
 		gap: 0.5rem;
 	}
@@ -435,7 +433,7 @@
 		gap: 0.6rem;
 		background: rgba(251, 191, 36, 0.05);
 		border: 1px solid rgba(251, 191, 36, 0.2);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.6rem 0.8rem;
 	}
 	.award-icon {

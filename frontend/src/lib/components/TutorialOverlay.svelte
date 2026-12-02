@@ -146,7 +146,7 @@
 		position: absolute;
 		box-sizing: border-box;
 		padding: 1.25rem;
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		background: var(--bg-secondary);
 		box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
 		border: 1px solid var(--accent);
@@ -157,7 +157,7 @@
 	.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 	.panel-header h3 { margin: 0; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1.05rem; color: var(--text-main); }
 	.panel-header h3 :global(svg) { color: var(--accent); flex-shrink: 0; }
-	.step-count { flex-shrink: 0; font-size: 0.8rem; color: var(--accent); font-weight: bold; background: var(--accent-soft); padding: 0.2rem 0.6rem; border-radius: 10px; font-variant-numeric: tabular-nums; }
+	.step-count { flex-shrink: 0; font-size: 0.8rem; color: var(--accent); font-weight: bold; background: var(--accent-soft); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
 	.tutorial-panel p { margin: 0 0 1.25rem 0; font-size: 0.9rem; color: var(--text-dim); line-height: 1.5; }
 	.panel-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 	.nav-buttons { display: flex; gap: 0.5rem; }

@@ -121,6 +121,6 @@
 
 <style>
 	.spec-map-wrap { width: 100%; aspect-ratio: 3/2; max-height: 65vh; }
-	.spec-map { width: 100%; height: 100%; border-radius: 16px; background: var(--surface-sunken, rgba(0,0,0,0.2)); border: 1px solid var(--glass-border, rgba(255,255,255,0.06)); }
+	.spec-map { width: 100%; height: 100%; border-radius: var(--radius-lg); background: var(--surface-sunken, rgba(0,0,0,0.2)); border: 1px solid var(--glass-border, rgba(255,255,255,0.06)); }
 	.spec-map-legend { display: flex; justify-content: center; gap: 2rem; margin-top: 1rem; font-size: 1rem; color: var(--text-muted); }
 </style>

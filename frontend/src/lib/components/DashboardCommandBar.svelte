@@ -61,7 +61,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 0.4rem 1rem;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		min-width: 100px;
 	}
 	.chip-label {
@@ -89,7 +89,7 @@
 		font-weight: 700;
 		background: rgba(16, 185, 129, 0.08);
 		padding: 0.5rem 1rem;
-		border-radius: 20px;
+		border-radius: var(--radius-md);
 		border: 1px solid rgba(16, 185, 129, 0.2);
 	}
 	.pulse {

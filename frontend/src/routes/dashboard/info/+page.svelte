@@ -316,7 +316,7 @@
 		font-weight: 700; font-size: 0.85rem; cursor: pointer;
 		transition: all 0.2s; font-family: var(--font-main);
 	}
-	.btn-edit:hover { transform: translateY(-1px); box-shadow: 0 4px 15px var(--accent-glow); }
+	.btn-edit:hover { background: var(--accent-hover); box-shadow: var(--btn-inset); }
 
 	/* Editor */
 	.editor-area { display: flex; flex-direction: column; gap: 1rem; }

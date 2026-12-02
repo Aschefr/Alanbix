@@ -669,7 +669,7 @@
 	.spec-nav { display: flex; align-items: center; gap: 0.75rem; }
 	.nav-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); opacity: 0.35; cursor: pointer; transition: all 0.2s; border: 1px solid var(--glass-border); }
 	.nav-dot.active { background: var(--accent, #3b82f6); opacity: 1; box-shadow: 0 0 10px rgba(59,130,246,0.5); transform: scale(1.3); border-color: transparent; }
-	.pause-badge { font-family: var(--font-main); font-size: 0.6rem; font-weight: 800; color: #fbbf24; background: rgba(251,191,36,0.1); padding: 0.2rem 0.6rem; border-radius: 20px; border: 1px solid rgba(251,191,36,0.2); }
+	.pause-badge { font-family: var(--font-main); font-size: 0.6rem; font-weight: 800; color: #fbbf24; background: rgba(251,191,36,0.1); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); border: 1px solid rgba(251,191,36,0.2); }
 
 	.spec-content { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2rem 4rem; min-height: 0; overflow-y: auto; }
 	.bracket-active .spec-content { padding: 1rem; align-items: stretch; min-height: 0; height: 0; }
@@ -801,7 +801,7 @@
 	.spec-info-content :global(h2) { font-size: 1.3em; }
 	.spec-info-content :global(h3) { font-size: 1.1em; }
 	.spec-info-content :global(ul), .spec-info-content :global(ol) { display: inline-block; text-align: left; margin: 0.2em 0 0.6em; }
-	.spec-info-content :global(img) { max-width: 100%; border-radius: 12px; }
+	.spec-info-content :global(img) { max-width: 100%; border-radius: var(--radius-md); }
 	.spec-info-content :global(table) { margin: 0.4em auto; border-collapse: collapse; }
 	.spec-info-content :global(th), .spec-info-content :global(td) { border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 0.2em 0.6em; }
 	.spec-info-content :global(a) { color: var(--accent, #60a5fa); }

@@ -629,7 +629,7 @@
 				<div style="position: relative; display: inline-block;">
 					<button class="toolbar-btn danger" on:click={() => showDeleteConfirm = !showDeleteConfirm} title={$t('admin_lang_delete_tooltip', { lang: targetLang.toUpperCase() })} aria-label={$t('admin_lang_delete_tooltip', { lang: targetLang.toUpperCase() })}>🗑️</button>
 					{#if showDeleteConfirm}
-						<div class="confirm-popover" style="position: absolute; right: 0; top: calc(100% + 8px); width: 280px; padding: 1rem; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--bg-secondary) !important; box-shadow: 0 8px 30px rgba(0,0,0,0.35); z-index: 1000; text-align: left; opacity: 1; backdrop-filter: none;">
+						<div class="confirm-popover" style="position: absolute; right: 0; top: calc(100% + 8px); width: 280px; padding: 1rem; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: var(--bg-secondary) !important; box-shadow: 0 8px 30px rgba(0,0,0,0.35); z-index: 1000; text-align: left; opacity: 1; backdrop-filter: none;">
 							<p style="margin: 0 0 0.75rem 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-dim);">
 								{$t('admin_languages_toast_confirm_delete', { lang: targetLang.toUpperCase() })}
 							</p>
@@ -948,7 +948,7 @@
 		gap: 0.15rem;
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 10px;
+		border-radius: var(--radius-lg);
 		padding: 0.15rem 0.25rem;
 	}
 	.lang-slot {
@@ -1006,7 +1006,7 @@
 		align-items: center;
 		background: var(--input-bg);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0 0.5rem;
 		transition: border-color 0.15s;
 	}
@@ -1032,7 +1032,7 @@
 		justify-content: center;
 		gap: 0.25rem;
 		padding: 0.3rem 0.55rem;
-		border-radius: 7px;
+		border-radius: var(--radius-md);
 		border: 1px solid var(--glass-border);
 		background: var(--surface-raised);
 		color: var(--text-main);
@@ -1084,7 +1084,7 @@
 		font-weight: 700;
 		color: var(--text-dim);
 		padding: 0.1rem 0.45rem;
-		border-radius: 9px;
+		border-radius: var(--radius-sm);
 		background: var(--surface-sunken);
 		letter-spacing: 0.01em;
 	}
@@ -1220,7 +1220,7 @@
 		color: var(--text-dim);
 		background: var(--surface-sunken);
 		padding: 0.05rem 0.3rem;
-		border-radius: 8px;
+		border-radius: var(--radius-sm);
 		flex-shrink: 0;
 	}
 	.sidebar-missing {
@@ -1263,7 +1263,7 @@
 		color: var(--text-dim);
 		background: var(--surface-sunken);
 		padding: 0.1rem 0.4rem;
-		border-radius: 8px;
+		border-radius: var(--radius-sm);
 	}
 	.editor-keys {
 		flex: 1;
@@ -1440,8 +1440,7 @@
 	.modal-overlay {
 		position: fixed;
 		top: 0; left: 0; right: 0; bottom: 0;
-		background: rgba(0, 0, 0, 0.55);
-		backdrop-filter: blur(6px);
+		background: rgba(0, 0, 0, 0.6);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -1457,7 +1456,7 @@
 		max-height: calc(100dvh - 2rem);
 		overflow-y: auto;
 		padding: 1.8rem;
-		border-radius: 14px;
+		border-radius: var(--radius-lg);
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
 		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
@@ -1501,7 +1500,7 @@
 		color: #a78bfa;
 		background: rgba(167, 139, 250, 0.1);
 		padding: 0.1rem 0.5rem;
-		border-radius: 9px;
+		border-radius: var(--radius-sm);
 		letter-spacing: 0.01em;
 		white-space: nowrap;
 	}

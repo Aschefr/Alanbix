@@ -1233,10 +1233,8 @@
 			z-index: 50;
 			margin: -0.5rem -0.5rem 0.5rem;
 			padding: 0.4rem 0.5rem;
-			background: var(--mobile-bar-bg, rgba(15, 23, 42, 0.95));
-			backdrop-filter: blur(12px);
-			-webkit-backdrop-filter: blur(12px);
-			border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+			background: var(--bg-secondary);
+			border-bottom: 1px solid var(--glass-border);
 		}
 
 
@@ -1275,7 +1273,7 @@
 
 			padding: 0.55rem 0.8rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			border: none;
 
@@ -1319,7 +1317,7 @@
 
 			padding: 0.1rem 0.45rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-sm);
 
 		}
 
@@ -1354,7 +1352,7 @@
 			padding-bottom: 0;
 
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			overflow: hidden;
 
@@ -1410,7 +1408,7 @@
 
 			padding: 0.15rem 0.55rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			background: rgba(59, 130, 246, 0.15);
 
@@ -1436,7 +1434,7 @@
 
 			padding: 2rem 1.2rem;
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			border: 1px dashed var(--glass-border);
 
@@ -1468,7 +1466,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 			padding: 0.6rem 0.75rem;
 			display: flex;
 			flex-direction: column;
@@ -1562,7 +1560,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			padding: 0.6rem 0.75rem;
 
@@ -1958,7 +1956,7 @@
 
 			padding: 0.75rem 0.9rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-md);
 
 			border: 1px solid var(--glass-border);
 
@@ -2053,12 +2051,12 @@
 		/* Mobile Podium */
 
 		.mobile-lb-toggle { display: inline-flex; align-items: center; gap: 0.25rem; background: none; border: none; color: var(--accent); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0; }
-		.mobile-lb-full { border-radius: 12px; overflow: hidden; }
+		.mobile-lb-full { border-radius: var(--radius-lg); overflow: hidden; }
 		/* the section header already says "Classement" */
 		.mobile-lb-full :global(.panel-header h2) { display: none; }
 		.mobile-podium {
 
-			border-radius: 12px;
+			border-radius: var(--radius-lg);
 
 			padding: 0.5rem 0.85rem;
 
@@ -2118,7 +2116,7 @@
 	.dash-right { min-height: 0; display: flex; flex-direction: column; position: relative; }
 	.dash-right > :global(*:not(.chat-resizer)) { flex: 1; min-height: 0; }
 	/* Grip in the gap between the panels: drag to resize the chat, double-click for the default width */
-	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: 7px; }
+	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: var(--radius-sm); }
 	.chat-resizer::before { content: ''; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 4px; background: var(--glass-border); transition: background 0.15s, height 0.15s; }
 	.chat-resizer:hover::before, .chat-resizer:focus-visible::before, .resizing .chat-resizer::before { background: var(--accent); height: 72px; }
 	.chat-resizer:focus-visible { outline: none; }

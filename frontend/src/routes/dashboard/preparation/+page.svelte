@@ -169,9 +169,9 @@
 	.prep-page { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; max-width: 760px; margin: 0 auto; }
 	.prep-header h1 { margin: 0; font-size: var(--fs-page); }
 	.prep-lead { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
-	.prep-card { border-radius: 12px; border: 1px solid var(--glass-border); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+	.prep-card { border-radius: var(--radius-lg); border: 1px solid var(--glass-border); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
 	.prep-step { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-	.prep-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+	.prep-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.prep-card.done .prep-mark { background: rgba(16, 185, 129, 0.14); color: var(--success); }
 	.prep-step-text { flex: 1; min-width: 12rem; }
 	.prep-step-text h2 { margin: 0; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; color: var(--text-main); }

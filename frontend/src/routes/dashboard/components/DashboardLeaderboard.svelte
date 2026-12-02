@@ -99,7 +99,7 @@
 	.panel {
 		display: flex;
 		flex-direction: column;
-		border-radius: 16px;
+		border-radius: var(--radius-lg);
 		overflow: hidden;
 		min-height: 0;
 	}
@@ -131,7 +131,7 @@
 		align-items: center;
 		gap: 0.6rem;
 		padding: 0.6rem 0.5rem;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		margin-bottom: 0.3rem;
 		transition: background 0.15s;
 		border-left: 3px solid transparent;

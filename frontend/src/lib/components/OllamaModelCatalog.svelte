@@ -117,10 +117,10 @@
 	summary:hover { color: var(--text-main); }
 	.help { margin: 0.35rem 0 0.6rem; font-size: 0.8rem; line-height: 1.5; color: var(--text-dim); max-width: 68ch; }
 	ul { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-	li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem 0.75rem; border: 1px solid var(--glass-border); border-radius: 8px; }
+	li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem 0.75rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
 	.head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.55rem; }
 	code { font-size: 0.85rem; font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
-	.tier { font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--glass-border); color: var(--text-dim); }
+	.tier { font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); color: var(--text-dim); }
 	.tier.recommended { color: var(--accent); border-color: var(--accent); }
 	.size { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.desc { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-dim); max-width: 68ch; }

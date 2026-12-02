@@ -131,7 +131,7 @@
 
 <style>
 	/* Results Section */
-	.results-section { padding: 1rem; border-radius: 12px; }
+	.results-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.results-section h3 { font-size: 0.9rem; margin-bottom: 0.75rem; }
 	.results-table { display: flex; flex-direction: column; gap: 2px; }
 	.res-header, .res-row { display: grid; grid-template-columns: 40px 1fr repeat(3, 55px) 60px; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.7rem; border-radius: 4px; }
@@ -149,11 +149,11 @@
 	.live-standings { padding: 1.2rem; border-radius: var(--radius-lg); border: 1px solid rgba(59,130,246,0.15); }
 	.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
 	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); margin: 0; }
-	.live-badge { font-size: 0.7rem; font-weight: 800; color: #10b981; background: rgba(16,185,129,0.1); padding: 0.15rem 0.5rem; border-radius: 20px; border: 1px solid rgba(16,185,129,0.2); animation: pulse-live 2s infinite; }
+	.live-badge { font-size: 0.7rem; font-weight: 800; color: #10b981; background: rgba(16,185,129,0.1); padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); border: 1px solid rgba(16,185,129,0.2); animation: pulse-live 2s infinite; }
 	.live-badge.final-badge { color: #3b82f6; background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2); animation: none; }
 	@keyframes pulse-live { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
 	.ls-list { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; max-height: 400px; overflow-y: auto; }
-	.ls-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 8px; transition: background 0.15s; }
+	.ls-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-md); transition: background 0.15s; }
 	.ls-row:hover { background: var(--hover-tint); }
 	.ls-row.ls-top { border-left: 2px solid var(--accent); background: rgba(59,130,246,0.04); }
 	.ls-rank { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border-radius: 6px; background: var(--surface-raised); color: var(--text-dim); }
@@ -164,7 +164,7 @@
 	.ls-pts { font-size: 0.8rem; font-weight: 800; color: var(--accent); white-space: nowrap; }
 
 	/* Standings config summary */
-	.ls-config-summary { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--surface-sunken); }
+	.ls-config-summary { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-md); background: var(--surface-sunken); }
 	.ls-cfg { font-size: 0.7rem; font-weight: 600; color: var(--text-dim); cursor: help; white-space: nowrap; }
 
 	/* Standings row info & breakdown */
@@ -186,7 +186,7 @@
 		border-left: 2px dashed var(--glass-border);
 		margin-left: 1.2rem;
 		margin-bottom: 0.25rem;
-		border-radius: 0 0 8px 8px;
+		border-radius: 0 0 var(--radius-md) var(--radius-md);
 	}
 	.tms-member-row {
 		display: flex;

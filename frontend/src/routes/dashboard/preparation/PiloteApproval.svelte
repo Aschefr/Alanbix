@@ -68,16 +68,16 @@
 {/if}
 
 <style>
-	.pa-card { border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+	.pa-card { border-radius: var(--radius-lg); border: 1px solid var(--accent); background: var(--accent-soft); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
 	.pa-head { display: flex; align-items: center; gap: 0.75rem; }
-	.pa-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--accent); color: #fff; flex-shrink: 0; }
+	.pa-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--accent); color: #fff; flex-shrink: 0; }
 	.pa-head h2 { margin: 0; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; color: var(--text-main); line-height: 1.3; }
-	.pa-word { align-self: center; padding: 0.35rem 1.1rem; border-radius: 10px; background: var(--glass-bg); border: 1px dashed var(--accent); font-family: var(--font-title); font-size: 2rem; font-weight: 700; letter-spacing: 0.22em; text-indent: 0.22em; color: var(--text-main); }
+	.pa-word { align-self: center; padding: 0.35rem 1.1rem; border-radius: var(--radius-md); background: var(--glass-bg); border: 1px dashed var(--accent); font-family: var(--font-title); font-size: 2rem; font-weight: 700; letter-spacing: 0.22em; text-indent: 0.22em; color: var(--text-main); }
 	.pa-text { margin: 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; text-align: center; }
 	.pa-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
 	.pa-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 	.pa-note { margin: 0; display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
-	p.pa-note.glass { padding: 0.7rem 1rem; border-radius: 12px; border: 1px solid var(--glass-border); color: var(--text-main); }
+	p.pa-note.glass { padding: 0.7rem 1rem; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); color: var(--text-main); }
 	.pa-note.good { color: var(--success); }
 	.pa-note.bad { color: var(--danger); }
 

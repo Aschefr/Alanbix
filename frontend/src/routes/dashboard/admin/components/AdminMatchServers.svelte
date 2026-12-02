@@ -174,7 +174,7 @@
 	.ms { padding: 1rem 1.1rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 	.ms header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 	.ms h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
-	.ms-count { font-size: 0.78rem; font-weight: 700; color: var(--text-dim); background: var(--hover-tint); border-radius: 999px; padding: 0.1rem 0.55rem; }
+	.ms-count { font-size: 0.78rem; font-weight: 700; color: var(--text-dim); background: var(--hover-tint); border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; }
 	.ms-sub { margin: 0.2rem 0 0; font-size: 0.82rem; font-weight: 700; color: var(--text-dim); }
 	.ms-other summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--text-dim); }
 	.ms-other[open] summary { margin-bottom: 0.4rem; }

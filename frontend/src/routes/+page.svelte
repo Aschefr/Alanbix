@@ -350,7 +350,7 @@
 		justify-content: center;
 		background: none;
 		border: none;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		color: var(--text-dim);
 		cursor: pointer;
 	}
@@ -367,7 +367,7 @@
 		color: var(--text-main);
 		background: var(--accent-soft);
 		padding: 0.5rem 0.75rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		font-size: 0.8rem;
 		margin-bottom: 1rem;
 		text-align: left;
@@ -376,7 +376,7 @@
 	.btn-change-pseudo {
 		width: 40px;
 		height: 40px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--bg-tertiary);
 		border: 1px solid var(--glass-border);
 		cursor: pointer;
@@ -416,7 +416,7 @@
 
 	input:focus {
 		border-color: var(--accent);
-		box-shadow: 0 0 0 2px var(--accent-glow);
+		box-shadow: 0 0 0 2px var(--focus-ring);
 	}
 
 	input:disabled {
@@ -473,13 +473,13 @@
 
 	/* Register mode button — green */
 	.btn-register {
-		background: var(--success);
-		box-shadow: 0 4px 14px var(--success-glow);
+		background: #15803d;
+		box-shadow: var(--btn-inset);
 	}
 
 	.btn-register:hover {
-		background-color: #16a34a;
-		box-shadow: 0 6px 20px var(--success-glow);
+		background-color: #166534;
+		box-shadow: var(--btn-inset);
 	}
 
 	/* Spinner */
@@ -520,20 +520,19 @@
 		width: 42px;
 		height: 42px;
 		border-radius: 50%;
-		background: var(--glass-bg);
+		background: var(--bg-secondary);
 		border: 1px solid var(--glass-border);
-		backdrop-filter: blur(12px);
 		cursor: pointer;
 		font-size: 1.2rem;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: all 0.25s ease;
+		transition: border-color 0.15s ease, background 0.15s ease, transform 0.2s ease;
 		z-index: 10;
 	}
 	.login-theme-toggle:hover {
-		transform: scale(1.1) rotate(15deg);
-		box-shadow: 0 0 15px var(--accent-glow);
+		transform: scale(1.06);
+		background: var(--surface-raised);
 		border-color: var(--accent);
 	}
 	.server-config-footer {
@@ -544,7 +543,7 @@
 	.btn-server-config {
 		background: var(--glass-bg);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.5rem 1rem;
 		color: var(--text-dim);
 		font-size: 0.8rem;

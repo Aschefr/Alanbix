@@ -997,7 +997,7 @@
 		align-items: center;
 	}
 
-	.notif-warning-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 0.85rem; border-radius: 10px; border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); font-size: 0.8rem; }
+	.notif-warning-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 0.85rem; border-radius: var(--radius-lg); border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); font-size: 0.8rem; }
 	.nb-text { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
 	.nb-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 	.nb-actions a { color: var(--accent); font-weight: 700; text-decoration: underline; }
@@ -1282,8 +1282,8 @@
 		color: var(--accent);
 		background: var(--accent-soft);
 		padding: 0.15rem 0.5rem;
-		border-radius: 12px;
-		border: 1px solid var(--accent-glow);
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--glass-border);
 	}
 	.changelog-date {
 		font-size: 0.75rem;
@@ -1547,8 +1547,7 @@
 		}
 
 		.tab-badge.ai-badge {
-			background: var(--accent);
-			box-shadow: 0 0 6px var(--accent-glow);
+			background: var(--accent-solid);
 		}
 
 		.tab-avatar {
