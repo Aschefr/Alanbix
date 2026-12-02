@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### ✨ Improvements
+- **Score read on the server: Half-Life / Source games**: a third reader, for the games of Valve's engines (Counter-Strike 1.6 and Source, Day of Defeat, HL2 Deathmatch, Team Fortress…). Their log has no final table, so a player's score is their kills less suicides and team kills, and a team's score is its last "scored" line (rounds won in Counter-Strike); team names such as CT and TERRORIST are shown as the game writes them. Tried with a Counter-Strike: Source dedicated server and bots; Counter-Strike 1.6 and HL2 Deathmatch could not be tried with bots.
 - **The proposed score on the tournament page too**: the score read on a match's server (LANCommander) now also shows above the bracket, under the match's server, for the match's players and for the organisers, with the same agreement buttons as on the home page.
 - **Mute for 1 h**: the chat review notification's button reads "Mute 1 h" instead of "Mute 60 min".
 

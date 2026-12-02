@@ -11,8 +11,9 @@ A table is matched to the match by the players' names: the name in the game must
 (the game's Name Change script in LANCommander writes it there). In a team game, the players of each side
 must also have played in one team of the game, and the sides in different teams.
 
-A table: {"players": [{name, score, team, ...}], "teams": {team: score}} where team is "red", "blue",
-"yellow", "pink", "" (no teams) or "spectator"; "teams" is empty when the game gives no team score.
+A table: {"players": [{name, score, team, ...}], "teams": {team: score}} where team is the game's team in
+lower case ("red", "blue", "ct", "terrorist", "allies"…), "" (no team) or "spectator"; "teams" is empty when
+the game gives no team score.
 """
 import re
 from typing import List, Optional
@@ -29,6 +30,13 @@ READERS = {
     "quake3": {
         "label": "Quake III (OpenArena, Urban Terror…)",
         "commands": [],
+    },
+    # The log of Half-Life's engines (GoldSrc and Source): Counter-Strike 1.6 and Source, Day of Defeat,
+    # Half-Life 2 Deathmatch, Team Fortress… "log on" starts it, sv_logecho (Source) / mp_logecho (GoldSrc)
+    # copies it to the console LANCommander reads; the other engine says the command is unknown, harmlessly.
+    "source": {
+        "label": "Half-Life / Source (Counter-Strike, Day of Defeat, HL2 Deathmatch…)",
+        "commands": ["log on", "sv_logecho 1", "mp_logecho 1"],
     },
 }
 
@@ -147,11 +155,106 @@ def read_quake3(lines: List[str]) -> Optional[dict]:
     return table
 
 
+# "L 12/02/2026 - 18:48:22: " in front of every line of a Half-Life engine log
+_HL_LINE = re.compile(r"^L \d\d/\d\d/\d{4} - \d\d:\d\d:\d\d: (.*)$")
+_HL_WHO = r'"(.+?)<(-?\d+)><([^>]*)><([^>]*)>"'
+_HL_KILL = re.compile(rf"^{_HL_WHO} killed {_HL_WHO} with ")
+_HL_SUICIDE = re.compile(rf"^{_HL_WHO} committed suicide with ")
+_HL_JOINED = re.compile(rf'^{_HL_WHO} joined team "([^"]*)"')
+_HL_ANYONE = re.compile(rf"^{_HL_WHO}")
+_HL_TEAM_SCORE = re.compile(r'^Team "([^"]+)" scored "(-?\d+)" with')
+_HL_NO_TEAM = {"", "unassigned", "spectator", "spectators"}
+
+
+def _hl_team(name: str) -> str:
+    team = str(name or "").strip().lower()
+    return "spectator" if team in ("spectator", "spectators") else ("" if team in _HL_NO_TEAM else team)
+
+
+def read_source(lines: List[str]) -> Optional[dict]:
+    """The last finished match of a Half-Life engine log (GoldSrc and Source), or None.
+
+    These games print no final table: a player's score is their kills, less suicides and kills of a team
+    mate; a team's score is the last 'Team "CT" scored "3" with "2" players'. A match ends at
+    'World triggered "Intermission_…"' (Source), else when the log closes for the next map after play.
+    A new map or a restarted game starts over."""
+    table, players, teams, played = None, {}, {}, False
+
+    def player(name, team):
+        row = players.setdefault(name, {"name": name, "score": 0, "kills": 0, "deaths": 0, "team": ""})
+        if team is not None:
+            row["team"] = _hl_team(team)
+        return row
+
+    def finish():
+        nonlocal table
+        rows = [dict(r) for r in players.values() if r["team"] != "spectator"]
+        if played and rows:
+            table = {"players": rows, "teams": dict(teams)}
+
+    for raw in lines:
+        found = _HL_LINE.match(str(raw).rstrip("\r\n"))
+        line = found.group(1) if found else ""
+        if not line:
+            continue
+        if line.startswith(("Started map", "Loading map")) or 'triggered "Restart_Round' in line or 'triggered "Game_Commencing"' in line:
+            if line.startswith(("Started map", "Loading map")):
+                players = {}
+            else:
+                for row in players.values():
+                    row.update(score=0, kills=0, deaths=0)
+            teams, played = {}, False
+            continue
+        if line.startswith('World triggered "Intermission_') or line.startswith('World triggered "Game_Over'):
+            finish()
+            played = False
+            continue
+        if line.startswith("Log file closed"):
+            finish()
+            players, teams, played = {}, {}, False
+            continue
+        kill = _HL_KILL.match(line)
+        if kill:
+            killer = player(kill.group(1), kill.group(4))
+            victim = player(kill.group(5), kill.group(8))
+            same_team = killer["team"] and killer["team"] == victim["team"]
+            if kill.group(1) != kill.group(5):
+                killer["kills"] += 1
+                killer["score"] += -1 if same_team else 1
+            victim["deaths"] += 1
+            played = True
+            continue
+        suicide = _HL_SUICIDE.match(line)
+        if suicide:
+            row = player(suicide.group(1), suicide.group(4))
+            row["score"] -= 1
+            row["deaths"] += 1
+            played = True
+            continue
+        joined = _HL_JOINED.match(line)
+        if joined:
+            player(joined.group(1), joined.group(5))
+            continue
+        team_score = _HL_TEAM_SCORE.match(line)
+        if team_score:
+            team = _hl_team(team_score.group(1))
+            if team and team != "spectator":
+                teams[team] = int(team_score.group(2))
+                played = True
+            continue
+        who = _HL_ANYONE.match(line)
+        if who and who.group(4) and who.group(1) in players:
+            player(who.group(1), who.group(4))
+    return table
+
+
 def read_table(reader: str, lines: List[str]) -> Optional[dict]:
     if reader == "xonotic":
         return read_xonotic(lines)
     if reader == "quake3":
         return read_quake3(lines)
+    if reader == "source":
+        return read_source(lines)
     return None
 
 
@@ -184,11 +287,11 @@ def propose(slots: List[dict], table: dict, boolean_mode: bool, lower_is_better:
         return {"score": None, "sides": sides, "reason": "missing_players"}
 
     # A team game: every side must be one team of the game, and no two sides the same team
-    if any(p["team"] in TEAM_COLOURS for side in sides for p in side["players"]):
+    if any(p["team"] and p["team"] != "spectator" for side in sides for p in side["players"]):
         seen, wrong = set(), False
         for side in sides:
             teams = {p["team"] for p in side["players"]}
-            if len(teams) != 1 or next(iter(teams)) not in TEAM_COLOURS or next(iter(teams)) in seen:
+            if len(teams) != 1 or next(iter(teams)) in ("", "spectator") or next(iter(teams)) in seen:
                 wrong = True
                 continue
             side["team"] = next(iter(teams))
