@@ -24,6 +24,7 @@ param(
     [string]$Capture,       # tests: saves a picture of the window once the work ends, then closes
     [string]$CapturePanel,  # tests: saves a picture of the network agreement panel, then answers 'apply'
     [switch]$KeepConsole,   # tests: leaves the console window visible
+    [string]$PageFile,      # tests: the address of the page where the player agrees goes to this file, no browser is opened
     [switch]$Simulation,    # tests: the network step lists what it would change and changes nothing
     [string]$NetworkServer, # tests: plan the network step as if the LAN's server were at this address
     [string]$NetworkAnswer, # tests: 'apply' or 'skip', instead of asking in the window
@@ -295,7 +296,10 @@ $LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPP
 $S = [hashtable]::Synchronized(@{
     AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
     LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
-    Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; NeedCode = $false; Ask = $null; ReportToken = $null; Setup = $null
+    Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; Ask = $null; ReportToken = $null; Setup = $null
+    CodeSpent = $false   # the code of the file was refused: it is not sent again
+    Approval = $null     # @{ Url; Word } while the player is asked to agree on their page
+    PageFile = $PageFile
     ScriptFile = $(if ($env:ALANBIX_PILOTE_FILE) { $env:ALANBIX_PILOTE_FILE } else { $ScriptFile }); MainPid = $PID
     Simulation = [bool]$Simulation; NetworkServer = $NetworkServer; NetworkAnswer = $NetworkAnswer; NetworkPreset = $NetworkAnswer
     NetworkPlan = $null; NetworkDir = $null; NetworkRequests = 0; NetworkLog = @()
@@ -314,6 +318,41 @@ $Work = {
     $settings = Join-Path $S.LauncherDir 'Data\Settings.yml'
 
     function Set-Step([string]$Name, [string]$State, [string]$Detail) { $S.Steps[$Name] = @{ State = $State; Detail = $Detail } }
+    # What lets this PC come back without a code, next to the launcher that already holds the player's session
+    $linkFile = Join-Path (Split-Path $S.LauncherDir) 'alanbix-pilote.json'
+    function Read-Link {
+        try {
+            $saved = Get-Content -LiteralPath $linkFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ("$($saved.url)" -eq $S.AlanbixUrl -and $saved.link) { "$($saved.link)" }
+        } catch {}
+    }
+    function Get-HttpStatus($Failure) { $status = 0; try { $status = [int]$Failure.Exception.Response.StatusCode } catch {}; $status }
+    # The player's session, with whatever this PC holds: the code of the downloaded file (once, for ten minutes),
+    # else what an earlier run left here, else the player's agreement on their own page. Nothing is typed.
+    function Get-Setup {
+        $base = "$($S.AlanbixUrl)/lancommander"
+        if (-not $S.CodeSpent) {
+            try { return (Send-Json "$base/setup" @{ code = $S.Code }) }
+            catch { if ((Get-HttpStatus $_) -notin 404, 429) { throw }; $S.CodeSpent = $true }   # 429: too many wrong codes from this address, not this PC's doing
+        }
+        $link = Read-Link
+        if ($link) {
+            try { return (Send-Json "$base/setup" @{ link = $link }) }
+            catch { if ((Get-HttpStatus $_) -ne 404) { throw }; Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue }
+        }
+        $asked = Send-Json "$base/approval" @{}
+        $S.Approval = @{ Url = "$($S.AlanbixUrl)/dashboard/preparation?pilote=$($asked.request)"; Word = "$($asked.word)" }
+        Set-Step 'pair' 'running' ($S.T.pair_waiting -f $asked.word)
+        if ($S.PageFile) { Set-Content -LiteralPath $S.PageFile -Value $S.Approval.Url -Encoding ASCII }
+        else { try { Start-Process $S.Approval.Url } catch {} }
+        $until = (Get-Date).AddSeconds([int]$asked.expires_in)
+        while ((Get-Date) -lt $until) {
+            Start-Sleep -Seconds 2
+            $answer = Send-Json "$base/setup" @{ request = "$($asked.request)" }
+            if (-not $answer.pending) { return $answer }
+        }
+        throw 'expired'
+    }
     function Send-Json([string]$Url, $Body) {
         $json = $Body | ConvertTo-Json -Compress
         Invoke-RestMethod -Uri $Url -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 60
@@ -561,6 +600,10 @@ $Work = {
                 $link = 'HKCU:\Software\Classes\lancommander'
                 $opens = "$((Get-ItemProperty -LiteralPath "$link\shell\open\command" -ErrorAction SilentlyContinue).'(default)')"
                 if ($opens.IndexOf($exe, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -LiteralPath $link -Recurse -Force; Add-Line $S.T.log_link_removed }
+                # The session leaves with the launcher: this PC asks again next time, and Alanbix forgets it
+                $link = Read-Link
+                if ($link) { try { Send-Json "$($S.AlanbixUrl)/lancommander/unlink" @{ link = $link } | Out-Null } catch {} }
+                Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue
                 if (-not (Remove-Folder $S.LauncherDir)) { throw $S.LauncherDir }
                 $parent = Split-Path $S.LauncherDir   # ...\LANCommander, once nothing else is left in it
                 if ((Split-Path $parent -Leaf) -eq 'LANCommander' -and -not (Get-ChildItem -LiteralPath $parent -Force | Select-Object -First 1)) {
@@ -580,14 +623,22 @@ $Work = {
     $setup = $S.Setup   # "Try again" after a later step failed: the code is used up, its answer still holds
     if (-not $setup) {
         Set-Step 'pair' 'running' $S.T.pair_running
-        try { $setup = Send-Json "$($S.AlanbixUrl)/lancommander/setup" @{ code = $S.Code } }
+        try { $setup = Get-Setup }
         catch {
-            $status = 0; try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-            if ($status -eq 404 -or $status -eq 429) { Set-Step 'pair' 'failed' $S.T.pair_failed_code; $S.NeedCode = $true }
-            else { Set-Step 'pair' 'failed' ($S.T.pair_failed_net -f $_.Exception.Message) }
-            $S.Finished = 'failed'; return
+            $words = @{ 403 = $S.T.pair_refused; 404 = $S.T.pair_expired; 429 = $S.T.pair_too_many }
+            $text = $words[(Get-HttpStatus $_)]
+            if (-not $text) { $text = if ("$($_.Exception.Message)" -eq 'expired') { $S.T.pair_expired } else { $S.T.pair_failed_net -f $_.Exception.Message } }
+            Set-Step 'pair' 'failed' $text
+            $S.Approval = $null; $S.Finished = 'failed'; return
         }
+        $S.Approval = $null
         $S.Setup = $setup
+        if ($setup.link) {
+            try {
+                New-Item -ItemType Directory -Force -Path (Split-Path $linkFile) | Out-Null
+                @{ url = $S.AlanbixUrl; link = "$($setup.link)" } | ConvertTo-Json | Set-Content -LiteralPath $linkFile -Encoding UTF8
+            } catch {}   # this PC will only be asked again next time
+        }
     }
     $S.ReportToken = $setup.report_token
     Set-Step 'pair' 'done' ($S.T.pair_done -f $setup.username)
@@ -882,11 +933,16 @@ $Work = {
           </StackPanel>
         </StackPanel>
       </Border>
-      <StackPanel x:Name="CodePanel" Visibility="Collapsed" Margin="0,16,0,0">
-        <TextBlock x:Name="CodeLabel" Foreground="#8D95AE" FontSize="12" Margin="2,0,0,5"/>
-        <TextBox x:Name="CodeBox" FontFamily="Consolas" FontSize="20" FontWeight="Bold" CharacterCasing="Upper" MaxLength="9" Padding="10,7"
-                 Background="#161B2C" Foreground="#F3F5FB" BorderBrush="#5B7CFF" CaretBrush="#F3F5FB" HorizontalContentAlignment="Center"/>
-      </StackPanel>
+      <Border x:Name="ApprovePanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="ApproveTitle" FontSize="14" FontWeight="SemiBold" Foreground="#F3F5FB"/>
+          <TextBlock x:Name="ApproveText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" Margin="0,7,0,0" LineHeight="19"/>
+          <TextBlock x:Name="ApproveWord" HorizontalAlignment="Center" FontSize="26" FontWeight="ExtraBold" Foreground="#F3F5FB" Margin="0,10,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="OpenPage" Style="{StaticResource Btn}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
       <WrapPanel Margin="2,10,0,0">
         <Button x:Name="Clean" Style="{StaticResource Link}" Visibility="Collapsed"/>
@@ -938,11 +994,12 @@ $Window.Add_SizeChanged({
     }
 })
 $UI = @{}
-foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'CodePanel', 'CodeLabel', 'CodeBox', 'Footer', 'Retry', 'Open', 'Close',
+foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'ApprovePanel', 'ApproveTitle', 'ApproveText', 'ApproveWord', 'OpenPage', 'Footer', 'Retry', 'Open', 'Close',
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
                   'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
                   'Details', 'DetailsPanel', 'DetailsText') { $UI[$name] = $Window.FindName($name) }
-$UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer; $UI.CodeLabel.Text = $T.code_label
+$UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer
+$UI.ApproveTitle.Text = $T.approve_title; $UI.ApproveText.Text = $T.approve_text; $UI.OpenPage.Content = $T.btn_open_page
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
 $UI.NetTitle.Text = $T.net_plan_title; $UI.NetUndo.Text = $T.net_plan_undo
 $UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply
@@ -1161,12 +1218,16 @@ function Update-Window {
         }
     }
 
+    # The player's agreement, asked on their page: the word both sides show, spaced out to be read at a glance
+    $approval = $S.Approval
+    if ($approval -and -not $S.Finished) { $UI.ApproveWord.Text = ($approval.Word.ToCharArray() -join ' ') }
+    $UI.ApprovePanel.Visibility = if ($approval -and -not $S.Finished) { 'Visible' } else { 'Collapsed' }
+
     if ($S.Finished) {
         $busy = [bool]$S.Clean
         $hasLauncher = Test-Path -LiteralPath (Join-Path $LauncherDir 'LANCommander.Launcher.exe')
         $UI.Open.Visibility = if ($S.Finished -eq 'ok' -and $hasLauncher -and -not $busy) { 'Visible' } else { 'Collapsed' }
         $UI.Retry.Visibility = if ($S.Finished -eq 'failed' -and -not $busy) { 'Visible' } else { 'Collapsed' }
-        $UI.CodePanel.Visibility = if ($S.NeedCode -and -not $busy) { 'Visible' } else { 'Collapsed' }
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         $left = $hasLauncher -or @($S.InstalledGames).Count -or ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile))
         $UI.Clean.Visibility = if ($left -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
@@ -1197,9 +1258,9 @@ function Update-Window {
 
 $script:Runner = $null
 function Start-Work {
-    $S.Steps.Clear(); $S.Progress = -1; $S.Finished = $null; $S.NeedCode = $false
+    $S.Steps.Clear(); $S.Progress = -1; $S.Finished = $null; $S.Approval = $null
     $S.NetworkAnswer = $S.NetworkPreset; $S.NetworkRequests = 0; $S.NetworkLog = @(); $S.NetworkDisable = $null
-    $UI.Retry.Visibility = 'Collapsed'; $UI.Open.Visibility = 'Collapsed'; $UI.CodePanel.Visibility = 'Collapsed'
+    $UI.Retry.Visibility = 'Collapsed'; $UI.Open.Visibility = 'Collapsed'; $UI.ApprovePanel.Visibility = 'Collapsed'
     $UI.NetPanel.Visibility = 'Collapsed'; $UI.Clean.Visibility = 'Collapsed'; $UI.CleanPanel.Visibility = 'Collapsed'
     $S.Clean = $null; $UI.Footer.Text = $T.footer
     if ($script:Runner) { $script:Runner.Dispose() }
@@ -1218,13 +1279,11 @@ $UI.Details.Add_Click({
     }
 })
 $UI.Clean.Add_Click({ Invoke-Safely 'clean panel' { Show-CleanPanel } })
+$UI.OpenPage.Add_Click({ Invoke-Safely 'page' { if ($S.Approval -and -not $S.PageFile) { Start-Process $S.Approval.Url } } })
 $UI.CleanCancel.Add_Click({ $UI.CleanPanel.Visibility = 'Collapsed' })
 $UI.CleanGo.Add_Click({ Invoke-Safely 'clean' { Start-Clean } })
 $UI.Retry.Add_Click({
-    Invoke-Safely 'retry' {
-        if ($S.NeedCode) { if (-not $UI.CodeBox.Text.Trim()) { $UI.CodeBox.Focus(); return }; $S.Code = $UI.CodeBox.Text.Trim() }
-        Start-Work
-    }
+    Invoke-Safely 'retry' { Start-Work }
 })
 $UI.Open.Add_Click({
     Invoke-Safely 'open' {

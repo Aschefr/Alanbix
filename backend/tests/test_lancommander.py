@@ -80,6 +80,8 @@ def server(monkeypatch):
     monkeypatch.setattr(lc, "_client", fake.client)
     lc_router._pairing_codes.clear()
     lc_router._pairing_failures.clear()
+    lc_router._approvals.clear()
+    lc_router._spent_codes.clear()
     lc_router._pilote_tokens.clear()
     lc_router._pilote_progress.clear()
     return fake

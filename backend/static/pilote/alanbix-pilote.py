@@ -68,6 +68,7 @@ parser.add_argument('--cleanup', default='', help="tests: once the work ends, cl
 parser.add_argument('--capture', help='tests: saves a picture of the window once everything ends, then closes')
 parser.add_argument('--capture-panel', help='tests: saves a picture of the network agreement panel, then answers apply')
 parser.add_argument('--show-details', action='store_true', help='tests: opens the detail of the changes before the picture')
+parser.add_argument('--page-file', help='tests: the address of the page where the player agrees goes to this file, no browser is opened')
 ARGS = parser.parse_args()
 
 if LANG not in TEXTS:
@@ -84,6 +85,8 @@ STATE_HOME = os.environ.get('XDG_STATE_HOME') or os.path.expanduser('~/.local/st
 LAUNCHER_DIR = os.path.abspath(ARGS.install_root) if ARGS.install_root else os.path.join(DATA_HOME, 'LANCommander', 'LANCommander.Launcher')
 EXE = os.path.join(LAUNCHER_DIR, 'LANCommander.Launcher')
 SETTINGS = os.path.join(LAUNCHER_DIR, 'Data', 'Settings.yml')
+# What lets this PC come back without a code, next to the launcher that already holds the player's session
+LINK_FILE = os.path.join(os.path.dirname(LAUNCHER_DIR), 'alanbix-pilote.json')
 MENU_ENTRY = os.path.join(DATA_HOME, 'applications', 'alanbix-lancommander.desktop')
 # The file the launcher itself writes, the first time its window opens, to tell the desktop that
 # lancommander:// links are for it
@@ -155,13 +158,14 @@ class Pilote:
         self.keep = [name for name in ARGS.network_keep.split('|') if name]
         self.installed = []
         self.setup = None          # what Alanbix answered to the code, kept for "Try again": a code only works once
+        self.code_spent = False    # the code of the file was refused: it is not sent again
+        self.approval = None       # {'url', 'word'} while the player is asked to agree on their page
         self.reset()
 
     def reset(self):
         self.steps = {}            # name -> (state, detail)
         self.progress = -1         # 0..100, or -1 while it only knows it is busy
         self.finished = None       # 'ok' / 'failed'
-        self.need_code = False
         self.ask = None            # 'network' / 'folder': the work waits for the answer
         self.answer = ARGS.network_answer
         self.plan = None
@@ -416,6 +420,76 @@ class Pilote:
             except OSError:
                 pass
 
+    # ------------------------------------------------------------------ whose PC this is
+    def read_link(self):
+        try:
+            with open(LINK_FILE, encoding='utf-8') as f:
+                saved = json.load(f)
+            return saved['link'] if saved.get('url') == ALANBIX_URL else None
+        except (OSError, ValueError, KeyError, AttributeError):
+            return None
+
+    def write_link(self, link):
+        if not link:
+            return
+        try:
+            os.makedirs(os.path.dirname(LINK_FILE), exist_ok=True)
+            with open(os.open(LINK_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:
+                json.dump({'url': ALANBIX_URL, 'link': link}, f)
+        except OSError:
+            pass   # this PC will only be asked again next time
+
+    def forget_link(self, tell=False):
+        link = self.read_link()
+        if tell and link:
+            try:
+                http_json(ALANBIX_URL.rstrip('/') + '/lancommander/unlink', {'link': link}, timeout=10)
+            except (OSError, ValueError):
+                pass
+        try:
+            os.remove(LINK_FILE)
+        except OSError:
+            pass
+
+    def open_page(self):
+        if self.approval and ARGS.page_file:
+            with open(ARGS.page_file, 'w', encoding='utf-8') as f:
+                f.write(self.approval['url'] + '\n')
+        elif self.approval and shutil.which('xdg-open'):
+            subprocess.Popen(['xdg-open', self.approval['url']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def pair(self):
+        """The player's session, with whatever this PC holds: the code of the downloaded file (once, for ten
+        minutes), else what an earlier run left here, else the player's agreement on their own page.
+        Nothing is typed. A refusal is an HTTPError the caller turns into words."""
+        base = ALANBIX_URL.rstrip('/') + '/lancommander/'
+        if not self.code_spent:
+            try:
+                return http_json(base + 'setup', {'code': self.code})
+            except urllib.error.HTTPError as error:
+                if error.code not in (404, 429):   # 429: too many wrong codes from this address, which is not this PC's doing
+                    raise
+                self.code_spent = True
+        link = self.read_link()
+        if link:
+            try:
+                return http_json(base + 'setup', {'link': link})
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+                self.forget_link()
+        asked = http_json(base + 'approval', {})
+        self.approval = {'url': ALANBIX_URL.rstrip('/') + '/dashboard/preparation?pilote=' + asked['request'], 'word': asked['word']}
+        self.step('pair', 'running', T['pair_waiting'].format(asked['word']))
+        self.open_page()
+        until = time.time() + asked['expires_in']
+        while time.time() < until:
+            time.sleep(2)
+            answer = http_json(base + 'setup', {'request': asked['request']})
+            if not answer.get('pending'):
+                return answer
+        raise urllib.error.HTTPError(base + 'setup', 404, 'expired', None, None)
+
     # ------------------------------------------------------------------ the launcher's settings
     def write_session(self, setup):
         """Signs the launcher in: the session goes into its settings, so the player types no password."""
@@ -536,18 +610,18 @@ class Pilote:
         if not setup:
             self.step('pair', 'running', T['pair_running'])
             try:
-                setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
+                setup = self.pair()
             except urllib.error.HTTPError as error:
-                if error.code in (404, 429):
-                    self.step('pair', 'failed', T['pair_failed_code'])
-                    self.need_code = True
-                else:
-                    self.step('pair', 'failed', T['pair_failed_net'].format(error))
+                words = {403: T['pair_refused'], 404: T['pair_expired'], 429: T['pair_too_many']}
+                self.step('pair', 'failed', words.get(error.code) or T['pair_failed_net'].format(error))
                 return self.finish('failed')
-            except (OSError, ValueError) as error:
+            except (OSError, ValueError, KeyError) as error:
                 self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
                 return self.finish('failed')
+            finally:
+                self.approval = None
             self.setup = setup
+            self.write_link(setup.get('link'))
         self.report_token = setup['report_token']
         self.step('pair', 'done', T['pair_done'].format(setup['username']))
 
@@ -762,6 +836,7 @@ class Pilote:
             if choice.get('launcher') and os.path.exists(EXE):
                 self.clean_state = T['clean_running_launcher']
                 self.remove_menu_entry()
+                self.forget_link(tell=True)   # the session leaves with the launcher: this PC asks again next time
                 shutil.rmtree(LAUNCHER_DIR, ignore_errors=True)
                 if os.path.exists(LAUNCHER_DIR):
                     raise RuntimeError(LAUNCHER_DIR)
@@ -843,6 +918,11 @@ def run_terminal(app):
                     shown[name] = current
                     last = time.time()
                     print('[%s] %s : %s' % (marks.get(current[0], '  '), T['step_' + name], current[1]))
+            if app.approval and app.approval is not shown.get('approval'):
+                shown['approval'] = app.approval
+                print('\n' + T['approve_terminal'])
+                print('  ' + app.approval['url'])
+                print(T['approve_word'].format(app.approval['word']) + '\n')
             if app.ask == 'network':
                 app.ask = None
                 print('\n' + T['net_plan_title'])
@@ -929,8 +1009,7 @@ window.pilote { background-color: #0E1220; }
 .pilote checkbutton check { background-image: none; background-color: #0E1220; border: 1px solid #4A5375; border-radius: 4px; min-width: 16px; min-height: 16px;
                     padding: 0; margin-right: 6px; color: #FFFFFF; }
 .pilote checkbutton check:checked { background-color: #4C6FFF; border-color: #4C6FFF; }
-.pilote entry { background-image: none; background-color: #161B2C; color: #F3F5FB; border: 1px solid #5B7CFF; border-radius: 6px;
-        font-family: monospace; font-size: 20px; font-weight: bold; padding: 7px 10px; caret-color: #F3F5FB; }
+.pilote .word { color: #F3F5FB; font-size: 26px; font-weight: 800; letter-spacing: 6px; }
 .pilote progressbar trough { background-image: none; background-color: #1D2439; border: none; border-radius: 3px; min-height: 5px; }
 .pilote progressbar progress { background-image: none; background-color: #5B7CFF; border: none; border-radius: 3px; min-height: 5px; }
 .pilote progressbar.ok progress { background-color: #10B981; }
@@ -1085,14 +1164,16 @@ def run_window(app):
             clean_boxes.pack_start(tick_box(text, key, on), False, False, 3)
         clean_panel.show_all()
 
-    # ---- a new code, when the one in the file is no longer valid
-    code_panel = box(spacing=5)
+    # ---- the player's agreement, asked on their page when this PC holds no valid code
+    code_panel = box(spacing=8, css='panel')
     code_panel.set_margin_top(16)
-    code_entry = Gtk.Entry()
-    code_entry.set_max_length(9)
-    code_entry.set_alignment(0.5)
-    code_panel.pack_start(label(T['code_label'], 'muted'), False, False, 0)
-    code_panel.pack_start(code_entry, False, False, 0)
+    word_label = label('', 'word')
+    word_label.set_xalign(0.5)
+    page_buttons = box(vertical=False, spacing=8)
+    page_buttons.set_halign(Gtk.Align.END)
+    page_buttons.pack_start(button(T['btn_open_page'], action=app.open_page), False, False, 0)
+    for widget in (label(T['approve_title'], 'panel-title'), label(T['approve_text'], 'panel-text', 44), word_label, page_buttons):
+        code_panel.pack_start(widget, False, False, 0)
     root.pack_start(code_panel, False, False, 0)
 
     footer = label(T['footer'], 'muted')
@@ -1127,10 +1208,6 @@ def run_window(app):
     root.pack_start(details_panel, False, False, 0)
 
     def retry():
-        if app.need_code:
-            if not code_entry.get_text().strip():
-                return code_entry.grab_focus()
-            app.code = code_entry.get_text().strip().upper()
         footer.set_text(T['footer'])
         app.start()
 
@@ -1236,7 +1313,9 @@ def run_window(app):
         done = bool(app.finished)
         set_visible(open_button, done and app.finished == 'ok' and os.path.exists(EXE) and not busy)
         set_visible(retry_button, done and app.finished == 'failed' and not busy)
-        set_visible(code_panel, done and app.need_code and not busy)
+        if app.approval:
+            word_label.set_text(app.approval['word'])
+        set_visible(code_panel, bool(app.approval) and not done)
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         set_visible(clean_link, done and not busy and not clean_panel.get_visible() and bool(app.clean_choices()))
         if not done or busy:

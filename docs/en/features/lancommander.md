@@ -198,7 +198,7 @@ The AI assistant knows as well: on a LAN linked to LANCommander, it knows the ga
 
 ## 🚀 Alanbix Pilote
 
-The downloaded file already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. Alanbix offers the one for the player's system:
+The downloaded file already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. The player has nothing to type. Alanbix offers the one for the player's system:
 
 * **Windows**: `Alanbix-Pilote.cmd`, a PowerShell script. The player starts it with a double-click and has nothing to type.
 * **Linux**: `Alanbix-Pilote.sh`, a Python script. The player opens a terminal in the file's folder and types `bash Alanbix-Pilote.sh` (see "On Linux").
@@ -207,12 +207,16 @@ Both can be read in any text editor and do the same thing, with the same window.
 
 What it does, in order:
 
-1. **Connecting to Alanbix**: it trades its code for the player's session and the list of their games.
+1. **Connecting to Alanbix**: it gets the player's session and the list of their games, with the file's code, or without it on a PC already set up (see below).
 2. **LAN network**: it lists what it offers to change and waits for the player's agreement (see below).
 3. **Game launcher**: it downloads it from the LANCommander server, installs it in the player's profile, asks where the games should go and puts a shortcut on the Desktop.
 4. **Games of your tournaments**: it signs the launcher in to the player's account, without a password, and has it install each game. The window shows how far each game is as a percentage, and "Getting ready" follows it ten points at a time.
 
-If the code has expired, the window asks for a new one: the player gets it on "Getting ready", with the link **Alanbix Pilote asks for a code**.
+**No code to type.** A PC Alanbix Pilote has already set up keeps what it needs to come back by itself: starting the file again, even days later, goes on without asking anything. That token sits next to the launcher, which already keeps the player's session; the cleaning that removes the launcher removes it too, and it stops working after thirty days without use.
+
+When the file's code is no longer valid and the PC was never set up (a file started more than ten minutes after its download, for instance), Alanbix Pilote opens the "Getting ready" page in the browser: it shows a four-character word, the same as in its window, and the **Allow this PC** button. One click, and the window goes on. If the page asks to sign in, the player signs in, then clicks **Open the page again** in the window. Without a window (a terminal on Linux), the address to open and the word are printed in the terminal.
+
+The word is the guard: a player who receives a link to that page without having started Alanbix Pilote sees that word nowhere on their side, and must refuse. The request is valid for ten minutes and serves once.
 
 The player can start Alanbix Pilote again at any time, for example after joining another tournament: games already installed are not downloaded again.
 
@@ -274,7 +278,7 @@ Only what the launcher and Alanbix Pilote put on the PC is removed. A games fold
 
 The cleaning works without Alanbix, so also once back home: the player starts their Alanbix Pilote file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
 
-Done at the LAN, right after the setup, the cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". Done later, by starting the file again, it is not: the file's code is no longer valid.
+The cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". On a PC already set up, starting the file again first redoes the setup (a few seconds when everything is in place), then offers the cleaning. If Alanbix no longer answers (back home), the cleaning is still offered, without being reported.
 
 The player's LANCommander account stays on the server: running Alanbix Pilote at the next LAN installs everything again.
 
