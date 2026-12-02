@@ -1515,7 +1515,7 @@
 	.t-sidebar { width: 244px; min-width: 224px; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex-shrink: 0; margin-right: 1rem; position: relative; z-index: 2; }
 	.sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--glass-border); }
 	.sidebar-header h2 { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.92rem; margin: 0; }
-	.t-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.68rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+	.t-count { font-variant-numeric: tabular-nums; font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-weight: 700; }
 	.t-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.45rem; }
 	.t-item {
 		position: relative;
@@ -1559,11 +1559,11 @@
 	.t-item-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-item.active .t-item-name { color: var(--accent); }
 	.t-item-meta { font-size: 0.71rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.t-status-badge { flex-shrink: 0; padding: 0.12rem 0.38rem; border-radius: var(--radius-sm); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; line-height: 1.25; }
-	.t-status-badge.open { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 38%, transparent); }
-	.t-status-badge.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
-	.t-status-badge.done { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
-	.t-status-badge.closed { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.t-status-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; white-space: nowrap; line-height: 1.25; }
+	.t-status-badge.open { color: var(--accent); }
+	.t-status-badge.running { color: var(--success); }
+	.t-status-badge.done { color: var(--text-dim); }
+	.t-status-badge.closed { color: var(--text-dim); }
 	.t-empty-sidebar { padding: 1.5rem 0.75rem; text-align: center; }
 
 	/* === DETAIL === */

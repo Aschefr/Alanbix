@@ -729,7 +729,7 @@
 										{@const adminEditing = isAdmin && rrOpenKey === mKey}
 										<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 										<div class="rr-match" class:bool-row={booleanMode} class:match-done={isDone} class:mine class:admin-tap={isAdmin} class:editing={adminEditing} on:click={() => { if (isAdmin) rrOpenKey = adminEditing ? null : mKey; }}>
-											<span class="rr-p" class:winner={win0} class:loser={isDone && !win0 && win1}>{#if win0}<Icon name="check" size={13} />{/if}{getPlayerName(match.p[0], nameMap)}{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation>💺{seatMap[match.p[0]]}</a>{/if}</span>
+											<span class="rr-p" class:winner={win0} class:loser={isDone && !win0 && win1}>{#if win0}<Icon name="check" size={13} />{/if}{getPlayerName(match.p[0], nameMap)}{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[0]] })}</a>{/if}</span>
 											<div class="rr-scores">
 												{#if booleanMode}
 													{#if isDone}
@@ -775,7 +775,7 @@
 													</span>
 												{/if}
 											</div>
-											<span class="rr-p" class:winner={win1} class:loser={isDone && !win1 && win0}>{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation>💺{seatMap[match.p[1]]}</a>{/if}{getPlayerName(match.p[1], nameMap)}{#if win1}<Icon name="check" size={13} />{/if}</span>
+											<span class="rr-p" class:winner={win1} class:loser={isDone && !win1 && win0}>{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[1]] })}</a>{/if}{getPlayerName(match.p[1], nameMap)}{#if win1}<Icon name="check" size={13} />{/if}</span>
 											{#if getPendingProgress(match, 0, pendingTick) !== null || getPendingProgress(match, 1, pendingTick) !== null}
 												<div class="score-pending rr-pending">
 													<div class="score-pending-bar" style="width:{((getPendingProgress(match, 0, pendingTick) ?? getPendingProgress(match, 1, pendingTick)) * 100).toFixed(0)}%"></div>
@@ -821,7 +821,7 @@
 												<!-- svelte-ignore a11y-no-static-element-interactions -->
 												<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 													<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
-													{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')}>📍{seatMap[match.p[0]]}</a>{/if}
+													{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')}><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[0]] })}</a>{/if}
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
@@ -851,7 +851,7 @@
 												<!-- svelte-ignore a11y-no-static-element-interactions -->
 												<div class="player-row {match.p[1] ? 'filled' : ''} {isDone && (lowerIsBetter ? s1 < s0 : s1 > s0) ? 'winner' : ''} {isDone && (lowerIsBetter ? s1 > s0 : s1 < s0) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[1] === myTeamSlotId) : (match.p[1] === currentUser?.id)} on:mouseenter={() => { if(match.p[1]) hoveredPlayerId = match.p[1]; }} on:mouseleave={() => hoveredPlayerId = null}>
 													<span class="player-name">{getPlayerName(match.p[1], nameMap)}</span>
-													{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')}>📍{seatMap[match.p[1]]}</a>{/if}
+													{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')}><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[1]] })}</a>{/if}
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
@@ -908,7 +908,7 @@
 													<!-- svelte-ignore a11y-no-static-element-interactions -->
 													<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 														<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
-														{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')}>📍{seatMap[match.p[0]]}</a>{/if}
+														{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')}><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[0]] })}</a>{/if}
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
@@ -936,7 +936,7 @@
 													<!-- svelte-ignore a11y-no-static-element-interactions -->
 													<div class="player-row {match.p[1] ? 'filled' : ''} {isDone && (lowerIsBetter ? s1 < s0 : s1 > s0) ? 'winner' : ''} {isDone && (lowerIsBetter ? s1 > s0 : s1 < s0) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[1] === myTeamSlotId) : (match.p[1] === currentUser?.id)} on:mouseenter={() => { if(match.p[1]) hoveredPlayerId = match.p[1]; }} on:mouseleave={() => hoveredPlayerId = null}>
 														<span class="player-name">{getPlayerName(match.p[1], nameMap)}</span>
-														{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')}>📍{seatMap[match.p[1]]}</a>{/if}
+														{#if match.p[1] > 0 && seatMap[match.p[1]]}<a href="/dashboard/map?highlight={seatMap[match.p[1]]}" class="seat-badge" title={$t('tourneys_view_on_map')}><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[1]] })}</a>{/if}
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
@@ -1062,8 +1062,9 @@
 	.bracket-match.match-done { border-color: rgba(34,197,94,0.3); }
 	.bracket-match.player-highlight { border-color: rgba(56,189,248,0.7); box-shadow: 0 0 12px rgba(56,189,248,0.4), inset 0 0 8px rgba(56,189,248,0.05); transform: scale(1.03); z-index: 10; }
 	.player-name { flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.85rem; }
-	.seat-badge { flex-shrink: 0; display: inline-flex; align-items: center; padding: 0.1rem 0.35rem; margin-left: 0.3rem; font-size: 0.55rem; font-weight: 700; color: var(--accent); background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); border-radius: 4px; text-decoration: none; white-space: nowrap; transition: all 0.15s; vertical-align: middle; }
-	.seat-badge:hover { background: rgba(59,130,246,0.25); color: #93c5fd; border-color: rgba(59,130,246,0.5); transform: translateY(-1px); }
+	.seat-badge { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.3rem; margin: 0 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); border-radius: var(--radius-sm); text-decoration: none; white-space: nowrap; transition: color 0.15s, background-color 0.15s; vertical-align: middle; }
+	.seat-badge :global(svg) { color: var(--accent); }
+	.seat-badge:hover { color: var(--text-main); background: var(--hover-tint); }
 	.match-divider { height: 1px; background: var(--glass-border); }
 	.score-input { width: 42px; padding: 0.2rem 0.3rem; text-align: center; font-size: 0.75rem; font-weight: 700; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 4px; color: var(--accent); -moz-appearance: textfield; }
 	.score-input::-webkit-inner-spin-button, .score-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

@@ -119,7 +119,8 @@
 	function setDashTab(tab) {
 		dashTab = tab;
 		try { localStorage.setItem('alanbix_dash_tab', tab); } catch (e) {}
-	}
+	}
+
 	// The one strong action of a ready match: join its server, accept the score read on it, or type the score
 	function matchStep(m, servers) {
 		if (!m.is_ready) return 'wait';
@@ -2111,7 +2112,7 @@
 	.my-matches.has-ready { max-height: none; }
 	.mym-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 	.mym-header h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; }
-	.mym-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; }
+	.mym-count { font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 0.05rem 0.45rem; }
 	.mym-link { background: none; border: none; color: var(--accent); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.2rem; }
 	.mym-link:hover { text-decoration: underline; }
 	.mym-empty { margin: 0; color: var(--text-dim); display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
