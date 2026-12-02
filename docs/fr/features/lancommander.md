@@ -202,10 +202,20 @@ Pour certains jeux, Alanbix peut lire le résultat d'un match sur son serveur et
 
 * Le réglage se fait jeu par jeu, dans **Lire le score sur le serveur** (réglages LANCommander, partie serveurs de jeu) : **Xonotic**, ou **Quake III** pour les jeux bâtis sur son moteur (OpenArena, Urban Terror, Quake 3…).
 * Alanbix lit ce que le serveur a écrit depuis qu'il a été donné au match (LANCommander garde ses 1 000 dernières lignes) et propose le dernier tableau final complet. Pour Xonotic, il envoie lui-même au serveur les réglages qui font écrire ce tableau (`sv_eventlog 1`, `sv_eventlog_console 1`, `sv_logscores_console 1`), avant les commandes du jeu.
+* **Le nom dans le jeu vient d'un script de LANCommander.** Alanbix donne à chaque joueur, dans LANCommander, un pseudo égal à son nom Alanbix ; c'est le script **Name Change** du jeu (fiche du jeu dans LANCommander, onglet Scripts) qui le recopie dans la configuration du jeu, et le lanceur l'exécute au lancement dès que le pseudo a changé. Sans ce script, le joueur garde le nom de sa propre configuration et aucun score n'est proposé (« absent du tableau »). Pour Xonotic, ce script suffit :
+
+  ```powershell
+  $cfg = Join-Path (Join-Path $InstallDirectory 'data') 'autoexec.cfg'
+  New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
+  $keep = @()
+  if (Test-Path $cfg) { $keep = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*seta?\s+_cl_name\s' }) }
+  $name = ($NewPlayerAlias -replace '[";]', '')
+  Set-Content -Path $cfg -Value ($keep + ('seta _cl_name "' + $name + '"'))
+  ```
 * Les joueurs sont reconnus **par leur nom** : le nom dans le jeu doit être le nom Alanbix (les codes de couleur et la casse ne comptent pas). Un joueur du match absent du tableau, une égalité là où elle est interdite, ou un match où personne n'a marqué ne donnent pas de score : la proposition le dit, et le score se saisit à la main.
 * En équipe, les points des membres s'additionnent. En mode victoire / défaite, le meilleur total gagne. Si le tournoi compte « le plus bas gagne », la proposition donne les places (1 = premier). Un score négatif (suicide) compte 0.
 * En mêlée générale, un joueur ne valide que sa propre ligne ; un organisateur valide tout depuis la Régie.
-* Essayé avec LANCommander 2.2.1 et des bots : Xonotic 0.8.6 de bout en bout (serveur lancé par Alanbix, tableau lu, score validé, serveur arrêté), OpenArena 0.8.8 et Urban Terror 4.3.4 pour le format Quake III (les deux écrivent le même tableau). Les autres jeux de cette famille, comme Call of Duty, écrivent des variantes qui n'ont pas été essayées.
+* Essayé avec LANCommander 2.2.1 : un vrai joueur dans une machine virtuelle Ubuntu (Alanbix Pilote, « Rejoindre », script Name Change exécuté par le lanceur Linux, partie contre un bot, score proposé puis validé), et avec des bots : Xonotic 0.8.6 de bout en bout (serveur lancé par Alanbix, tableau lu, score validé, serveur arrêté), OpenArena 0.8.8 et Urban Terror 4.3.4 pour le format Quake III (les deux écrivent le même tableau). Les autres jeux de cette famille, comme Call of Duty, écrivent des variantes qui n'ont pas été essayées.
 
 ---
 

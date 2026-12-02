@@ -202,10 +202,20 @@ For some games, Alanbix can read a match's result on its server and **propose** 
 
 * It is set game by game, in **Read the score on the server** (LANCommander settings, game servers part): **Xonotic**, or **Quake III** for the games built on its engine (OpenArena, Urban Terror, Quake 3…).
 * Alanbix reads what the server printed since it was given to the match (LANCommander keeps its last 1,000 lines) and proposes the last complete final table. For Xonotic it sends the server the settings that have this table printed (`sv_eventlog 1`, `sv_eventlog_console 1`, `sv_logscores_console 1`) before the game's own commands.
+* **The name in the game comes from a LANCommander script.** Alanbix gives each player, in LANCommander, an alias equal to their Alanbix name; the game's **Name Change** script (the game's page in LANCommander, Scripts tab) copies it into the game's settings, and the launcher runs it at start whenever the alias changed. Without that script the player keeps the name of their own settings and no score is proposed ("not in the table"). For Xonotic, this script does it:
+
+  ```powershell
+  $cfg = Join-Path (Join-Path $InstallDirectory 'data') 'autoexec.cfg'
+  New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
+  $keep = @()
+  if (Test-Path $cfg) { $keep = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*seta?\s+_cl_name\s' }) }
+  $name = ($NewPlayerAlias -replace '[";]', '')
+  Set-Content -Path $cfg -Value ($keep + ('seta _cl_name "' + $name + '"'))
+  ```
 * Players are recognised **by their name**: the name in the game must be the Alanbix name (colour codes and case do not count). A player of the match missing from the table, a draw where draws are not allowed, or a match where nobody scored give no score: the proposal says so, and the score is typed by hand.
 * In teams, the members' points add up. In win / loss mode, the best total wins. If the tournament counts "lower is better", the proposal gives the places (1 = first). A negative score (suicide) counts as 0.
 * In a free-for-all, a player only accepts their own line; an organiser accepts all of it from Live control.
-* Tried with LANCommander 2.2.1 and bots: Xonotic 0.8.6 end to end (server started by Alanbix, table read, score accepted, server stopped), OpenArena 0.8.8 and Urban Terror 4.3.4 for the Quake III format (both print the same table). Other games of that family, such as Call of Duty, print variants that were not tried.
+* Tried with LANCommander 2.2.1: a real player in an Ubuntu virtual machine (Alanbix Pilote, "Join", the Name Change script run by the Linux launcher, a match against a bot, score proposed then accepted), and with bots: Xonotic 0.8.6 end to end (server started by Alanbix, table read, score accepted, server stopped), OpenArena 0.8.8 and Urban Terror 4.3.4 for the Quake III format (both print the same table). Other games of that family, such as Call of Duty, print variants that were not tried.
 
 ---
 
