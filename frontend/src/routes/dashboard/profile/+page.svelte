@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
 	import { wsMessageStore } from '$lib/ws';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 	import { profanityFilterEnabled, toggleProfanityFilter } from '$lib/profanity';
 	import { resolveMediaUrl } from '$lib/config';
 	import Icon from '$lib/components/Icon.svelte';
@@ -415,11 +415,9 @@
 		setTimeout(() => saved = false, 2000);
 	}
 
-	function getRankEmoji(rank) {
-		if (rank === 1) return '🥇';
-		if (rank === 2) return '🥈';
-		if (rank === 3) return '🥉';
-		return rank ? `#${rank}` : '—';
+	// the rank as a number; the podium's medal colour comes from the rank-N class
+	function rankText(rank) {
+		return rank ? String(rank) : '—';
 	}
 
 	function goToTournament(id) {
@@ -493,7 +491,7 @@
 		<div class="header-info">
 			<h1 class="title-premium">{user.username}</h1>
 			<span class="role-badge {user.is_admin ? 'admin' : 'player'}">
-				{user.is_admin ? '👑 ' + $t('role_admin') : '🎮 ' + $t('role_player')}
+				<Icon name={user.is_admin ? 'crown' : 'gamepad'} size={14} /> {user.is_admin ? $t('role_admin') : $t('role_player')}
 			</span>
 		</div>
 		<div class="logout-zone">
@@ -509,7 +507,7 @@
 		</div>
 		{#if pointsData}
 			<div class="total-pts-badge">
-				<span class="pts-number">{formatPoints(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
+				<span class="pts-number">{$fmtPts(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
 				<span class="pts-label">{$t("profile_pts_points")}</span>
 			</div>
 		{/if}
@@ -519,7 +517,7 @@
 	{#if pointsData}
 		<section class="profile-card glass achievements-card">
 			<div class="achievements-header">
-				<h2 class="card-title">🏆 {$t('profile_achievements_title')}</h2>
+				<h2 class="card-title"><Icon name="trophy" size={16} /> {$t('profile_achievements_title')}</h2>
 				{#if pointsData.awards && pointsData.awards.length > 0}
 					<span class="badge-pill">{$t('profile_achievements_unlocked', { count: pointsData.awards.length, suffix: pointsData.awards.length > 1 ? 's' : '' })}</span>
 				{/if}
@@ -607,7 +605,7 @@
 				</div>
 			</div>
 			<!-- User Preferences -->
-			<div class="user-prefs-card" style="margin-top: 1.25rem; padding: 0.85rem 1rem; border-radius: 10px; background: var(--surface-sunken); border: 1px solid var(--glass-border);">
+			<div class="user-prefs-card" style="margin-top: 1.25rem; padding: 0.85rem 1rem; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--glass-border);">
 				<div style="display:flex; justify-content:space-between; align-items:center;">
 					<div>
 						<span style="font-weight: 700; font-size: 0.85rem; display: block;">🛡️ {$t("profanity_filter_label")}</span>
@@ -645,22 +643,22 @@
 					{#each pointsData.history as h}
 						<div class="hcard glass">
 							<div class="hcard-top">
-								<span class="hcard-rank rank-{h.rank}">{getRankEmoji(h.rank)}</span>
+								<span class="hcard-rank rank-{h.rank}">{#if h.rank && h.rank <= 3}<Icon name="medal" size={13} /> {/if}{rankText(h.rank)}</span>
 								<div class="hcard-title-col">
 									<span class="hcard-title">{h.tournament_name}</span>
 									<div class="hcard-meta">
-										{#if h.game_name}<span class="hcard-game">🎮 {h.game_name}</span>{/if}
+										{#if h.game_name}<span class="hcard-game"><Icon name="gamepad" size={13} /> {h.game_name}</span>{/if}
 										{#if h.team_name}<span class="hcard-team">👥 {h.team_name}</span>{/if}
 										{#if h.live}<span class="live-badge">{$t("profile_pts_running")}</span>{/if}
 									</div>
 								</div>
-								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong> {$t('common_pts')}</span>
+								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong> {$t('common_pts')}</span>
 							</div>
 							<div class="hcard-bottom">
 								<div class="hcard-breakdown">
-									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{formatPoints(h.placement_pts)}</span>{/if}
-									<span class="ph-bp ph-bp-parti">👤+{formatPoints(h.participation_pts)}</span>
-									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{formatPoints(h.score_pts)}</span>{/if}
+									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place"><Icon name="medal" size={12} />+{$fmtPts(h.placement_pts)}</span>{/if}
+									<span class="ph-bp ph-bp-parti"><Icon name="user" size={12} />+{$fmtPts(h.participation_pts)}</span>
+									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score"><Icon name="zap" size={12} />+{$fmtPts(h.score_pts)}</span>{/if}
 								</div>
 								<button class="btn-goto-mobile" on:click={() => goToTournament(h.tournament_id)}>
 									{$t('profile_pts_tooltip_view')} →
@@ -686,7 +684,7 @@
 							{#each pointsData.history as h}
 								<tr class="history-row">
 									<td class="rank-cell">
-										<span class="rank-badge rank-{h.rank}">{getRankEmoji(h.rank)}</span>
+										<span class="rank-badge rank-{h.rank}">{#if h.rank && h.rank <= 3}<Icon name="medal" size={13} /> {/if}{rankText(h.rank)}</span>
 									</td>
 									<td class="tourney-cell">
 										<div class="tourney-name">
@@ -698,12 +696,12 @@
 									</td>
 									<td class="pts-col">
 										<div class="ph-breakdown">
-											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{formatPoints(h.placement_pts)}</span>{/if}
-											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{formatPoints(h.participation_pts)}</span>
-											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{formatPoints(h.score_pts)}</span>{/if}
+											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}><Icon name="medal" size={12} />+{$fmtPts(h.placement_pts)}</span>{/if}
+											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}><Icon name="user" size={12} />+{$fmtPts(h.participation_pts)}</span>
+											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}><Icon name="zap" size={12} />+{$fmtPts(h.score_pts)}</span>{/if}
 										</div>
 									</td>
-									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong></td>
+									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong></td>
 									<td>
 										<button class="btn-goto" on:click={() => goToTournament(h.tournament_id)} title="{$t('profile_pts_tooltip_view')}">
 											→
@@ -722,7 +720,7 @@
 
 <style>
 	.profile-page { display: flex; flex-direction: column; gap: 1.5rem; font-family: var(--font-main); }
-	.profile-header { display: flex; align-items: center; gap: 1.5rem; padding: 2rem; border-radius: 16px; }
+	.profile-header { display: flex; align-items: center; gap: 1.5rem; padding: 2rem; border-radius: var(--radius-lg); }
 	.avatar-container { display: flex; align-items: center; gap: 1rem; position: relative; }
 	.avatar-lg { width: 64px; height: 64px; background: var(--bg-tertiary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; color: var(--accent); border: 2px solid var(--accent-soft); position: relative; overflow: hidden; cursor: pointer; }
 	.avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
@@ -737,30 +735,31 @@
 	.logout-ask { flex-basis: 100%; text-align: center; font-size: 0.875rem; color: var(--text-main); }
 	.btn-compact { padding: 0.4rem 0.8rem; font-size: 0.8125rem; }
 	.btn-logout { display: inline-flex; align-items: center; gap: 0.4rem; }
-	.role-badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; font-family: var(--font-main); }
+	.role-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.8rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; font-family: var(--font-main); }
 	.role-badge.admin { background: rgba(251, 191, 36, 0.1); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.2); }
+	:global([data-theme="light"]) .role-badge.admin { color: #b45309; background: rgba(180, 83, 9, 0.08); border-color: rgba(180, 83, 9, 0.2); }
 	.role-badge.player { background: rgba(59, 130, 246, 0.1); color: var(--accent); border: 1px solid rgba(59, 130, 246, 0.2); }
 
-	.total-pts-badge { display: flex; flex-direction: column; align-items: center; padding: 0.8rem 1.5rem; background: linear-gradient(135deg, rgba(251,191,36,0.15), rgba(245,158,11,0.08)); border: 1px solid rgba(251,191,36,0.3); border-radius: 16px; }
+	.total-pts-badge { display: flex; flex-direction: column; align-items: center; padding: 0.8rem 1.5rem; background: linear-gradient(135deg, rgba(251,191,36,0.15), rgba(245,158,11,0.08)); border: 1px solid rgba(251,191,36,0.3); border-radius: var(--radius-lg); }
 	.pts-number { font-size: 2rem; font-weight: 900; color: #fbbf24; line-height: 1; font-family: var(--font-title); }
-	.pts-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-top: 0.2rem; font-family: var(--font-main); }
+	.pts-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); margin-top: 0.2rem; font-family: var(--font-main); }
 
 	.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-	.profile-card { padding: 1.5rem; border-radius: 16px; }
-	.card-title { font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; color: var(--text-main); font-family: var(--font-title); }
+	.profile-card { padding: 1.5rem; border-radius: var(--radius-lg); }
+	.card-title { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 800; margin-bottom: 0.75rem; color: var(--text-main); font-family: var(--font-title); }
 
 	/* grid items and the field may shrink: at 320 px the card was wider than the screen */
 	.profile-grid > :global(*) { min-width: 0; }
 	.input-row { display: flex; gap: 0.75rem; }
 	.input-row .input { min-width: 0; }
-	.input { flex-grow: 1; padding: 0.7rem 1rem; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--input-color); font-size: 0.9rem; font-family: var(--font-main); }
+	.input { flex-grow: 1; padding: 0.7rem 1rem; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md); color: var(--input-color); font-size: 0.9rem; font-family: var(--font-main); }
 	.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 	.existing-teams-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
 	.existing-teams-label { font-size: 0.8rem; color: var(--text-dim); }
 	.existing-teams-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 	.btn-team-select {
-		padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 20px;
+		padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: var(--radius-md);
 		border: 1px solid var(--glass-border); background: var(--surface-raised);
 		color: var(--text-dim); cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.3rem;
 	}
@@ -774,10 +773,10 @@
 	.info-value { font-size: 0.85rem; font-weight: 700; }
 
 	/* Points History */
-	.points-history { padding: 1.5rem; border-radius: 16px; }
+	.points-history { padding: 1.5rem; border-radius: var(--radius-lg); }
 	.history-table-wrap { overflow-x: auto; }
 	.history-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-	.history-table thead th { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 2px solid var(--glass-border); }
+	.history-table thead th { font-size: 0.75rem; font-weight: 800; color: var(--text-dim); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 2px solid var(--glass-border); }
 	.history-table .pts-col { text-align: center; color: var(--text-dim); font-size: 0.8rem; }
 	.history-table .total-col { color: #fbbf24; font-weight: 800; }
 	.history-row { transition: background 0.15s; }
@@ -789,10 +788,10 @@
 
 	.tourney-cell { min-width: 180px; }
 	.tourney-name { font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; }
-	.tourney-game { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
+	.tourney-game { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.15rem; }
 	.tourney-team { font-size: 0.7rem; color: var(--accent); margin-top: 0.1rem; }
 
-	.live-badge { font-size: 0.55rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: 10px; animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
+	.live-badge { font-size: 0.75rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); white-space: nowrap; }
 	@keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 	.btn-goto { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent); padding: 0.3rem 0.6rem; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.8rem; transition: all 0.15s; }
@@ -800,7 +799,7 @@
 
 	/* Points history breakdown chips */
 	.ph-breakdown { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; }
-	.ph-bp { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: help; white-space: nowrap; }
+	.ph-bp { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: help; white-space: nowrap; }
 	.ph-bp-place { color: #fbbf24; background: rgba(251,191,36,0.1); }
 	.ph-bp-score { color: #818cf8; background: rgba(129,140,248,0.1); }
 	.ph-bp-parti { color: var(--text-muted); background: var(--surface-sunken); }
@@ -810,8 +809,6 @@
 		position: fixed;
 		top: 0; left: 0; right: 0; bottom: 0;
 		background: rgba(0, 0, 0, 0.75);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -844,8 +841,6 @@
 	.crop-modal-title {
 		font-size: 1.25rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		font-family: var(--font-title);
 		color: var(--text-main);
 		margin: 0;
@@ -883,9 +878,7 @@
 	.control-group label {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-dim);
-		letter-spacing: 0.05em;
 		font-family: var(--font-main);
 	}
 	.control-group input[type="range"] {
@@ -965,7 +958,7 @@
 	.color-btn.active {
 		transform: scale(1.1);
 		border-color: var(--accent);
-		box-shadow: 0 0 10px var(--accent-glow);
+		box-shadow: 0 0 0 2px var(--focus-ring);
 	}
 	.transparent-btn {
 		background: var(--surface-sunken);
@@ -1009,9 +1002,9 @@
 	/* Achievements & Awards */
 	.achievements-card { padding: 1.5rem; }
 	.achievements-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-	.badge-pill { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 9999px; background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+	.badge-pill { font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
 	.awards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.8rem; }
-	.award-card { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid rgba(251,191,36,0.2); background: rgba(251,191,36,0.04); transition: transform 0.2s, border-color 0.2s; }
+	.award-card { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: var(--radius-lg); border: 1px solid rgba(251,191,36,0.2); background: rgba(251,191,36,0.04); transition: transform 0.2s, border-color 0.2s; }
 	.award-card:hover { transform: translateY(-2px); border-color: rgba(251,191,36,0.4); }
 	.award-card-icon { font-size: 1.8rem; flex-shrink: 0; }
 	.award-card-content { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
@@ -1032,7 +1025,7 @@
 	.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 	.history-cards-mobile { display: none; }
-	.hcard { padding: 0.9rem 1rem; border-radius: 12px; display: flex; flex-direction: column; gap: 0.6rem; background: var(--surface-sunken); border: 1px solid color-mix(in srgb, var(--text-dim) 40%, transparent); box-shadow: none; }
+	.hcard { padding: 0.9rem 1rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 0.6rem; background: var(--surface-sunken); border: 1px solid color-mix(in srgb, var(--text-dim) 40%, transparent); box-shadow: none; }
 	.hcard-top { display: flex; align-items: center; gap: 0.7rem; }
 	.hcard-rank { font-size: 1.3rem; flex-shrink: 0; }
 	.hcard-title-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
@@ -1041,7 +1034,7 @@
 	.hcard-pts { font-size: 0.85rem; color: #fbbf24; flex-shrink: 0; }
 	.hcard-bottom { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--glass-border); }
 	.hcard-breakdown { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-	.btn-goto-mobile { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); border-radius: 8px; padding: 0.25rem 0.6rem; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+	.btn-goto-mobile { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); border-radius: var(--radius-md); padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
 	@media (max-width: 900px) {
 		.profile-page { gap: 0.5rem; }

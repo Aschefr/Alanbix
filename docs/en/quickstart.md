@@ -130,7 +130,7 @@ Go to **Administration › Settings**. Changes are saved automatically:
 * **Team Scoring Mode**:
   * *Raw*: Sum of all members' points.
   * *Weighted*: Sum divided by team size (prevents penalizing smaller teams).
-* **Assistant prompts** (**Settings › AI Settings › Prompts**): Customize the AI personality (e.g. *"You are the official commentator of a fun LAN party"*).
+* **Assistant prompts** (**Settings › AI assistant › Prompts**): Customize the AI personality (e.g. *"You are the official commentator of a fun LAN party"*).
 
 ---
 
@@ -140,7 +140,7 @@ For features to be usable, the administrator must prepare the environment:
 
 1. **Adding Games**: In **Administration › Tournaments & Games**, **Library** section, click **Add a Game**. Use the built-in SearXNG search to download game covers directly to your server, for offline-first use.
 2. **Room Plan**: Open the **Room Map** page, then **Edit**: add tables (with their seats) and elements (door, bar, toilets, Wi-Fi access point…), move them, then **Save**. Players can then click these seats to reserve their physical spot in the room.
-3. **AI Activation**: In **Administration › Settings › AI Settings › Servers**, add the URL of your Ollama or OpenAI-compatible instance (e.g. `http://192.168.1.100:11434` for Ollama, or `http://192.168.1.100:8080/v1` for OpenAI/LocalAI), assign a model and check its status.
+3. **AI Activation**: In **Administration › Settings › AI assistant › Servers**, add the URL of your Ollama or OpenAI-compatible instance (e.g. `http://192.168.1.100:11434` for Ollama, or `http://192.168.1.100:8080/v1` for OpenAI/LocalAI), assign a model and check its status.
 
 ---
 

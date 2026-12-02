@@ -6,15 +6,19 @@ colors:
   alembic-blue-light-theme: "#2563eb"
   distillate-violet: "#a855f7"
   night-slate: "#0f172a"
-  panel-slate: "#1e293b"
-  raised-slate: "#334155"
+  sidebar-slate: "#131d33"
+  panel-slate: "#1b263b"
+  sunken-slate: "#111a2e"
+  raised-slate: "#27354f"
   frost-text: "#f8fafc"
   mist-text: "#94a3b8"
   daylight-bg: "#f1f5f9"
   daylight-panel: "#ffffff"
+  daylight-well: "#f8fafc"
   daylight-border: "#cbd5e1"
   ink-text: "#0f172a"
   victory-green: "#22c55e"
+  play-green: "#15803d"
   alert-red: "#ef4444"
   admin-amber: "#f59e0b"
 typography:
@@ -35,13 +39,12 @@ typography:
     fontFamily: "Onest, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
-    letterSpacing: "0.05em"
 rounded:
-  sm: "4px"
-  md: "8px"
-  lg: "12px"
-  xl: "20px"
-  modal: "16px"
+  sm: "2px"
+  md: "4px"
+  lg: "6px"
+  xl: "6px"
+  modal: "6px"
 spacing:
   xs: "0.5rem"
   sm: "0.75rem"
@@ -49,20 +52,20 @@ spacing:
   lg: "1.5rem"
 components:
   button-primary:
-    backgroundColor: "{colors.alembic-blue}"
+    backgroundColor: "#2563eb"
     textColor: "#ffffff"
     rounded: "{rounded.md}"
-    padding: "0.75rem 1.5rem"
+    padding: "0.55rem 1.15rem"
   button-success:
-    backgroundColor: "{colors.victory-green}"
+    backgroundColor: "#15803d"
     textColor: "#ffffff"
     rounded: "{rounded.md}"
-    padding: "0.75rem 1.5rem"
-  glass-panel:
-    backgroundColor: "rgba(15, 23, 42, 0.65)"
+    padding: "0.55rem 1.15rem"
+  panel:
+    backgroundColor: "#1b263b"
     rounded: "{rounded.lg}"
   input:
-    backgroundColor: "rgba(15, 23, 42, 0.5)"
+    backgroundColor: "#111a2e"
     textColor: "{colors.frost-text}"
     rounded: "{rounded.md}"
 ---
@@ -71,31 +74,35 @@ components:
 
 ## Overview
 
-**Creative North Star: "Le Labo de l'Alambic"**
+**Creative North Star: "La Paillasse de l'Alambic"**
 
-Alanbix est un alambic : du verre, un liquide bleu qui distille l'information, des reflets nets. L'interface est un laboratoire nocturne, avec des panneaux de verre fumé posés sur un fond ardoise profond. Un halo bleu et violet très diffus flotte derrière eux, comme la lueur d'un liquide. La fiole penchée (logo `logo-alambic`, remplie de bleu) est la signature visuelle et réapparaît dans le chargement (bulles qui bouillonnent).
+Alanbix est la paillasse sur laquelle l'alambic travaille : des surfaces mates et précises, rangées comme un plan de travail de labo, et une seule lueur bleue, celle du liquide dans la fiole. Rien ne brille à part elle : pas de verre fumé, pas de halo derrière les panneaux. La fiole penchée (logo `logo-alambic`, remplie de bleu) est la signature visuelle : grande et lumineuse sur l'écran de connexion (la seule lueur de l'appli), elle bouillonne au chargement et reste petite et sage dans les barres.
+
+(Thème « B2 », décembre 2026 : remplace « Le Labo de l'Alambic », ses panneaux de verre et son halo bleu-violet.)
 
 L'application est un outil (mode Operate) : la lisibilité dans une salle sombre, sur PC, téléphone et projecteur, passe avant l'effet. Le thème sombre est le thème par défaut. Le thème clair reprend exactement les mêmes teintes (ardoise + bleu) en version lumineuse : c'est le même labo, de jour.
 
 **Key Characteristics:**
-- Fond ardoise nuit, panneaux de verre fumé avec un liseré clair en haut (reflet).
-- Un seul bleu d'action ; le violet est réservé à ce qui doit ressortir (mentions, mises en avant).
-- Titres en Bricolage Grotesque, texte en Onest, polices embarquées localement (fonctionne hors internet).
-- Emojis utilisés comme icônes de navigation et de statut (🏆 🔒 👑 🛡️ ⚔️).
-- Mobile (≤ 900px) : version compacte et plus « géométrique » (coins presque droits).
+- Fond ardoise nuit mat (`#0f172a`), barre latérale ancrée (`#131d33`), panneaux opaques (`#1b263b`) et champs creusés (`#111a2e`), inspirés de la sobriété de LANCommander v2.2.
+- Un seul bleu d'action (`#2563eb` / `#3b82f6`), vert Play (`#15803d`) réservé au lancement / validation directe (« Rejoindre le match ») ; le violet reste réservé à la mise en avant (mentions, surlignages) ; l'ambre ne fait que signaler l'administration.
+- Une action forte par zone : dans « Mes matchs », seule l'étape du moment (entrer le score, rejoindre, valider) est pleine, le reste est secondaire.
+- Titres en Bricolage Grotesque, texte en Onest, chiffres/scores en `tabular-nums`, polices embarquées localement (fonctionne hors internet).
+- Icônes au trait (composant `Icon`) sur toute l'interface ; coins tendus (`2px` badges, `4px` boutons/champs, `6px` cartes et modales).
+- Mobile (≤ 900px) : version compacte et plate (rayons `2/3/4px`), cibles tactiles de 44px.
+- Rien sous 12px : états, compteurs, pastilles et étiquettes font au moins `0.75rem`.
 
 ## Colors
 
 Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les mêmes teintes.
 
 ### Primary
-- **Bleu Alambic** (#3b82f6 en sombre, #2563eb en clair) : boutons principaux, liens, étape active, liquide de la fiole, halo des boutons (`--accent-glow`).
+- **Bleu Alambic** (#3b82f6 en sombre, #2563eb en clair) : boutons principaux, liens, onglet ou section actifs, liquide de la fiole. Sa lueur (`--accent-glow`) n'apparaît qu'autour de la fiole.
 
 ### Secondary
 - **Violet Distillat** (#a855f7) : mise en avant uniquement (messages qui te mentionnent, surlignage, boutons de chat d'équipe qui pulsent). Fond `--highlight-bg` translucide.
 
 ### Tertiary
-- **Ambre Admin** (#f59e0b) : signale l'espace d'administration (lien « Administration ») et les avertissements ; aussi les coéquipiers sur le plan de salle.
+- **Ambre Admin** (#fbbf24 sombre / #b45309 clair) : la couleur de l'atelier des organisateurs. Dans l'administration (et la configuration guidée), `.section-admin` en fait l'accent entier : boutons pleins, liens, interrupteurs, choix sélectionnés, anneau de focus, onglet et page actifs, ainsi que les repères de zone (lien du menu, icône du titre, « Organisateurs »). Un bouton ambre plein porte un texte encre (`--on-accent` #1c1407, 11:1) en sombre, blanc en clair. Le reste de l'appli reste bleu, le logo aussi. Aussi les avertissements et les coéquipiers sur le plan de salle.
 
 ### Neutral
 - **Ardoise Nuit** (#0f172a) : fond de page sombre ; texte principal en clair.
@@ -105,7 +112,9 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - États : **Vert Victoire** (#22c55e / #16a34a), **Rouge Alerte** (#ef4444 / #dc2626).
 
 ### Named Rules
-**La Règle du Liquide Unique.** Le bleu est la seule couleur d'action. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil.
+**La Règle du Liquide Unique.** Une seule couleur d'action par espace : le bleu côté joueurs, l'ambre dans l'administration. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil. En administration, les avertissements passent à l'orange (#fb923c sombre / #c2410c clair) pour qu'« attention » ne se lise jamais « agir », et les états gardent leurs couleurs du côté joueurs (« Ouvert » en bleu).
+
+**La Règle de la Lueur Unique.** Une seule chose luit dans l'appli : la fiole de l'écran de connexion. Panneaux, boutons, badges et textes sont mats.
 
 **La Règle des Deux Luminosités.** Tout token existe en paire sombre/clair (`:root` puis `[data-theme="light"]`) avec la même teinte. Une couleur ajoutée sans son pendant clair est un bug.
 
@@ -120,61 +129,72 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 Une seule échelle, en variables dans `app.css` ; chaque page s'y réfère au lieu de fixer ses propres tailles.
 - **Titre de page** `--fs-page` (700, 1.625rem ; 1.375rem sur mobile) : un seul `h1` par page ; `title-premium` y ajoute le dégradé blanc → brume (sombre) ou encre → bleu (clair).
 - **Titre de section** `--fs-section` (700, 1.0625rem) : en-têtes de blocs (« Mes matchs », « Appels à l'aide »).
-- **Sous-section / onglets** `--fs-sub` (600–700, 0.875rem) : sous-titres en capitales espacées, onglets internes.
-- **Menu latéral** `--fs-nav` (600, 0.9375rem) : la page active a un fond bleu léger et un trait bleu à gauche.
+- **Sous-section / onglets** `--fs-sub` (600–700, 0.875rem) : sous-titres, onglets internes.
+- **Menu latéral** `--fs-nav` (600, 0.9375rem) : la page active a un fond bleu léger et le texte en bleu, sans trait sur le côté.
 - **Body** (400, 1rem) : texte courant, champs.
-- **Label** (600, 0.75rem, majuscules, espacement léger) : étiquettes de champs, badges.
+- **Label** (600, 0.75rem, casse normale) : étiquettes de champs, compteurs. Minimum absolu de l'appli.
+- **État** (700, 0.75–0.8125rem) : « En cours », « Inscriptions », « Prêt » s'écrivent en texte coloré (vert en cours, bleu inscriptions, gris terminé), pas en pastille.
+- **Chiffres** : `tabular-nums` ; les points s'écrivent à la façon de la langue de l'interface (`$fmtPts`, « 27,8 » en français) et à l'encre, l'or restant aux médailles.
 
 ## Layout
 
-Bureau : barre latérale fixe à gauche (~200px, panneau de verre arrondi) avec logo, navigation emoji + libellé, lien Administration séparé, carte utilisateur et actions en bas ; contenu centré à droite. Bandeaux d'information pleine largeur en haut du contenu.
+Bureau : barre latérale fixe ancrée au bord gauche (`220px`, fond `--sidebar-bg`, séparée par un filet `1px`) avec logo, navigation icônes au trait + libellé, lien Administration ambre séparé, carte utilisateur et actions en bas ; contenu à droite. L'administration a deux niveaux : une rangée d'onglets simples (l'actif souligné d'ambre), rangés par usage — à gauche ce qui sert pendant la LAN (Régie, Tournois & Jeux, Joueurs, Conversations IA, Prix & Distinctions), poussés à droite derrière un filet ce qui sert à préparer ou réparer (Réglages, Diagnostic) —, puis dans Réglages une liste de **pages** (une page par entrée, jamais une longue page à ancres) en quatre blocs séparés par un filet : ce qu'on ajuste pendant la LAN (Événement, Tournois, Chat), l'Assistant IA et ses pages, ce qu'on règle une fois (Services, Traductions), la Zone dangereuse ; « Page suivante » sous chaque page. Sur téléphone, la liste vient seule (chaque ligne donne la valeur de sa page), puis la page avec un retour.
 
-Mobile (≤ 900px) : barre du haut compacte (40px, logo + icônes d'action) et barre d'onglets en bas (44px : Accueil, Tournois, Messages, Assistant, Profil). Respect des zones sûres (`--safe-*`). Densité resserrée, coins presque droits.
+Mobile (≤ 900px) : barre du haut de 52px (`--mobile-top-h`, plus la zone sûre) avec le logo et trois boutons de 44px (plan de salle, notifications, « Plus » qui regroupe Infos, Préparation, Thème et Réglages ; l'Administration s'y ajoute pour les organisateurs) et barre d'onglets en bas (44px : Accueil, Tournois, Messages, Assistant, Profil) en surfaces mates opaques. Respect des zones sûres (`--safe-*`). Densité resserrée, coins tendus (`2/3/4px`).
 
-Espacements : base 1rem, boutons 0.75rem × 1.5rem, conteneurs avec gap de 1rem.
+Espacements : base 1rem, boutons 0.55rem × 1.15rem, conteneurs avec gap de 1rem.
 
 ## Elevation & Depth
 
-Profondeur par **verre superposé** plutôt que par ombres fortes : surfaces translucides (`rgba(15,23,42,0.65)`), liseré supérieur plus clair qui simule un reflet, ombre ambiante douce et large. Les boutons d'action portent un halo coloré de leur propre teinte, qui s'intensifie au survol avec un léger soulèvement (-2px). Les fenêtres modales flottent au-dessus d'un voile flouté (blur 8px).
+Profondeur par **étagement des tons mats et trois niveaux de bordures** (repos `--glass-border`, survol `--border-strong`, actif `--accent`), sans transparence ni halo. Les panneaux (classe historique `.glass`, désormais opaque et mate) et les champs creusés (`--surface-sunken`) ne portent aucune ombre portée. Les **fenêtres flottantes** (modales, menus, toasts) sont les seules surfaces à projeter une ombre marquée (`--modal-shadow` / `--popover-shadow`).
 
 ### Shadow Vocabulary
-- **Verre** (`0 10px 40px -10px rgba(0,0,0,0.5)` sombre / `0 4px 16px -2px rgba(15,23,42,0.08)` clair) : panneaux `.glass`.
-- **Halo d'action** (`0 4px 14px 0 var(--accent-glow)`, survol `0 6px 20px 0`) : boutons principaux et de succès.
-- **Modale** (`0 30px 70px rgba(0,0,0,0.45)`) : fenêtres globales.
+- **Cartes / Panneaux** : `none` (hiérarchie par contraste de ton `#0f172a → #1b263b` et filet `1px`).
+- **Boutons pleins** : liseré supérieur lumineux `--btn-inset` (`inset 0 1px 0 rgba(255,255,255,0.16)`), sans halo ni soulèvement au survol.
+- **Popovers / Toasts** : `0 12px 32px rgba(0,0,0,0.55)` sombre / `0 10px 28px rgba(15,23,42,0.14)` clair.
+- **Modales** : `0 24px 64px rgba(0,0,0,0.72)` sombre / `0 24px 64px rgba(15,23,42,0.24)` clair.
 
 ### Named Rules
-**La Règle du Reflet.** Un panneau de verre a toujours son liseré supérieur plus clair ; c'est ce qui le distingue d'une simple boîte.
+**La Règle du Résultat Lisible.** Ce qui s'efface (joueur éliminé, match terminé) passe en gris, jamais en opacité : un score reste toujours à contraste plein.
+
+**La Règle des Trois Bordures.** Repos discret (`--glass-border`), survol net (`--border-strong`), focus/actif coloré (`--accent` + anneau `2px --focus-ring`). Un état se lit au fond, au texte ou à une bordure complète de `1px`, jamais à un trait épais sur un seul côté.
 
 ## Shapes
 
-Coins doucement arrondis sur bureau (petit 4px, moyen 8px, panneau 12px, grand 20px, modale 16px), cercles pour les avatars (forme choisie par l'utilisateur : cercle, carré arrondi ou carré, propagée partout) et pastilles d'étapes. Sur mobile, les rayons tombent à 2/3/4px pour un rendu plat et géométrique. La fiole du logo a une forme propre (`50% 50% 50% 10%`, inclinée de -15°).
+Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`--radius-sm`), boutons/champs/onglets `4px` (`--radius-md`), cartes et modales `6px` (`--radius-lg`). Cercles (ou forme choisie par le joueur) pour les avatars. Sur mobile, les rayons passent à `2/3/4px`. La fiole du logo garde sa forme propre (`50% 50% 50% 10%`, inclinée de -15°).
 
 ## Components
 
 ### Buttons
-- **Shape:** coins moyens (8px).
-- **Primary:** fond Bleu Alambic, texte blanc, 600, padding 0.75rem × 1.5rem, halo bleu.
-- **Hover / Focus:** soulèvement de 2px, halo plus large, luminosité +10 % ; retour à plat à l'appui.
-- **Success / Danger:** même forme en vert ou rouge ; variantes danger compactes, rondes et contour.
-- **Secondary / Ghost:** fond translucide, texte discret (« Passer »).
+- **Shape:** coins `4px` (`--radius-md`).
+- **Primary:** fond `--accent-solid` (`#2563eb`), texte blanc, 600, liseré supérieur lumineux `--btn-inset`, bordure subtile `1px`.
+- **Hover / Active / Focus:** luminosité +10 % au survol, -6 % à l'appui (sans saut vertical), anneau de focus clavier `2px --focus-ring`.
+- **Success (Play) / Danger:** même géométrie en vert `#15803d` (ex. « Rejoindre le match ») ou rouge `#dc2626`.
+- **Secondary:** fond `--bg-tertiary` (ou transparent), bordure `--border-strong`, texte `--text-main`, survol bordure `--accent`. C'est le rang de tout bouton qui n'est pas l'action du moment (« Tournois N » dans l'en-tête, « Corriger », « Voir l'arbre »).
+- **Lien discret:** sans fond ni bordure, icône au trait + texte `--text-dim` (« Changer de serveur ou essayer la démo »).
 
 ### Cards / Containers
-- **Corner Style:** 12px (4px mobile).
-- **Background:** verre fumé en sombre, blanc en clair.
-- **Shadow Strategy:** voir Verre.
-- **Border:** 1px très discret + liseré supérieur clair.
-- **Internal Padding:** ~1.5–3rem selon la carte.
+- **Corner Style:** `6px` (`4px` mobile).
+- **Background:** opaque mat `#1b263b` en sombre, `#ffffff` en clair ; sous-blocs internes creusés (`#111a2e` / `#f8fafc`).
+- **Shadow Strategy:** aucune ombre sur les cartes ; ombre réservée aux modales et popovers.
+- **Border:** `1px` `--glass-border` + filet haut `--glass-border-highlight`.
+- **Jaquette absente:** les initiales du jeu (`monogram()` + classe `.monogram`, teinte du jeu par `coverStyle()`) en Bricolage 800, dans une teinte propre au jeu (jamais rouge, ambre ni violet), jamais un carré vide.
+- **Chiffres d'en-tête:** les chiffres de l'événement (Événement, Joueurs, Tournois) sont du texte séparé par des filets, pas des boîtes : rien de non cliquable ne doit ressembler à un bouton.
 
 ### Inputs / Fields
-- **Style:** fond ardoise translucide (blanc en clair), bordure discrète, coins 8px, étiquette en majuscules au-dessus.
-- **Focus:** bordure bleue.
+- **Style:** champ creusé (`#111a2e` sombre / `#f8fafc` clair), bordure `--glass-border`, coins `4px`.
+- **Hover / Focus:** bordure `--border-strong` au survol ; bordure `--accent` + anneau `2px --focus-ring` au focus.
 
 ### Navigation
-- **Bureau:** emoji + libellé Onest, élément actif mis en évidence ; Administration en ambre, séparée par un trait.
-- **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu.
+- **Bureau:** icône au trait + libellé Onest sur barre ancrée `--sidebar-bg`, élément actif sur fond bleu léger, texte bleu ; Administration en ambre, séparée par un trait.
+- **Onglets:** texte simple, l'actif souligné de `2px` par-dessous (bleu dans l'appli, ambre en administration ; seul trait épais permis, il est horizontal).
+- **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu. Barre du haut : trois boutons, le reste dans « Plus ».
+
+### Plan de salle
+Le plan s'ouvre centré sur la place du joueur à une échelle lisible. Quand toute la salle est à l'écran et qu'un nom passerait sous 11px, chaque place ne montre que son numéro en grand et la pastille de son équipe. Sinon, sur chaque place : le numéro, le pseudo en grand (coupé avec « … » s'il déborde, en entier dans l'infobulle et la fiche) et, sur une seconde ligne, l'équipe derrière une petite pastille de sa couleur (`teamColor()`). Au projecteur, sous un avatar, l'équipe devient une étiquette courte. La place d'un joueur s'écrit « Poste B1 » avec l'icône épingle, jamais un emoji.
 
 ### La Fiole (Signature)
-Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité qui luit ; version chargement avec liquide qui bouillonne et bulles qui montent.
+Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité ; version chargement avec liquide qui bouillonne et bulles qui montent ; version connexion (`login-fiole`, 84px, contour 3px) entourée de la seule lueur bleue de l'appli.
 
 ## Do's and Don'ts
 
@@ -182,9 +202,12 @@ Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité qui luit
 - **Do** utiliser les variables CSS (`--accent`, `--glass-bg`, `--text-dim`…) plutôt que des couleurs en dur, pour que les deux thèmes suivent.
 - **Do** définir chaque nouveau token dans `:root` **et** dans `[data-theme="light"]`.
 - **Do** garder un seul bouton bleu principal par zone.
+- **Do** vouvoyer dans les textes français de l'appli (l'assistant IA garde sa personnalité propre).
 - **Do** vérifier chaque écran en sombre, en clair, sur mobile et à distance (projecteur).
 
 ### Don't:
 - **Don't** abandonner la fiole/alambic ni le thème sombre : ce sont des engagements d'identité.
 - **Don't** utiliser le violet comme couleur d'action ; il reste réservé à la mise en avant.
+- **Don't** remettre de verre fumé, de halo derrière les panneaux, de trait coloré épais sur un côté, de pastille sous 12px ni de libellé en capitales espacées.
+- **Don't** mélanger bleu et ambre dans un même espace : bleu côté joueurs, ambre dans l'administration ; jamais de texte blanc sur l'ambre vif.
 - **Don't** introduire une police chargée depuis internet : l'appli doit fonctionner hors ligne.

@@ -261,7 +261,7 @@
 	.rail-item:focus-visible, .recap-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.rail-mark { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; border: 1.5px solid var(--glass-border); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 	.current .rail-mark { border-color: var(--accent); color: var(--accent); }
-	.rail-mark.done { background: var(--accent-solid); border-color: var(--accent-solid); color: white; }
+	.rail-mark.done { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent, white); }
 	.rail-mark.skipped { border-style: dashed; }
 	.rail-text { display: flex; flex-direction: column; min-width: 0; }
 	.rail-label { font-weight: 600; font-size: 0.92rem; }
@@ -269,9 +269,9 @@
 
 	.progress-line { display: none; }
 
-	.panel { border: 1px solid var(--glass-border); border-radius: var(--radius-lg, 16px); background: var(--surface-raised); padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+	.panel { border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--bg-secondary); padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
 	.panel-head { display: flex; gap: 1rem; align-items: flex-start; }
-	.panel-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+	.panel-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
 	.panel-head h2 { margin: 0 0 0.3rem; font-size: 1.3rem; font-weight: 800; }
 	.panel-desc { margin: 0; color: var(--text-dim); line-height: 1.55; max-width: 65ch; }
 

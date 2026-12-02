@@ -125,13 +125,13 @@
 		<Icon name={isDark ? 'sun' : 'moon'} size={18} />
 	</button>
 	<div class="login-card glass" class:register-mode={mode === 'register'}>
+		<!-- the flask: the one blue glow of the whole app -->
+		<div class="logo-alambic login-fiole" aria-hidden="true"><div class="liquid"></div></div>
 		<h1 class="title-premium">Alanbix</h1>
-		<div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: -0.5rem; margin-bottom: 0.8rem; font-weight: 700;">
-			🎮 {eventName}
-		</div>
+		<div class="login-event">{eventName}</div>
 		<p class="subtitle" class:subtitle-register={mode === 'register'}>
 			{#if mode === 'register'}
-				✨ {$t('register_subtitle')}
+				{$t('register_subtitle')}
 			{:else}
 				{$t('login_subtitle')}
 			{/if}
@@ -171,7 +171,7 @@
 					/>
 					{#if mode !== 'idle'}
 						<button type="button" class="btn-change-pseudo" on:click={resetToIdle} title={$t('login_change_pseudo')} aria-label={$t('login_change_pseudo')}>
-							✏️
+							<Icon name="pencil" size={16} />
 						</button>
 					{/if}
 				</div>
@@ -228,7 +228,7 @@
 	</div>
 	<div class="server-config-footer">
 		<button type="button" class="btn-server-config" on:click={() => (showServerModal = true)}>
-			📡 {currentServerUrl ? $t('login_server_current', { url: currentServerUrl }) : $t('login_server_default')}
+			<Icon name="server" size={16} /> {currentServerUrl ? $t('login_server_current', { url: currentServerUrl }) : $t('login_server_default')}
 		</button>
 	</div>
 	<ServerConfigModal bind:isOpen={showServerModal} />
@@ -250,40 +250,43 @@
 		max-width: 400px;
 		padding: 2.5rem;
 		text-align: center;
-		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-		transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+		border: 1px solid var(--border-strong);
+		box-shadow: var(--modal-shadow);
+		transition: border-color 0.2s ease, background 0.2s ease;
 	}
 
 	/* ═══ Register Mode Visual Transition ═══ */
 	.login-card.register-mode {
-		border-color: rgba(34, 197, 94, 0.35);
-		box-shadow:
-			0 25px 50px -12px rgba(0, 0, 0, 0.5),
-			0 0 30px rgba(34, 197, 94, 0.12),
-			inset 0 1px 0 rgba(34, 197, 94, 0.15);
-		background: linear-gradient(
-			180deg,
-			rgba(34, 197, 94, 0.06) 0%,
-			var(--glass-bg) 100%
-		);
+		border-color: var(--success);
+		border-top: 3px solid var(--success);
+		background: var(--bg-secondary);
+		box-shadow: var(--modal-shadow);
 	}
 
 	:global([data-theme="light"]) .login-card.register-mode {
-		border-color: rgba(22, 163, 74, 0.4);
-		box-shadow:
-			0 25px 50px -12px rgba(0, 0, 0, 0.1),
-			0 0 30px rgba(22, 163, 74, 0.15),
-			inset 0 1px 0 rgba(22, 163, 74, 0.2);
-		background: linear-gradient(
-			180deg,
-			rgba(22, 163, 74, 0.08) 0%,
-			var(--glass-bg) 100%
-		);
+		border-color: var(--success);
+		border-top: 3px solid var(--success);
+		background: var(--bg-secondary);
+		box-shadow: var(--modal-shadow);
 	}
 
 	h1 {
 		font-size: 3rem;
 		margin: 0;
+	}
+	.login-fiole {
+		width: 84px;
+		height: 84px;
+		border-width: 3px;
+		margin: 0.25rem auto 1.5rem;
+		box-shadow: 0 0 48px var(--accent-glow);
+	}
+	.login-fiole .liquid { height: 58%; opacity: 0.8; box-shadow: none; }
+	.login-event {
+		margin: 0.15rem 0 0.8rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--accent);
 	}
 
 	.subtitle {
@@ -350,7 +353,7 @@
 		justify-content: center;
 		background: none;
 		border: none;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		color: var(--text-dim);
 		cursor: pointer;
 	}
@@ -367,7 +370,7 @@
 		color: var(--text-main);
 		background: var(--accent-soft);
 		padding: 0.5rem 0.75rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		font-size: 0.8rem;
 		margin-bottom: 1rem;
 		text-align: left;
@@ -376,7 +379,7 @@
 	.btn-change-pseudo {
 		width: 40px;
 		height: 40px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--bg-tertiary);
 		border: 1px solid var(--glass-border);
 		cursor: pointer;
@@ -416,7 +419,7 @@
 
 	input:focus {
 		border-color: var(--accent);
-		box-shadow: 0 0 0 2px var(--accent-glow);
+		box-shadow: 0 0 0 2px var(--focus-ring);
 	}
 
 	input:disabled {
@@ -445,13 +448,14 @@
 	.btn-primary {
 		width: 100%;
 		padding: 0.75rem;
-		background: var(--accent);
+		background: var(--accent-solid);
 		color: white;
 		border: none;
-		border-radius: 4px;
+		border-radius: var(--radius-md);
 		font-weight: 600;
 		cursor: pointer;
-		transition: transform 0.1s, background-color 0.3s, box-shadow 0.3s;
+		box-shadow: var(--btn-inset);
+		transition: transform 0.1s, background-color 0.15s;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -459,7 +463,7 @@
 	}
 
 	.btn-primary:hover {
-		background-color: #2563eb;
+		background-color: var(--accent-hover);
 	}
 
 	.btn-primary:active {
@@ -473,13 +477,13 @@
 
 	/* Register mode button — green */
 	.btn-register {
-		background: var(--success);
-		box-shadow: 0 4px 14px var(--success-glow);
+		background: #15803d;
+		box-shadow: var(--btn-inset);
 	}
 
 	.btn-register:hover {
-		background-color: #16a34a;
-		box-shadow: 0 6px 20px var(--success-glow);
+		background-color: #166534;
+		box-shadow: var(--btn-inset);
 	}
 
 	/* Spinner */
@@ -520,20 +524,19 @@
 		width: 42px;
 		height: 42px;
 		border-radius: 50%;
-		background: var(--glass-bg);
+		background: var(--bg-secondary);
 		border: 1px solid var(--glass-border);
-		backdrop-filter: blur(12px);
 		cursor: pointer;
 		font-size: 1.2rem;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: all 0.25s ease;
+		transition: border-color 0.15s ease, background 0.15s ease, transform 0.2s ease;
 		z-index: 10;
 	}
 	.login-theme-toggle:hover {
-		transform: scale(1.1) rotate(15deg);
-		box-shadow: 0 0 15px var(--accent-glow);
+		transform: scale(1.06);
+		background: var(--surface-raised);
 		border-color: var(--accent);
 	}
 	.server-config-footer {
@@ -541,19 +544,24 @@
 		text-align: center;
 	}
 
+	/* a quiet link, not a second button under the form */
 	.btn-server-config {
-		background: var(--glass-bg);
-		border: 1px solid var(--glass-border);
-		border-radius: 8px;
-		padding: 0.5rem 1rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		background: none;
+		border: none;
+		border-radius: var(--radius-md);
+		padding: 0.5rem 0.75rem;
 		color: var(--text-dim);
-		font-size: 0.8rem;
+		font-size: 0.875rem;
 		cursor: pointer;
 		transition: all 0.2s ease;
 	}
 
 	.btn-server-config:hover {
 		color: var(--text-main);
-		border-color: var(--accent);
+		background: var(--hover-tint);
 	}
 </style>

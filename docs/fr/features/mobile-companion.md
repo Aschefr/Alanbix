@@ -16,7 +16,7 @@ Sur les écrans de smartphone ou tablettes (`<= 900px`), l'interface s'adapte au
 - **Masquage de la colonne latérale PC** et du Projecteur pour préserver l'espace utile. L'administration reste accessible par son bouton dans la barre supérieure, pour les administrateurs.
 - **Barre supérieure compacte** :
   - Logo et nom de l'événement LAN.
-  - Raccourcis vers les infos de la LAN (📋), le plan de salle (📍), le centre de notifications (🔔) et l'écran des paramètres (⚙️).
+  - Trois boutons de 44 px : le plan de salle, le centre de notifications et **Plus**, un menu qui regroupe les infos de la LAN, la préparation du PC (quand la LAN est reliée à LANCommander), le thème clair ou sombre et l'écran des paramètres. Les organisateurs ont en plus le bouton de l'administration.
 - **Barre de navigation basse fixe** avec 5 onglets tactiles :
   1. `🏠 Accueil` : Onglets rapides **« ⚔️ Mes Matchs »** (cartes d'action prêtes à jouer, adversaire assigné, lien vers le poste et saisie de score) et **« 🌐 Chat Général »**.
   2. `🏆 Tournois` : Consultation des tournois en cours ou ouverts avec navigation tactile dans les arbres de tournoi.

@@ -7,6 +7,8 @@
 	import AdminTournamentsTab from './components/AdminTournamentsTab.svelte';
 	import AdminPlayersTab from './components/AdminPlayersTab.svelte';
 	import AdminSettingsTab from './components/AdminSettingsTab.svelte';
+	import { replaceState } from '$app/navigation';
+	import { isSettingsPage, settingsPageFromLegacy } from './components/settingsPages';
 	import AdminConversationsTab from './components/AdminConversationsTab.svelte';
 	import AdminDiagnosticsTab from './components/AdminDiagnosticsTab.svelte';
 	import AdminAwardsTab from './components/AdminAwardsTab.svelte';
@@ -44,7 +46,13 @@
 
 	let activeTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_tab')) || 'regie';
 	if (activeTab === 'games') activeTab = 'tournaments';
-	let settingsSubTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_subtab')) || 'general';
+	// the open settings page; on a phone the list of pages comes first (null), on a computer the last page used
+	const savedSection = typeof localStorage !== 'undefined' ? localStorage.getItem('admin_settings_section') : null;
+	const phoneWidth = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+	const startParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+	const urlSection = startParams && (startParams.get('section') || settingsPageFromLegacy(startParams.get('subtab')));
+	let settingsSection = isSettingsPage(urlSection) ? urlSection : phoneWidth ? null : (isSettingsPage(savedSection) ? savedSection : 'gs-event');
+	let urlReady = false; // the address is only rewritten once the one we arrived with has been read
 	let selectedConvId = null;
 	let playersInitialQuery = '';
 
@@ -53,7 +61,18 @@
 	let awardsTabRef = null;
 
 	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_tab', activeTab);
-	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_subtab', settingsSubTab);
+	$: if (typeof localStorage !== 'undefined' && settingsSection) localStorage.setItem('admin_settings_section', settingsSection);
+	// the address names the open page, so Back and a shared link land on it
+	$: if (typeof window !== 'undefined' && urlReady) {
+		const url = new URL(window.location.href);
+		const want = activeTab === 'settings' && settingsSection ? settingsSection : null;
+		if ((url.searchParams.get('section') || null) !== want) {
+			if (want) { url.searchParams.set('tab', 'settings'); url.searchParams.set('section', want); }
+			else url.searchParams.delete('section');
+			url.searchParams.delete('subtab');
+			replaceState(url, {});
+		}
+	}
 
 	$: {
 		let baseAdmin = $t('nav_administration');
@@ -134,12 +153,11 @@
 		const params = new URLSearchParams(window.location.search);
 		const tabParam = params.get('tab');
 		const convParam = params.get('conv');
-		const subtabParam = params.get('subtab');
 		const scrollToParam = params.get('scroll_to');
 
 		if (tabParam) activeTab = tabParam;
 		if (convParam) selectedConvId = parseInt(convParam, 10);
-		if (subtabParam) settingsSubTab = subtabParam;
+		urlReady = true;
 
 		if (scrollToParam) {
 			setTimeout(() => {
@@ -168,24 +186,28 @@
 {#if authorized}
 <div class="admin-view">
 	<header class="flex-row justify-between items-center">
-		<h1 class="title-premium page-title-icon"><Icon name="gear" size={22} /> {$t('admin_title')}</h1>
-		<div class="tabs glass" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
+		<div class="admin-heading">
+			<h1 class="title-premium page-title-icon"><span class="zone-icon"><Icon name="gear" size={22} /></span> {$t('admin_title')}</h1>
+			<span class="zone-label"><Icon name="shield-check" size={14} /> {$t('admin_zone_label')}</span>
+		</div>
+		<div class="tabs" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
 			<button class={activeTab === 'regie' ? 'active' : ''} on:click={() => activeTab = 'regie'}>
 				{$t('admin_tab_regie')}
 				{#if regiePending > 0}<span class="regie-badge">{regiePending}</span>{/if}
 			</button>
 			<button class={activeTab === 'tournaments' ? 'active' : ''} on:click={() => activeTab = 'tournaments'}>{$t('admin_tab_tournaments')}</button>
 			<button class={activeTab === 'players' ? 'active' : ''} on:click={() => { activeTab = 'players'; if (playersTabRef) playersTabRef.loadPlayers(); }}>{$t('admin_tab_players')}</button>
-			<button class={activeTab === 'settings' ? 'active' : ''} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
 			<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
 				{$t('admin_tab_chats')}
 				{#if adminUnreadConvsCount > 0}
-					<span class="tab-unread-badge" style="background:#22c55e;color:white;padding:0.1rem 0.4rem;border-radius:10px;font-size: 0.75rem;font-weight:bold;margin-left:0.4rem">{adminUnreadConvsCount}</span>
+					<span class="tab-unread-badge">{adminUnreadConvsCount}</span>
 				{/if}
 			</button>
 			<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
-			<button class={activeTab === 'diagnostics' ? 'active' : ''} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
-			<button class="desktop-only" on:click={() => window.location.href = '/dashboard/admin/languages'}><Icon name="globe" size={15} /> {$t('admin_tab_languages')}</button>
+			<!-- set up before the LAN or repair: kept apart, after the tabs used during the event -->
+			<span class="tabs-sep" aria-hidden="true"></span>
+			<button class="tab-tool" class:active={activeTab === 'settings'} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
+			<button class="tab-tool" class:active={activeTab === 'diagnostics'} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
 		</div>
 	</header>
 
@@ -211,9 +233,9 @@
 		{:else if activeTab === 'players'}
 			<AdminPlayersTab bind:this={playersTabRef} initialQuery={playersInitialQuery} {toast} />
 		{:else if activeTab === 'settings'}
-			<AdminSettingsTab bind:settingsSubTab onDataReset={handleDataReset} {toast} />
+			<AdminSettingsTab bind:section={settingsSection} onDataReset={handleDataReset} {toast} />
 		{:else if activeTab === 'conversations'}
-			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} {toast} />
+			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} onOpenRegie={() => activeTab = 'regie'} {toast} />
 		{:else if activeTab === 'awards'}
 			<AdminAwardsTab bind:this={awardsTabRef} {toast} />
 		{:else if activeTab === 'diagnostics'}
@@ -238,18 +260,28 @@
 {/if}
 
 <style>
-	.admin-view { display: flex; flex-direction: column; gap: 2rem; }
-	.tabs { display: flex; padding: 0.3rem; border-radius: 12px; background: var(--surface-sunken); border: 1px solid var(--glass-border); flex-wrap: wrap; gap: 0.25rem; }
-	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1.1rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 8px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); font-size: var(--fs-sub); font-family: var(--font-main); }
-	.tabs button:hover:not(.active) { color: var(--text-main); background: var(--hover-tint); }
-	.tabs button.active { background: var(--accent-solid); color: white; box-shadow: 0 4px 14px var(--accent-glow); font-weight: 700; }
+	.admin-view { display: flex; flex-direction: column; gap: 1.5rem; }
+	.admin-view > header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+	.admin-heading { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+	.zone-icon { display: inline-flex; color: var(--zone); }
+	.zone-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--zone); }
+	/* first level of the administration: plain tabs, the active one underlined in the action blue */
+	.tabs { display: flex; width: 100%; max-width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--glass-border); border-radius: 0; background: none; flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; scrollbar-width: none; }
+	.tabs::-webkit-scrollbar { display: none; }
+	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; padding: 0 0.75rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s ease, box-shadow 0.15s ease; font-size: 0.875rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
+	.tabs button:hover:not(.active) { color: var(--text-main); }
+	/* the active tab says where you are: underlined in the administration's amber (actions stay blue) */
+	.tabs button.active { color: var(--text-main); box-shadow: inset 0 -2px 0 var(--zone); font-weight: 700; }
+	.tabs-sep { flex: 0 0 auto; width: 1px; align-self: center; height: 1.25rem; margin: 0 0.35rem 0 auto; background: var(--glass-border); }
+	.tabs button.tab-tool:not(.active) { color: var(--text-muted); }
+	.tab-unread-badge { margin-left: 0.15rem; min-width: 1.25rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: var(--success); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
 
 	/* Toast System */
 	.toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column; gap: 0.75rem; pointer-events: none; }
-	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: 12px; backdrop-filter: blur(16px); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0,0,0,0.4); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
-	.toast.success { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981; }
-	.toast.error { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
-	.toast.info { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); color: var(--accent); }
+	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: var(--popover-shadow); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
+	.toast.success { border-color: rgba(34, 197, 94, 0.45); color: var(--success); }
+	.toast.error { border-color: rgba(239, 68, 68, 0.45); color: var(--danger); }
+	.toast.info { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
 	.toast-icon { font-size: 1rem; }
 	.toast-msg { flex-grow: 1; }
 
@@ -264,28 +296,28 @@
 		from { opacity: 1; transform: translateX(0) scale(1); }
 		to { opacity: 0; transform: translateX(80px) scale(0.9); }
 	}
-	.setup-banner { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--glass-border)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised)); }
-	.setup-banner-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+	.setup-banner { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--glass-border)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--accent) 7%, var(--bg-secondary)); }
+	.setup-banner-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
 	.setup-banner-text { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 	.setup-banner-text span { font-size: 0.88rem; color: var(--text-dim); line-height: 1.45; }
 	.setup-banner-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 	.setup-banner-actions .btn-primary { text-decoration: none; white-space: nowrap; }
-	.btn-quiet-sm { background: transparent; border: none; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.7rem; border-radius: 8px; cursor: pointer; }
+	.btn-quiet-sm { background: transparent; border: none; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.45rem 0.7rem; border-radius: var(--radius-md); cursor: pointer; }
 	.btn-quiet-sm:hover { color: var(--text-main); background: var(--hover-tint); }
 	@media (max-width: 600px) {
 		.setup-banner { flex-wrap: wrap; padding: 0.9rem; gap: 0.75rem; }
 		.setup-banner-icon { display: none; }
 		.setup-banner-actions { width: 100%; justify-content: flex-end; }
 	}
-	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-left: 0.4rem; }
+	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; margin-left: 0.3rem; }
 	/* Phone: title above, tabs as one horizontally scrollable strip */
 	@media (max-width: 900px) {
 		.admin-view { gap: 0.75rem; }
 		.admin-view > header { flex-direction: column; align-items: stretch; gap: 0.5rem; }
 		.admin-view h1 { font-size: 1.35rem; margin: 0; }
-		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0.2rem; }
+		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 		.tabs::-webkit-scrollbar { display: none; }
-		.tabs button { flex-shrink: 0; white-space: nowrap; padding: 0.5rem 0.85rem; }
+		.tabs button { flex-shrink: 0; white-space: nowrap; padding: 0 0.7rem; }
 		/* the translation editor is for computers only */
 		.tabs button.desktop-only { display: none; }
 		/* the edges that hide other tabs fade out */
@@ -308,7 +340,7 @@
 		/* Exception: the AI conversations list stays in its own scrolling frame so the admin calls below stay close */
 		.tab-content :global(section.glass.conv-list) {
 			max-height: min(55vh, 460px) !important; overflow-y: auto !important; overscroll-behavior: contain;
-			border: 1px solid var(--glass-border); border-radius: 12px; padding: 0.5rem 0.6rem !important;
+			border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 0.5rem 0.6rem !important;
 			background: var(--surface-sunken);
 		}
 	}

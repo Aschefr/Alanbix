@@ -30,6 +30,7 @@ _round_robin_idx = 0
 _active_requests = {}  # url -> int (active generation count)
 
 MIN_CONTEXT_WINDOW = 16384
+DEFAULT_TEMPERATURE = 0.2  # the value the admin page recommends; also what a chat used when none was saved
 
 
 def get_effective_config(db: Session):
@@ -65,6 +66,9 @@ def get_effective_config(db: Session):
             val["think_chat"] = True
         if "think_tasks" not in val:
             val["think_tasks"] = False
+        # Saved before the slider existed, or never set: the page showed "NaN" and the chat used 0.2 anyway
+        if not isinstance(val.get("temperature"), (int, float)):
+            val["temperature"] = DEFAULT_TEMPERATURE
         # The instructions and tool definitions alone take ~6,000 tokens: below 16K little is left
         try:
             val["context_window"] = max(int(val.get("context_window") or MIN_CONTEXT_WINDOW), MIN_CONTEXT_WINDOW)
@@ -88,6 +92,7 @@ def get_effective_config(db: Session):
         "context_window": MIN_CONTEXT_WINDOW,
         "think_chat": True,
         "think_tasks": False,
+        "temperature": DEFAULT_TEMPERATURE,
     }
 
 def get_instances(db: Session):

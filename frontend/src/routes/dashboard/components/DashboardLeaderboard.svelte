@@ -1,7 +1,7 @@
 <script>
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '$lib/i18nStore';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 
 	export let stats = { leaderboard: [] };
 	export let teamLeaderboard = [];
@@ -55,7 +55,7 @@
 						<span class="lb-delta {getRankDelta(entry.username, i).type}">{getRankDelta(entry.username, i).text}</span>
 					{/if}
 					<div class="lb-score">
-						<span class="score-val">{formatPoints(entry.points)}</span>
+						<span class="score-val">{$fmtPts(entry.points)}</span>
 						<span class="score-label">{$t('lb_points_short')}</span>
 					</div>
 				</div>
@@ -73,7 +73,7 @@
 						<span class="lb-sub">{team.member_count}{$t('dash_lb_member_suffix', { plural: team.member_count > 1 ? 's' : '' })} {expandedTeamIdx === i ? '▲' : '▼'}</span>
 					</div>
 					<div class="lb-score">
-						<span class="score-val">{formatPoints(team.score)}</span>
+						<span class="score-val">{$fmtPts(team.score)}</span>
 						<span class="score-label">{$t('lb_points_short')}</span>
 					</div>
 				</div>
@@ -83,7 +83,7 @@
 							<!-- svelte-ignore a11y-click-events-have-key-events -->
 							<div class="team-member-row clickable" on:click={() => handlePlayerClick(member.username)} style="cursor: pointer;">
 								<span class="tm-name">👤 {member.username}</span>
-								<span class="tm-pts">{formatPoints(member.points)} {$t('common_pts')}</span>
+								<span class="tm-pts">{$fmtPts(member.points)} {$t('common_pts')}</span>
 							</div>
 						{/each}
 					</div>
@@ -99,7 +99,7 @@
 	.panel {
 		display: flex;
 		flex-direction: column;
-		border-radius: 16px;
+		border-radius: var(--radius-lg);
 		overflow: hidden;
 		min-height: 0;
 	}
@@ -131,16 +131,16 @@
 		align-items: center;
 		gap: 0.6rem;
 		padding: 0.6rem 0.5rem;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		margin-bottom: 0.3rem;
 		transition: background 0.15s;
-		border-left: 3px solid transparent;
+		border: 1px solid transparent;
 	}
 	.lb-row:hover {
 		background: var(--hover-tint);
 	}
 	.lb-row.top-3 {
-		border-left-color: var(--accent);
+		border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 		background: var(--accent-soft);
 	}
 	.lb-rank {

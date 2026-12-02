@@ -82,21 +82,20 @@ Les joueurs éliminés en poules sont classés derrière ceux de la phase finale
 
 ## ⚙️ Les Mécaniques de Match et de Score
 
-### L'arbre en grand (sur ordinateur)
-Sur ordinateur, l'arbre prend toute la page des tournois. Il ne reste au-dessus qu'une barre avec le nom du tournoi et, pour un joueur qui a un match à jouer, la saisie rapide de son score.
+### La page d'un tournoi (sur ordinateur)
+En haut, une en-tête illustrée par l'image du jeu donne le nom du tournoi, son état, le jeu et le format ; pour un joueur qui a un match à jouer, la saisie rapide de son score vient juste dessous, puis l'arbre occupe le reste de la page.
 
-* **Changer de tournoi** : le bouton `Tournois` de la barre affiche la liste des tournois à gauche de la page, la même que dans la vue complète. Elle reste affichée pendant qu'on passe d'un tournoi à l'autre ; un second clic la referme et rend la place à l'arbre.
-* **`Règles`, `Joueurs`, `Classement live`** : les informations qui ne sont plus affichées en permanence s'ouvrent depuis la barre. Un administrateur a en plus, sous la barre, une ligne avec ses actions directes (lancer, terminer, réinitialiser, masquer, éditer ; terminer et réinitialiser demandent une confirmation sur place) ; le bouton `Admin` de la barre la replie pour rendre la place à l'arbre.
-* **`Vue complète`** : revient à la page d'avant, avec la liste des tournois à gauche, le bandeau du jeu et les détails. Le bouton `Arbre en grand` y ramène à l'arbre.
-* **Réglage** : le choix est gardé par navigateur. Il se règle aussi dans `Paramètres` → `Apparence & Langue` → `Arbre de tournoi en grand`, activé par défaut.
+* **Changer de tournoi** : la liste des tournois est rangée à gauche de la page. Le bouton `Tournois` de l'en-tête la replie pour donner toute la largeur à l'arbre, et la rouvre ; ce choix est gardé par navigateur.
+* **`Règles`, `Joueurs`, `Classement live`** : ces informations s'ouvrent depuis l'en-tête.
+* **Administration** : un administrateur a, sous l'en-tête, une ligne avec ses actions directes (lancer, terminer, réinitialiser, masquer, éditer ; terminer et réinitialiser demandent une confirmation sur place). Le bouton `Admin` de l'en-tête la replie ; ce choix est gardé lui aussi.
 
-Un tournoi encore ouvert aux inscriptions garde la même barre, avec le bouton `Rejoindre` (ou `Se désinscrire`), et affiche dessous les inscrits et les équipes à la place de l'arbre. Sur téléphone, rien ne change : l'affichage y donnait déjà la place à l'arbre.
+Un tournoi encore ouvert aux inscriptions garde la même en-tête, avec le bouton `Rejoindre` (ou `Se désinscrire`, qui demande une confirmation), et affiche dessous les inscrits et les équipes à la place de l'arbre. Sur téléphone, des pastilles sous le sélecteur ouvrent les règles, les joueurs, le classement et l'administration.
 
 ### Les tournois sur l'accueil
 Sur ordinateur, l'onglet **Tournois en cours** de l'accueil montre une carte par tournoi : le jeu, le nombre de joueurs, l'avancement (matchs joués sur le total) et, pour le joueur connecté, s'il a un match à jouer et contre qui. Un clic sur la carte ouvre l'arbre du tournoi. Les tournois en cours viennent d'abord, puis ceux ouverts aux inscriptions, puis les tournois terminés.
 
 ### Identification visuelle du joueur
-Le pseudo du joueur connecté (ou le nom de son équipe globale/de tournoi) est mis en surbrillance dans l'arbre du tournoi avec un fond bleu accent et une bordure latérale distinctive, adapté aux thèmes clair et sombre, pour tous les formats de bracket (Single/Double Élim, Round Robin, FFA).
+Le pseudo du joueur connecté (ou le nom de son équipe globale/de tournoi) est mis en surbrillance dans l'arbre du tournoi avec un fond teinté et un contour fin, adapté aux thèmes clair et sombre, pour tous les formats de bracket (Single/Double Élim, Round Robin, FFA).
 
 ### La Saisie et le Verrouillage Automatique (🔒)
 * **Qui peut saisir ?** N'importe quel joueur participant au match concerné (si l'adversaire est déterminé), ou un Administrateur. La page d'accueil et la Régie proposent aussi cette saisie.

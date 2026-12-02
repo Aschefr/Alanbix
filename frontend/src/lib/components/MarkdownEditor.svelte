@@ -160,7 +160,7 @@
 	.md-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 	.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--glass-border); background: var(--hover-tint); }
 	.md-modes { display: inline-flex; gap: 0.2rem; }
-	.md-mode { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+	.md-mode { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--text-dim); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 	.md-mode.active { background: var(--bg-secondary, var(--input-bg)); border-color: var(--glass-border); color: var(--text-main); }
 	.md-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem; }
 	.md-tool { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 6px; background: transparent; color: var(--text-dim); cursor: pointer; }

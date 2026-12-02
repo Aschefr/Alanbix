@@ -21,7 +21,7 @@ To reconcile application updates and local customizations made by organizers:
 
 ## 🖥️ The Language Administration Interface
 
-Accessible via the **Administration › Languages** tab (or the `/dashboard/admin/languages` route).
+Accessible on a computer via **Administration › Settings › Translations** (the old `/dashboard/admin/languages` address leads there). The LAN's language and the players' choice are set on the **Settings › Event** page.
 
 ![Language management](../../../screenshots/en/admin_languages.png)
 

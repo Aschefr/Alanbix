@@ -12,6 +12,7 @@
 		menuOpenId = id;
 	}
 	import CreateTournamentWizard from '$lib/components/CreateTournamentWizard.svelte';
+	import { monogram, coverStyle } from '$lib/monogram';
 	import EditTournamentModal from '$lib/components/EditTournamentModal.svelte';
 	import AddGameModal from '$lib/components/AddGameModal.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -191,7 +192,8 @@
 
 	// Live state of a running tournament for the admin list (replaces the coefficient string)
 	// On a phone the creation card is folded to a single header line above the list of tournaments
-	let wizardOpen = typeof window === 'undefined' || window.innerWidth > 1100;
+	// the creation form opens from "Create a tournament"; the list keeps the whole width the rest of the time
+	let wizardOpen = false;
 
 	function liveState(tr) {
 		const cfg = tr.config || {};
@@ -217,21 +219,19 @@
 
 <div class="admin-grid">
 	<section class="wizard glass" class:folded={!wizardOpen}>
-		<button type="button" class="list-header wizard-toggle" aria-expanded={wizardOpen} on:click={() => wizardOpen = !wizardOpen}>
-			<div class="flex-row items-center gap-3">
-				<div class="list-icon"><Icon name="sparkles" size={20} /></div>
-				<div>
-					<h2>{$t("admin_tourneys_wizard")}</h2>
-					<span class="list-sub">{$t("admin_tourneys_wizard_subtitle")}</span>
-				</div>
+		<div class="list-header">
+			<div>
+				<h2>{$t("admin_tourneys_wizard")}</h2>
+				<span class="list-sub">{$t("admin_tourneys_wizard_subtitle")}</span>
 			</div>
-			<span class="wizard-chevron"><Icon name={wizardOpen ? 'chevron-up' : 'chevron-down'} size={18} /></span>
-		</button>
+			<button type="button" class="wizard-close" on:click={() => wizardOpen = false} title={$t('common_close')} aria-label={$t('common_close')}><Icon name="x" size={18} /></button>
+		</div>
 		<div class="wizard-body">
 		<CreateTournamentWizard 
 			{games} 
 			onSuccess={() => {
 				toast(get(t)('tourneys_toast_joined'), 'success');
+				wizardOpen = false;
 				onReload();
 			}} 
 			onGameCreated={async () => {
@@ -245,24 +245,22 @@
 	<div class="flex-col gap-6" style="display:flex; flex-direction:column; gap:1.5rem;">
 		<section class="list glass">
 			<div class="list-header">
-				<div class="flex-row items-center gap-3">
-					<div class="list-icon"><Icon name="trophy" size={20} /></div>
-					<div>
-						<h2>{$t("admin_tourneys_mgmt")}</h2>
-						<span class="list-sub">{$t("admin_tourneys_mgmt_subtitle")}</span>
-					</div>
+				<div>
+					<h2>{$t("admin_tourneys_mgmt")} <span class="list-count">{tournaments.length}</span></h2>
+					<span class="list-sub">{$t("admin_tourneys_mgmt_subtitle")}</span>
 				</div>
-				<span class="badge-count">{tournaments.length} {$t("admin_tourneys_active", { plural: tournaments.length > 1 ? "s" : "" })}</span>
+				{#if !wizardOpen}
+					<button type="button" class="btn-primary btn-ic" on:click={() => { wizardOpen = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name="plus" size={15} /> {$t("admin_tourneys_wizard")}</button>
+				{/if}
 			</div>
 			
 			<div class="item-list">
 				{#each tournaments as tourney}
+					{@const tGame = games.find(g => g.id === tourney.game_id)}
 					<div class="admin-item-card glass-hover">
 						<div class="card-top-row">
-							<div class="game-mini-thumb" style="background-image: url({mediaThumb(games.find(g => g.id === tourney.game_id)?.image_url, 160)})">
-								{#if !games.find(g => g.id === tourney.game_id)?.image_url}
-									<span class="thumb-placeholder"><Icon name="gamepad" size={20} /></span>
-								{/if}
+							<div class="game-mini-thumb" class:monogram={!tGame?.image_url} style={coverStyle(tGame?.image_url ? mediaThumb(tGame.image_url, 160) : '', tGame?.name)} aria-hidden="true">
+								{#if !tGame?.image_url}<span class="mono-letters">{monogram(tGame?.name)}</span>{/if}
 							</div>
 							<div class="item-info">
 								<div class="flex-row items-center gap-2">
@@ -349,7 +347,6 @@
 		<section class="list glass">
 			<div class="list-header">
 				<div class="flex-row items-center gap-3">
-					<div class="list-icon"><Icon name="gamepad" size={20} /></div>
 					<div>
 						<h2>{$t("admin_games_library")}</h2>
 						<span class="list-sub">{games.length > 1 ? $t("admin_games_library_count_many", { count: games.length }) : $t("admin_games_library_count_1", { count: games.length })}</span>
@@ -360,8 +357,8 @@
 			<div class="game-gallery">
 				{#each games as g}
 					<div class="game-card glass">
-						<div class="game-thumb" style="background-image: url({mediaThumb(g.image_url, 320)})">
-							{#if !g.image_url}<span class="thumb-placeholder"><Icon name="gamepad" size={24} /></span>{/if}
+						<div class="game-thumb" class:monogram={!g.image_url} style={coverStyle(g.image_url ? mediaThumb(g.image_url, 320) : '', g.name)}>
+							{#if !g.image_url}<span class="mono-letters">{monogram(g.name)}</span>{/if}
 							<div class="game-card-actions" class:is-confirming={deleteConfirmGameId === g.id}>
 								<button class="game-action-btn edit" on:click={() => openEditGame(g)} title="{$t('admin_tourneys_tooltip_edit')}" aria-label="{$t('admin_tourneys_tooltip_edit')}"><Icon name="pencil" size={14} /></button>
 								{#if deleteConfirmGameId === g.id}
@@ -505,16 +502,13 @@
 />
 
 <style>
-	.admin-grid { display: grid; grid-template-columns: minmax(380px, 1fr) 2fr; gap: 2rem; }
-	@media (max-width: 1100px) {
-		.admin-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-		.wizard.folded .wizard-body { display: none; }
-		.wizard.folded .list-header { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
-	}
-	.wizard-toggle { width: 100%; background: none; border-left: none; border-right: none; border-top: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-	.wizard-chevron { display: none; color: var(--text-dim); }
-	@media (max-width: 1100px) { .wizard-chevron { display: inline-flex; } }
-	@media (min-width: 1101px) { .wizard-toggle { cursor: default; pointer-events: none; } }
+	.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+	/* folded = hidden, its state kept (a half-filled form survives closing) */
+	.wizard.folded { display: none; }
+	.wizard { max-width: 760px; }
+	.wizard-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: none; color: var(--text-dim); cursor: pointer; }
+	.wizard-close:hover { color: var(--text-main); background: var(--hover-tint); }
+	.list-count { margin-left: 0.35rem; font-family: var(--font-main); font-size: 0.875rem; font-weight: 600; color: var(--text-dim); }
 	@media (max-width: 640px) {
 		.wizard, .list { padding: 1rem; }
 		.card-top-row { flex-wrap: wrap; gap: 0.6rem 0.8rem; }
@@ -529,12 +523,11 @@
 	.list-sub { font-size: 0.875rem; color: var(--text-dim); }
 	.btn-compact { padding: 0.4rem 0.8rem; font-size: 0.8125rem; }
 	.delete-text { margin: 0; font-size: 0.9375rem; color: var(--text-main); line-height: 1.5; }
-	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
-	.admin-item-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
-	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
+	.admin-item-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
+	.admin-item-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
-	.game-mini-thumb { width: 50px; height: 50px; border-radius: 8px; background-size: cover; background-position: center; border: 1px solid var(--glass-border); flex-shrink: 0; }
-	.thumb-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-dim); background: var(--surface-sunken); border-radius: 8px; }
+	.game-mini-thumb { width: 50px; height: 50px; border-radius: var(--radius-md); background-size: cover; background-position: center; border: 1px solid var(--glass-border); flex-shrink: 0; }
+	.thumb-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-md); }
 	.item-info { flex-grow: 1; min-width: 0; }
 	/* name and badges wrap onto several lines instead of running under the action buttons */
 	.item-info > .flex-row { flex-wrap: wrap; row-gap: 0.3rem; }
@@ -543,12 +536,15 @@
 	.item-name { font-weight: 700; font-size: 0.9375rem; }
 	.item-meta { font-size: 0.8125rem; color: var(--text-dim); margin-top: 0.2rem; }
 	.item-actions { display: flex; flex-direction: row; gap: 0.4rem; align-items: center; flex-shrink: 0; }
-	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: 20px; }
-	.status-pill-sm.open { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
-	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
-	.status-pill-sm.done { background: rgba(100,116,139,0.1); color: var(--text-muted); border: 1px solid rgba(100,116,139,0.2); }
-	.status-pill-sm.closed { background: rgba(139,92,246,0.1); color: #a78bfa; border: 1px solid rgba(139,92,246,0.2); }
-	.btn-icon-edit { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+	/* the state reads as coloured text, like the tournament list on the players' side */
+	.status-pill-sm { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 700; }
+	/* states keep the players' side colours: "open" stays blue, amber here means an action */
+	.status-pill-sm.open { color: #60a5fa; }
+	:global([data-theme="light"]) .status-pill-sm.open { color: #1d4ed8; }
+	.status-pill-sm.running { color: var(--success); }
+	.status-pill-sm.done, .status-pill-sm.closed { color: var(--text-dim); }
+	.status-pill-sm.hidden-pill { color: var(--warning); }
+	.btn-icon-edit { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: var(--radius-md); transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 	.hidden-pill { display: inline-flex; align-items: center; gap: 0.25rem; background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); }
 	.btn-icon-edit.is-on { color: var(--warning); border-color: var(--warning); }
 	/* Phone: one visible action (edit) and a "more" menu; delete is set apart at the bottom of the menu */
@@ -556,7 +552,7 @@
 	.more-wrap { position: relative; }
 	.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 230px; display: flex; flex-direction: column; padding: 0.3rem; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--glass-border-highlight, var(--glass-border)); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
 	.more-menu.up { top: auto; bottom: calc(100% + 6px); }
-	.more-menu button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.7rem 0.75rem; border: none; border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+	.more-menu button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.7rem 0.75rem; border: none; border-radius: var(--radius-md); background: transparent; color: var(--text-main); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
 	.more-menu button:hover { background: var(--hover-tint); }
 	.more-menu button.danger { color: var(--danger); }
 	.more-menu button.danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); }
@@ -570,17 +566,17 @@
 		.game-mini-thumb { width: 44px; height: 44px; }
 		.item-name { font-size: 0.9rem; }
 	}
-	.btn-icon-edit:hover { background: rgba(59, 130, 246, 0.2); color: var(--accent); border-color: var(--accent); }
-	.btn-icon-danger { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+	.btn-icon-edit:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); border-color: var(--accent); }
+	.btn-icon-danger { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: var(--radius-md); transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 	.btn-icon-danger:hover { background: rgba(239, 68, 68, 0.2); color: var(--danger); border-color: var(--danger); }
-	.confirm-delete-row { display: flex; align-items: center; gap: 0.4rem; background: rgba(239,68,68,0.05); padding: 0.3rem 0.5rem; border-radius: 8px; border: 1px dashed rgba(239,68,68,0.2); }
+	.confirm-delete-row { display: flex; align-items: center; gap: 0.4rem; background: rgba(239,68,68,0.05); padding: 0.3rem 0.5rem; border-radius: var(--radius-md); border: 1px dashed rgba(239,68,68,0.2); }
 	.btn-danger-sm { background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 	.btn-danger-sm:hover { background: rgba(239,68,68,0.35); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; }
 	.empty-icon { color: var(--text-muted); opacity: 0.6; display: inline-flex; }
 	.empty-list p { color: var(--text-dim); font-weight: 600; margin: 0; }
 	.game-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-top: 1rem; }
-	.game-card { overflow: hidden; border: 1px solid var(--glass-border); border-radius: 12px; transition: all 0.2s; }
+	.game-card { overflow: hidden; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); transition: all 0.2s; }
 	.game-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 	.game-thumb { height: 95px; background-size: cover; background-position: center; position: relative; display: flex; align-items: center; justify-content: center; }
 	.game-info { padding: 0.5rem; text-align: center; font-size: 0.8125rem; font-weight: 600; }
@@ -588,21 +584,21 @@
 	.game-card-actions { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; gap: 0.3rem; opacity: 0; transition: opacity 0.2s; }
 	.game-card:hover .game-card-actions, .game-card-actions.is-confirming { opacity: 1 !important; pointer-events: auto !important; }
 	.game-action-btn { width: 28px; height: 28px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.5); color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
-	.game-action-btn.edit:hover { background: rgba(59,130,246,0.4); border-color: var(--accent); }
+	.game-action-btn.edit:hover { background: color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent); }
 	.game-action-btn.delete:hover { background: rgba(239,68,68,0.4); border-color: var(--danger); }
 	.game-action-btn.confirm { background: rgba(239,68,68,0.5); border-color: var(--danger); }
 	.game-action-btn.cancel { background: rgba(100,116,139,0.4); }
-	.prompt-preview-panel { margin-top: 0.75rem; border: 1px solid rgba(139,92,246,0.25); border-radius: 12px; background: rgba(139,92,246,0.04); overflow: hidden; }
+	.prompt-preview-panel { margin-top: 0.75rem; border: 1px solid rgba(139,92,246,0.25); border-radius: var(--radius-lg); background: rgba(139,92,246,0.04); overflow: hidden; }
 	.prompt-preview-header { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.8rem; background: rgba(139,92,246,0.08); border-bottom: 1px solid rgba(139,92,246,0.15); font-size: 0.75rem; font-weight: 700; color: #a78bfa; }
 	.prompt-token-badge { font-size: 0.75rem; font-weight: 800; background: rgba(139,92,246,0.15); color: #a78bfa; padding: 0.15rem 0.5rem; border-radius: 6px; border: 1px solid rgba(139,92,246,0.25); }
 	.prompt-preview-textarea { width: 100%; min-height: 200px; max-height: 400px; background: var(--surface-sunken); border: none; padding: 0.8rem; color: var(--text-main); font-size: 0.75rem; font-family: monospace; line-height: 1.5; resize: vertical; }
 	.prompt-preview-textarea:focus { outline: none; }
-	.danger-warning-box { background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 12px; padding: 1rem 1.1rem; }
+	.danger-warning-box { background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: var(--radius-lg); padding: 1rem 1.1rem; }
 	.danger-warning-box strong.warn-title { color: var(--danger); font-size: 0.9375rem; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
 	.danger-warning-box ul { margin: 0.8rem 0; padding-left: 1.5rem; }
 	.danger-warning-box li { color: var(--text-main); font-size: 0.875rem; margin-bottom: 0.3rem; }
 	.status-badge { font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 4px; text-transform: uppercase; margin-left: 0.3rem; }
-	.status-badge.open { background: rgba(59,130,246,0.15); color: #3b82f6; }
+	.status-badge.open { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
 	.status-badge.running { background: rgba(16,185,129,0.15); color: #10b981; }
 	.status-badge.done { background: rgba(139,92,246,0.15); color: #8b5cf6; }
 	.status-badge.closed { background: rgba(107,114,128,0.15); color: #9ca3af; }

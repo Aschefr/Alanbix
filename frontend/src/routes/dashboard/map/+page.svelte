@@ -2,12 +2,13 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { t } from '$lib/i18nStore';
 	import { get } from 'svelte/store';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
 	import { page } from '$app/stores';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { wsMessageStore } from '$lib/ws';
 	import { SEAT_SIZE, SEAT_RING, TABLE_DEPTH, firstFreeSlot, autoSeatLayout, FURNITURE_TYPES as ROOM_ELEMENTS, furnitureIcon } from '$lib/roomLayout';
+	import { clip, teamColor } from '$lib/seatText';
 
 	let layout = { seats: [], tables: [], furniture: [] };
 
@@ -39,6 +40,11 @@
 
 	// Pan & Zoom
 	let vbX = 0, vbY = 0, vbW = 900, vbH = 600;
+	// On-screen size of one map unit. Below ~1, an 11-unit name would print under 11 px: the seats then show
+	// only their number and the team chip (the full name stays in the tooltip and the seat card).
+	let canvasW = 0, canvasH = 0;
+	$: mapScale = canvasW && canvasH ? Math.min(canvasW / vbW, canvasH / vbH) : 1;
+	$: overview = mapScale < 0.95;
 	let isPanning = false;
 	let panMoved = false;
 	let panStart = { x: 0, y: 0 };
@@ -96,7 +102,9 @@
 		// Handle ?highlight=SEAT_ID from bracket seat badges
 		const hlParam = $page.url.searchParams.get('highlight');
 		if (!hlParam) {
-			resetView();
+			// open on the player's own seat at a readable size; the whole room stays one tap away ("Recentrer")
+			await tick();
+			if (!focusMySeat()) resetView();
 		}
 		if (hlParam) {
 			const targetSeat = layout.seats.find(s => s.id === hlParam);
@@ -787,8 +795,24 @@
 	function onMouseUp(e) {
 		guides = [];
 		gapMarks = [];
-		if (isPanning) { isPanning = false; return; }
+		if (isPanning) {
+			if (panLiveVb) { vbX = panLiveVb.x; vbY = panLiveVb.y; panLiveVb = null; }
+			panCache = null;
+			isPanning = false;
+			return;
+		}
 		dragging = null;
+	}
+
+	// Cached SVG scale during a pan so mousemove/touchmove never force getScreenCTM() or Svelte flushes per pixel
+	let panCache = null;
+	let panLiveVb = null;
+	function capturePanCache() {
+		const svg = document.querySelector('.room-canvas');
+		if (!svg) return null;
+		const ctm = svg.getScreenCTM();
+		if (!ctm || !ctm.a || !ctm.d) return null;
+		return { svg, a: ctm.a, d: ctm.d };
 	}
 
 	// --- Pan & Zoom ---
@@ -821,6 +845,8 @@
 			isPanning = true;
 			panStart = { x: e.clientX, y: e.clientY };
 			panVbStart = { x: vbX, y: vbY };
+			panLiveVb = null;
+			panCache = capturePanCache();
 			panMoved = false;
 			return;
 		}
@@ -828,6 +854,8 @@
 		isPanning = true;
 		panStart = { x: e.clientX, y: e.clientY };
 		panVbStart = { x: vbX, y: vbY };
+		panLiveVb = null;
+		panCache = capturePanCache();
 		panMoved = false;
 	}
 
@@ -836,12 +864,12 @@
 		const rawDx = e.clientX - panStart.x;
 		const rawDy = e.clientY - panStart.y;
 		if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) panMoved = true;
-		const svg = document.querySelector('.room-canvas');
-		const ctm = svg.getScreenCTM();
-		const dx = rawDx / ctm.a;
-		const dy = rawDy / ctm.d;
-		vbX = panVbStart.x - dx;
-		vbY = panVbStart.y - dy;
+		const cache = panCache || (panCache = capturePanCache());
+		if (!cache) return;
+		const nx = panVbStart.x - rawDx / cache.a;
+		const ny = panVbStart.y - rawDy / cache.d;
+		panLiveVb = { x: nx, y: ny };
+		cache.svg.setAttribute('viewBox', `${nx} ${ny} ${vbW} ${vbH}`);
 	}
 	// Touch pan & pinch-zoom state
 	let touchInitialDist = 0;
@@ -865,7 +893,11 @@
 			panMoved = false;
 			panStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
 			panVbStart = { x: vbX, y: vbY };
+			panLiveVb = null;
+			panCache = capturePanCache();
 		} else if (e.touches.length === 2) {
+			if (panLiveVb) { vbX = panLiveVb.x; vbY = panLiveVb.y; panLiveVb = null; }
+			panCache = null;
 			isPanning = false;
 			panMoved = true;
 			touchInitialDist = getTouchDist(e.touches[0], e.touches[1]);
@@ -891,13 +923,12 @@
 			const rawDx = e.touches[0].clientX - panStart.x;
 			const rawDy = e.touches[0].clientY - panStart.y;
 			if (Math.abs(rawDx) > 4 || Math.abs(rawDy) > 4) panMoved = true;
-			const svg = document.querySelector('.room-canvas');
-			if (svg) {
-				const ctm = svg.getScreenCTM();
-				const dx = rawDx / ctm.a;
-				const dy = rawDy / ctm.d;
-				vbX = panVbStart.x - dx;
-				vbY = panVbStart.y - dy;
+			const cache = panCache || (panCache = capturePanCache());
+			if (cache) {
+				const nx = panVbStart.x - rawDx / cache.a;
+				const ny = panVbStart.y - rawDy / cache.d;
+				panLiveVb = { x: nx, y: ny };
+				cache.svg.setAttribute('viewBox', `${nx} ${ny} ${vbW} ${vbH}`);
 			}
 			e.preventDefault();
 		} else if (e.touches.length === 2 && touchInitialDist > 0) {
@@ -916,14 +947,17 @@
 	}
 
 	function onTouchEnd(e) {
+		if (panLiveVb) { vbX = panLiveVb.x; vbY = panLiveVb.y; panLiveVb = null; }
 		if (e.touches.length === 0) {
 			isPanning = false;
+			panCache = null;
 			touchInitialDist = 0;
 		} else if (e.touches.length === 1) {
 			touchInitialDist = 0;
 			isPanning = true;
 			panStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
 			panVbStart = { x: vbX, y: vbY };
+			panCache = capturePanCache();
 		}
 	}
 
@@ -943,6 +977,18 @@
 		vbY = cy - vbH / 2;
 		highlightedSeat = targetSeatId;
 		setTimeout(() => { if (highlightedSeat === targetSeatId) highlightedSeat = null; }, 4000);
+	}
+
+	// Readable view around the player's seat (names at least 11 px), without the highlight of "Center".
+	function focusMySeat() {
+		const mySeat = layout.seats.find(s => s.id === (selectedSeat || user?.seat_id));
+		if (!mySeat || !canvasW || !canvasH) return false;
+		const scale = 1.25;
+		vbW = canvasW / scale;
+		vbH = canvasH / scale;
+		vbX = mySeat.x + SEAT_SIZE / 2 - vbW / 2;
+		vbY = mySeat.y + SEAT_SIZE / 2 - vbH / 2;
+		return true;
 	}
 
 	function selectSeatInfo(seat) {
@@ -1151,7 +1197,7 @@
 		</div>
 	</div>
 
-	<div class="canvas-wrapper glass" on:contextmenu|preventDefault>
+	<div class="canvas-wrapper glass" bind:clientWidth={canvasW} bind:clientHeight={canvasH} on:contextmenu|preventDefault>
 		{#if editMode && selectedItem}
 			<div class="inspector" role="region" aria-label={$t('map_panel_title')}>
 				<div class="insp-head">
@@ -1191,6 +1237,8 @@
 		<svg 
 			viewBox="{vbX} {vbY} {vbW} {vbH}" 
 			class="room-canvas {editMode ? 'edit-mode' : ''}"
+			class:panning={isPanning && panMoved}
+			class:overview
 			on:mousemove={(e) => { onPanMove(e); onMouseMove(e); }}
 			on:mouseup={onMouseUp}
 			on:mouseleave={onMouseUp}
@@ -1389,22 +1437,36 @@
 					<clipPath id="clip-{seat.id}">
 						<rect x={seat.x + 2} y={seat.y} width={SEAT_SIZE - 4} height={SEAT_SIZE}/>
 					</clipPath>
+					{#if occupant}<title>{occupant.username}{occupant.team_name ? ` · ${occupant.team_name}` : ''}</title>{/if}
 					<rect x={seat.x} y={seat.y} width={SEAT_SIZE} height={SEAT_SIZE} rx="8" class="seat-rect"/>
 					<g clip-path="url(#clip-{seat.id})">
-						<text x={scx} y={seat.y + 13} text-anchor="middle" class="seat-label">{seatNumber(seat.id)}</text>
+						{#if overview && !editMode}
+							<!-- whole room on screen: the number as large as the tile allows, the team as a chip -->
+							<text x={scx} y={seat.y + (occupant?.team_name ? 30 : 33)} text-anchor="middle" class="seat-label seat-label-big">{seatNumber(seat.id)}</text>
+							{#if occupant?.team_name}
+								<circle cx={scx} cy={seat.y + 41} r="4" fill={teamColor(occupant.team_name)} class="seat-team-chip" />
+							{/if}
+						{:else}
+						<text x={scx} y={seat.y + 11} text-anchor="middle" class="seat-label">{seatNumber(seat.id)}</text>
 						{#if occupant}
-							<text x={scx} y={seat.y + 28} text-anchor="middle" class="seat-player"
-								textLength={occupant.username.length > 7 ? SEAT_SIZE - 6 : null}
+							{@const shown = clip(occupant.username, 10)}
+							<!-- the name as large as the tile allows; a long one is cut, the full name is in the tooltip and the card -->
+							<text x={scx} y={seat.y + (occupant.team_name ? 27 : 31)} text-anchor="middle" class="seat-player"
+								textLength={shown.length > 7 ? SEAT_SIZE - 6 : null}
 								lengthAdjust="spacingAndGlyphs"
-							>{occupant.username}</text>
+							>{shown}</text>
 							{#if occupant.team_name}
-								<text x={scx} y={seat.y + 39} text-anchor="middle" class="seat-team"
-									textLength={occupant.team_name.length > 8 ? SEAT_SIZE - 8 : null}
+								{@const team = clip(occupant.team_name, 8)}
+								<!-- the team stays on a second line, behind a small chip of its colour -->
+								<circle cx={seat.x + 6} cy={seat.y + 38.5} r="2.6" fill={teamColor(occupant.team_name)} class="seat-team-chip" />
+								<text x={seat.x + 11} y={seat.y + 41.5} class="seat-team"
+									textLength={team.length > 6 ? SEAT_SIZE - 14 : null}
 									lengthAdjust="spacingAndGlyphs"
-								>{occupant.team_name}</text>
+								>{team}</text>
 							{/if}
 						{:else}
 							<text x={scx} y={seat.y + 32} text-anchor="middle" class="seat-free">{$t("map_legend_free")}</text>
+						{/if}
 						{/if}
 					</g>
 
@@ -1593,12 +1655,13 @@
 
 <style>
 	.map-page { display: flex; flex-direction: column; gap: 1rem; height: 100%; }
-	.canvas-wrapper { flex-grow: 1; padding: 0.5rem; overflow: hidden; border-radius: 16px; min-height: 400px; position: relative; }
+	.canvas-wrapper { flex-grow: 1; padding: 0.5rem; overflow: hidden; border-radius: var(--radius-lg); min-height: 400px; position: relative; }
 	.map-empty { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; padding: 1.5rem; pointer-events: none; }
 	.map-empty > * { pointer-events: auto; margin: 0; max-width: 46ch; }
 	.map-empty-title { font-family: var(--font-title); font-size: var(--fs-section); font-weight: 700; color: var(--text-main); }
 	.free-all-confirm { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; }
-	.room-canvas { width: 100%; height: 100%; background: var(--map-canvas-bg); border-radius: 12px; user-select: none; }
+	.room-canvas { width: 100%; height: 100%; background: var(--map-canvas-bg); border-radius: var(--radius-lg); user-select: none; }
+	.room-canvas.panning .seat-group { pointer-events: none; }
 	.room-canvas.edit-mode { outline: 2px dashed rgba(59, 130, 246, 0.3); outline-offset: -2px; }
 
 	/* Harmonize toolbar heights and styles */
@@ -1688,7 +1751,7 @@
 		transition: all 0.2s;
 	}
 	.seat-group:hover .seat-rect { stroke: var(--accent); stroke-width: 2; fill: var(--map-seat-hover-fill); }
-	.seat-group.mine .seat-rect { fill: var(--map-seat-mine-fill); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 10px var(--accent-glow)); }
+	.seat-group.mine .seat-rect { fill: var(--map-seat-mine-fill); stroke: var(--accent); stroke-width: 2.5; }
 	.seat-group.occupied .seat-rect { fill: var(--map-seat-occupied-fill); stroke: var(--map-seat-occupied-stroke); }
 	.seat-group.teammate .seat-rect { fill: var(--map-seat-teammate-fill); stroke: var(--map-seat-teammate-stroke); stroke-width: 2; }
 	.seat-group.drop-target .seat-rect { stroke: var(--map-seat-drop-stroke); stroke-width: 2; stroke-dasharray: 4 2; fill: var(--map-seat-drop-fill); }
@@ -1698,10 +1761,13 @@
 		50% { stroke: #38bdf8; stroke-width: 4; filter: drop-shadow(0 0 14px rgba(56,189,248,0.6)); }
 	}
 
-	.seat-label { fill: var(--text-dim); font-size: 8px; font-weight: 800; pointer-events: none; }
+	.seat-label { fill: var(--text-dim); font-size: 8px; font-weight: 700; pointer-events: none; }
 	.seat-group.mine .seat-label { fill: var(--accent); }
-	.seat-player { fill: var(--map-seat-player-fill); font-size: 9px; font-weight: 700; pointer-events: none; }
-	.seat-team { fill: var(--accent); font-size: 7px; font-weight: 600; pointer-events: none; opacity: 0.8; }
+	.seat-player { fill: var(--map-seat-player-fill); font-size: 11px; font-weight: 700; pointer-events: none; }
+	.seat-team { fill: var(--text-dim); font-size: 8.5px; font-weight: 600; pointer-events: none; }
+	.seat-team-chip { pointer-events: none; }
+	.seat-label-big { font-size: 18px; font-weight: 700; }
+	.seat-group.occupied .seat-label-big, .seat-group.teammate .seat-label-big { fill: var(--map-seat-player-fill); }
 	.seat-free { fill: var(--text-muted); font-size: 9px; pointer-events: none; }
 	.seat-group.mine .seat-player { fill: var(--map-seat-player-fill); }
 
@@ -1717,29 +1783,29 @@
 	.legend { display: flex; gap: 1.5rem; justify-content: center; font-size: 0.75rem; color: var(--text-dim); flex-wrap: wrap; }
 	.legend-item { display: flex; align-items: center; gap: 0.4rem; }
 	.dot { width: 10px; height: 10px; border-radius: 3px; }
-	.mine-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+	.mine-dot { background: var(--accent); }
 	.free-dot { background: var(--map-free-dot-bg); border: 1px solid var(--map-free-dot-border); }
 	.occupied-dot { background: var(--map-seat-occupied-fill); border: 1px solid var(--map-seat-occupied-stroke); }
 	.teammate-dot { background: var(--map-seat-teammate-fill); border: 1px solid var(--map-seat-teammate-stroke); }
 	.table-dot { background: var(--map-table-dot-bg); border: 2px solid var(--map-table-dot-border); }
 
 	/* Player badge bar (admin drag-drop) */
-	.player-badge-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-radius: 12px; flex-wrap: wrap; }
+	.player-badge-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-radius: var(--radius-lg); flex-wrap: wrap; }
 	.badge-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-	.player-badge { padding: 0.3rem 0.7rem; background: var(--map-badge-bg); border: 1px solid var(--map-badge-border); border-radius: 8px; font-size: 0.7rem; font-weight: 700; color: var(--accent); cursor: grab; transition: all 0.15s; user-select: none; }
+	.player-badge { padding: 0.3rem 0.7rem; background: var(--map-badge-bg); border: 1px solid var(--map-badge-border); border-radius: var(--radius-md); font-size: 0.7rem; font-weight: 700; color: var(--accent); cursor: grab; transition: all 0.15s; user-select: none; }
 	.player-badge:hover { background: var(--map-badge-hover); }
-	.player-badge.active { background: var(--accent); color: white; box-shadow: 0 0 12px var(--accent-glow); }
+	.player-badge.active { background: var(--accent-solid); color: white; border-color: var(--accent-solid); box-shadow: var(--btn-inset); }
 	.badge-cancel { padding: 0.25rem 0.6rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); border-radius: 6px; color: var(--danger); font-size: 0.65rem; font-weight: 700; cursor: pointer; }
 	.badge-team { color: var(--text-muted); font-weight: 500; font-size: 0.6rem; }
 
 	/* Team name bar */
-	.team-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; border-radius: 10px; }
+	.team-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; border-radius: var(--radius-lg); }
 	.team-input { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.3rem 0.6rem; color: var(--input-color); font-size: 0.8rem; width: 200px; }
 
 	/* Assign panel */
 	.assign-panel {
 		position: fixed; bottom: 2rem; right: 2rem; width: 280px; padding: 1.2rem;
-		border-radius: 16px; z-index: 100;
+		border-radius: var(--radius-lg); z-index: 100;
 		border: 1px solid var(--glass-border);
 		box-shadow: 0 20px 40px rgba(0,0,0,0.5);
 		animation: slideUp 0.3s ease-out;
@@ -1748,7 +1814,7 @@
 
 	.user-list { display: flex; flex-direction: column; gap: 0.3rem; max-height: 200px; overflow-y: auto; }
 	.user-option {
-		background: var(--map-user-option-bg); border: 1px solid var(--glass-border); border-radius: 8px;
+		background: var(--map-user-option-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md);
 		padding: 0.5rem 0.8rem; color: var(--text-main); cursor: pointer; font-size: 0.8rem; font-weight: 600;
 		text-align: left; transition: all 0.15s;
 	}
@@ -1758,10 +1824,10 @@
 
 	/* Toast */
 	.toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column-reverse; gap: 0.75rem; pointer-events: none; }
-	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: 12px; backdrop-filter: blur(16px); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0,0,0,0.4); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
-	.toast.success { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981; }
-	.toast.error { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
-	.toast.info { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); color: var(--accent); }
+	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: var(--popover-shadow); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
+	.toast.success { background: color-mix(in srgb, var(--success) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--success) 45%, var(--glass-border)); color: var(--success); }
+	.toast.error { background: color-mix(in srgb, var(--danger) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--danger) 45%, var(--glass-border)); color: var(--danger); }
+	.toast.info { background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border)); color: var(--accent); }
 	.toast-enter { animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 	.toast-leave { animation: toastOut 0.4s ease-in forwards; }
 	@keyframes toastIn { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: translateX(0); } }
@@ -1776,19 +1842,19 @@
 		.map-page > header { display: none !important; }
 		.player-badge-bar, .assign-panel { display: none !important; }
 		.canvas-wrapper {
-			flex: 1; min-height: 0; width: 100%; border-radius: 12px;
+			flex: 1; min-height: 0; width: 100%; border-radius: var(--radius-lg);
 			touch-action: none !important; -webkit-user-select: none; user-select: none;
 		}
 		.room-canvas { touch-action: none !important; }
 
 		.map-mobile-bar {
 			display: flex; justify-content: space-between; align-items: center;
-			padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--surface-raised);
+			padding: 0.5rem 0.8rem; border-radius: var(--radius-lg); background: var(--surface-raised);
 			border: 1px solid var(--glass-border); flex-shrink: 0; gap: 0.5rem;
 		}
 		.mobile-my-seat {
 			font-size: 0.78rem; font-weight: 800; color: var(--accent);
-			background: var(--accent-soft); padding: 0.25rem 0.6rem; border-radius: 8px;
+			background: var(--accent-soft); padding: 0.25rem 0.6rem; border-radius: var(--radius-md);
 			border: 1px solid rgba(59,130,246,0.3); white-space: nowrap; cursor: pointer;
 		}
 		.mobile-my-seat.none { background: none; border-color: transparent; color: var(--text-muted); font-weight: 600; cursor: default; padding-left: 0.2rem; }
@@ -1798,16 +1864,16 @@
 		.map-top-btn {
 			background: var(--surface-sunken); border: 1px solid var(--glass-border);
 			color: var(--text-main); font-size: 0.72rem; font-weight: 700;
-			padding: 0.3rem 0.6rem; border-radius: 8px; cursor: pointer; white-space: nowrap;
+			padding: 0.3rem 0.6rem; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap;
 		}
 
 		/* Seat Bottom Sheet Card on mobile */
 		.seat-info-bottom-sheet {
 			display: flex; flex-direction: column; gap: 0.6rem;
 			position: fixed; bottom: 56px; left: 12px; right: 12px;
-			background: var(--surface-raised); border: 1px solid var(--glass-border);
-			border-radius: 14px; padding: 0.9rem 1rem; z-index: 50;
-			box-shadow: 0 12px 30px rgba(0,0,0,0.5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+			background: var(--bg-secondary); border: 1px solid var(--border-strong);
+			border-radius: var(--radius-lg); padding: 0.9rem 1rem; z-index: 50;
+			box-shadow: var(--popover-shadow);
 		}
 		.sheet-header { display: flex; justify-content: space-between; align-items: center; }
 		.sheet-title-row { display: flex; align-items: center; gap: 0.5rem; }
@@ -1840,19 +1906,19 @@
 	.inspector {
 		position: absolute; top: 1rem; right: 1rem; z-index: 5; width: 232px;
 		display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem;
-		background: var(--surface-raised); border: 1px solid var(--glass-border); border-radius: 12px;
+		background: var(--surface-raised); border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
 		box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 	}
 	.insp-head { display: flex; align-items: center; gap: 0.5rem; }
-	.insp-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
-	.insp-name { flex: 1; min-width: 0; padding: 0.35rem 0.5rem; font-size: 0.88rem; font-weight: 700; border-radius: 8px; }
+	.insp-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+	.insp-name { flex: 1; min-width: 0; padding: 0.35rem 0.5rem; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-md); }
 	.insp-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 	.insp-count { font-size: 0.82rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 	.inspector .auto-seats { padding: 0; font-size: 0.8rem; }
-	.insp-wide { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.45rem; border-radius: 8px; border: 1px dashed var(--glass-border); background: transparent; color: var(--text-main); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+	.insp-wide { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.45rem; border-radius: var(--radius-md); border: 1px dashed var(--glass-border); background: transparent; color: var(--text-main); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 	.insp-wide:hover { border-color: var(--accent); color: var(--accent); }
 	.insp-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
-	.insp-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--text-main); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+	.insp-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--text-main); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
 	.insp-btn:hover { border-color: var(--accent); color: var(--accent); }
 	.insp-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
 	.insp-btn:focus-visible, .insp-wide:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1863,7 +1929,7 @@
 	.unsaved-badge { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); white-space: nowrap; align-self: center; }
 	.unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
 	.unsaved-overlay { position: fixed; inset: 0; z-index: 10001; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(2, 6, 23, 0.45); }
-	.unsaved-dialog { width: 100%; max-width: 540px; padding: 1.25rem 1.4rem; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--glass-border); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+	.unsaved-dialog { width: 100%; max-width: 540px; padding: 1.25rem 1.4rem; border-radius: var(--radius-lg); background: var(--surface-raised); border: 1px solid var(--glass-border); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
 	.unsaved-dialog h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.1rem; }
 	.unsaved-dialog h2 :global(svg) { color: var(--warning); }
 	.unsaved-dialog p { margin: 0 0 1.1rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-dim); }

@@ -21,6 +21,17 @@
 	let user = { username: '...', is_admin: false };
 	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
 	let preparationEnabled = false;
+	// phone top bar: the "More" menu (information, preparation, theme, settings)
+	let moreOpen = false;
+	$: moreActive = ['/dashboard/info', '/dashboard/preparation', '/dashboard/settings'].some(p => $page.url.pathname.startsWith(p));
+	$: $page.url.pathname, (moreOpen = false);
+	function closeMoreOutside(node) {
+		const onDown = (e) => { if (moreOpen && !node.contains(e.target)) moreOpen = false; };
+		const onKey = (e) => { if (e.key === 'Escape') moreOpen = false; };
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('keydown', onKey);
+		return { destroy() { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey); } };
+	}
 	// Once Alanbix Pilote has set this player up, the menu opens the game launcher. A link can only
 	// name a game, so it opens the launcher on one of the player's games. Not on a phone: no launcher there.
 	let launcherLink = '';
@@ -354,9 +365,9 @@
 			// Fetch SemVer version
 			try {
 				const res = await api.get('/health');
-				version = res.version || '1.49.0';
+				version = res.version || '1.50.0';
 			} catch {
-				version = '1.49.0';
+				version = '1.50.0';
 			}
 
 			// Admin: poll IA status
@@ -573,35 +584,45 @@
 				<span class="mobile-event-name">{$eventName || $t('event_name_fallback')}</span>
 			</div>
 		</a>
+		<!-- Three buttons a thumb can hit (plan, notifications, more); the rest waits in the "More" menu -->
 		<div class="mobile-top-actions">
-			<a href="/dashboard/info" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/info')} title={$t('mobile_top_info_title')}>
-				<Icon name="clipboard" size={16} />
+			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')} aria-label={$t('mobile_top_map_title')}>
+				<Icon name="pin" size={20} />
 			</a>
-			{#if preparationEnabled}
-				<a href="/dashboard/preparation" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} title={$t('nav_preparation')} aria-label={$t('nav_preparation')}>
-					<Icon name="check-circle" size={16} />
-				</a>
-			{/if}
-			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')}>
-				<Icon name="map" size={16} />
-			</a>
-			<a href="/dashboard/notifications" class="top-action-btn notif-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/notifications')} title={$t('mobile_top_notifs_title')} on:click={() => { api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {}); }}>
-				<Icon name="bell" size={16} />
+			<a href="/dashboard/notifications" class="top-action-btn notif-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/notifications')} title={$t('mobile_top_notifs_title')} aria-label={$t('mobile_top_notifs_title')} on:click={() => { api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {}); }}>
+				<Icon name="bell" size={20} />
 			{#if $notifUnreadCount > 0}
 				<span class="badge-dot" class:bounce={notifBounce}>{$notifUnreadCount > 9 ? '9+' : $notifUnreadCount}</span>
 			{/if}
 			</a>
 			{#if user?.is_admin}
 				<a href="/dashboard/admin" class="top-action-btn admin-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/admin')} title={$t('nav_administration')} aria-label={$t('nav_administration')}>
-					<Icon name="shield" size={16} />
+					<Icon name="shield" size={20} />
 				</a>
 			{/if}
-			<button type="button" class="top-action-btn" on:click={() => toggleTheme($themeStore.theme)} title={isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')} aria-label={isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')}>
-				<Icon name={isDark ? 'sun' : 'moon'} size={16} />
-			</button>
-			<a href="/dashboard/settings" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/settings')} title={$t('mobile_top_settings_title')}>
-				<Icon name="gear" size={16} />
-			</a>
+			<div class="top-more" data-prep={preparationEnabled ? '' : undefined} use:closeMoreOutside>
+				<button type="button" class="top-action-btn" class:active={moreOpen || moreActive} aria-haspopup="menu" aria-expanded={moreOpen} title={$t('mobile_top_more')} aria-label={$t('mobile_top_more')} on:click={() => (moreOpen = !moreOpen)}>
+					<Icon name="more-vertical" size={20} />
+				</button>
+				{#if moreOpen}
+					<div class="top-more-menu" role="menu">
+						<a role="menuitem" href="/dashboard/info" class:active={$page.url.pathname.startsWith('/dashboard/info')} on:click={() => (moreOpen = false)}>
+							<Icon name="clipboard" size={18} /> {$t('mobile_top_info_title')}
+						</a>
+						{#if preparationEnabled}
+							<a role="menuitem" href="/dashboard/preparation" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} on:click={() => (moreOpen = false)}>
+								<Icon name="check-circle" size={18} /> {$t('nav_preparation')}
+							</a>
+						{/if}
+						<button type="button" role="menuitem" on:click={() => { toggleTheme($themeStore.theme); moreOpen = false; }}>
+							<Icon name={isDark ? 'sun' : 'moon'} size={18} /> {isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')}
+						</button>
+						<a role="menuitem" href="/dashboard/settings" class:active={$page.url.pathname.startsWith('/dashboard/settings')} on:click={() => (moreOpen = false)}>
+							<Icon name="gear" size={18} /> {$t('mobile_top_settings_title')}
+						</a>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</header>
 
@@ -820,17 +841,20 @@
 	}
 
 	.side-nav {
-		height: calc(100vh - 2rem);
-		margin: 1rem;
-		margin-right: 0;
+		height: 100vh;
+		margin: 0;
 		display: flex;
 		flex-direction: column;
-		padding: 1.5rem 1rem;
-		border-radius: var(--radius-xl);
+		padding: 1.25rem 0.85rem;
+		border-radius: 0;
+		border: none;
+		border-right: 1px solid var(--glass-border);
+		background: var(--sidebar-bg);
+		box-shadow: none;
 		overflow-y: auto;
 		overflow-x: hidden;
 		scrollbar-width: thin;
-		scrollbar-color: var(--glass-border) transparent;
+		scrollbar-color: var(--scrollbar-thumb) transparent;
 	}
 
 	.side-nav::-webkit-scrollbar {
@@ -854,8 +878,9 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		margin-bottom: 2rem;
-		padding-left: 0.3rem;
+		margin-bottom: 1.25rem;
+		padding: 0.15rem 0.3rem 1rem;
+		border-bottom: 1px solid var(--glass-border);
 	}
 
 
@@ -993,7 +1018,7 @@
 		align-items: center;
 	}
 
-	.notif-warning-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 0.85rem; border-radius: 10px; border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); font-size: 0.8rem; }
+	.notif-warning-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 0.85rem; border-radius: var(--radius-lg); border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); font-size: 0.8rem; }
 	.nb-text { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
 	.nb-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 	.nb-actions a { color: var(--accent); font-weight: 700; text-decoration: underline; }
@@ -1003,17 +1028,17 @@
 		.notif-warning-banner { padding: 0.3rem 0.4rem 0.3rem 0.7rem; margin-bottom: 0.5rem; font-size: 0.75rem; gap: 0.5rem; }
 	}
 	.theme-toggle {
-		width: 38px;
-		height: 38px;
+		width: 36px;
+		height: 36px;
 		border-radius: var(--radius-md);
-		background: var(--hover-tint);
+		background: var(--surface-sunken);
 		border: 1px solid var(--glass-border);
 		cursor: pointer;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		font-size: 1.1rem;
-		transition: all 0.25s ease;
+		transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 		padding: 0;
 		text-decoration: none !important;
 		color: var(--text-dim);
@@ -1021,23 +1046,22 @@
 	.theme-toggle:hover {
 		background: var(--accent-soft);
 		border-color: var(--accent);
-		transform: scale(1.08);
-		box-shadow: 0 0 12px var(--accent-glow);
+		color: var(--accent);
 	}
 	.theme-icon {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: transform 0.4s ease;
+		transition: transform 0.25s ease;
 		text-decoration: none !important;
 	}
 	.theme-toggle:hover .theme-icon {
-		transform: rotate(25deg);
+		transform: rotate(18deg);
 	}
 
 	.logout-btn {
-		width: 38px;
-		height: 38px;
+		width: 36px;
+		height: 36px;
 		padding: 0;
 		display: flex;
 		align-items: center;
@@ -1108,23 +1132,21 @@
 	}
 	.global-toast {
 		background: var(--bg-secondary);
-		border: 1px solid var(--glass-border);
-		border-radius: var(--radius-md);
-		padding: 1rem 1.5rem;
-		color: var(--text-primary);
-		box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-		backdrop-filter: blur(8px);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-lg);
+		padding: 0.9rem 1.35rem;
+		color: var(--text-main);
+		box-shadow: var(--popover-shadow);
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: 0.92rem;
 		pointer-events: auto;
-		transition: transform 0.15s, box-shadow 0.15s;
+		transition: border-color 0.15s, box-shadow 0.15s;
 	}
 	.global-toast.clickable {
 		cursor: pointer;
 	}
 	.global-toast.clickable:hover {
-		transform: scale(1.02);
-		box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+		border-color: var(--accent);
 	}
 	.global-toast.info {
 		border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border));
@@ -1133,7 +1155,7 @@
 		border-color: color-mix(in srgb, #8b5cf6 55%, var(--glass-border));
 	}
 	.global-toast.toast-enter {
-		animation: slide-in-right 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+		animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
 	.global-toast.toast-leave {
 		animation: slide-out-right 0.4s ease forwards;
@@ -1155,25 +1177,25 @@
 		gap: 0.15rem;
 	}
 
+	/* the version under the name: plain small text that opens the changelog, not a coloured chip */
 	.version-badge {
-		background: var(--accent-soft);
-		color: var(--accent);
-		border: 1px solid var(--accent-glow);
-		border-radius: 12px;
-		padding: 0.1rem 0.45rem;
-		font-size: 0.62rem;
-		font-weight: 800;
+		background: none;
+		color: var(--text-muted);
+		border: none;
+		border-radius: var(--radius-sm);
+		padding: 0.05rem 0.2rem;
+		font-family: var(--font-main);
+		font-variant-numeric: tabular-nums;
+		font-size: 0.75rem;
+		font-weight: 600;
 		cursor: pointer;
-		transition: all 0.2s ease-in-out;
-		box-shadow: 0 0 6px var(--accent-glow);
-		margin: 0;
+		transition: color 0.15s ease, background-color 0.15s ease;
+		margin: 0 0 0 -0.2rem;
 		white-space: nowrap;
 	}
 	.version-badge:hover {
-		background: var(--accent);
-		color: var(--bg-primary);
-		box-shadow: 0 0 15px var(--accent-glow);
-		transform: scale(1.05);
+		background: var(--hover-tint);
+		color: var(--text-main);
 	}
 
 	.changelog-overlay {
@@ -1182,26 +1204,25 @@
 		left: 0;
 		width: 100vw;
 		height: 100vh;
-		background: rgba(0, 0, 0, 0.6);
-		backdrop-filter: blur(8px);
+		background: var(--overlay-bg);
 		z-index: 11000;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		animation: fadeIn 0.2s ease-out forwards;
+		animation: fadeIn 0.18s ease-out forwards;
 	}
 	.changelog-modal {
 		width: 90%;
 		max-width: 600px;
 		max-height: 80vh;
 		background: var(--bg-secondary);
-		border: 1px solid var(--glass-border);
-		border-radius: var(--radius-xl);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-lg);
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 30px var(--accent-soft);
-		animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+		box-shadow: var(--modal-shadow);
+		animation: scaleUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
 	.changelog-header {
 		display: flex;
@@ -1282,8 +1303,8 @@
 		color: var(--accent);
 		background: var(--accent-soft);
 		padding: 0.15rem 0.5rem;
-		border-radius: 12px;
-		border: 1px solid var(--accent-glow);
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--glass-border);
 	}
 	.changelog-date {
 		font-size: 0.75rem;
@@ -1351,10 +1372,8 @@
 			height: var(--mobile-top-h, 42px);
 			box-sizing: border-box;
 			padding: calc(0.25rem + var(--safe-top, 0px)) 0.75rem 0.25rem;
-			background: var(--mobile-bar-bg, rgba(15, 23, 42, 0.95));
-			backdrop-filter: blur(12px);
-			-webkit-backdrop-filter: blur(12px);
-			border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+			background: var(--mobile-bar-bg, #131d33);
+			border-bottom: 1px solid var(--glass-border);
 		}
 
 		.mobile-brand {
@@ -1388,7 +1407,7 @@
 		}
 
 		.mobile-event-name {
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 			color: var(--text-dim);
 			white-space: nowrap;
 			overflow: hidden;
@@ -1404,11 +1423,11 @@
 		}
 
 		.top-action-btn {
-			width: 32px;
-			height: 32px;
-			border-radius: 3px;
-			background: rgba(255, 255, 255, 0.04);
-			border: 1px solid rgba(255, 255, 255, 0.08);
+			width: 44px;
+			height: 44px;
+			border-radius: var(--radius-md);
+			background: transparent;
+			border: 1px solid var(--glass-border);
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -1425,26 +1444,62 @@
 			color: var(--accent);
 		}
 
-		/* very small phones: tighter bar so every button stays on screen */
+		/* very small phones: tighter bar, the buttons keep their 44 px */
 		@media (max-width: 380px) {
 			.mobile-top-bar { padding-left: 0.5rem; padding-right: 0.5rem; }
 			.mobile-top-actions { gap: 0.25rem; }
-			.top-action-btn { width: 30px; height: 30px; }
 			.mobile-brand { gap: 0.4rem; }
 		}
+
+		.top-more { position: relative; }
+		.top-more-menu {
+			position: absolute;
+			top: calc(100% + 6px);
+			right: 0;
+			z-index: 120;
+			min-width: 220px;
+			display: flex;
+			flex-direction: column;
+			padding: 0.3rem;
+			background: var(--bg-secondary);
+			border: 1px solid var(--border-strong);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--popover-shadow);
+		}
+		.top-more-menu a, .top-more-menu button {
+			display: flex;
+			align-items: center;
+			gap: 0.7rem;
+			min-height: 44px;
+			padding: 0 0.75rem;
+			border: none;
+			border-radius: var(--radius-md);
+			background: none;
+			color: var(--text-main);
+			font-family: var(--font-main);
+			font-size: 0.9375rem;
+			font-weight: 600;
+			text-align: left;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.top-more-menu :global(svg) { color: var(--text-dim); }
+		.top-more-menu a:hover, .top-more-menu button:hover { background: var(--hover-tint); }
+		.top-more-menu a.active { color: var(--accent); }
+		.top-more-menu a.active :global(svg) { color: var(--accent); }
 
 		.badge-dot {
 			position: absolute;
 			top: 2px;
 			right: 2px;
-			min-width: 16px;
-			height: 16px;
-			line-height: 16px;
+			min-width: 18px;
+			height: 18px;
+			line-height: 18px;
 			padding: 0 4px;
-			border-radius: 3px;
-			background: #ef4444;
+			border-radius: 9px;
+			background: #dc2626;
 			color: white;
-			font-size: 0.6rem;
+			font-size: 0.75rem;
 			font-weight: 800;
 			text-align: center;
 			box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
@@ -1488,10 +1543,8 @@
 			height: var(--mobile-nav-h, 48px);
 			box-sizing: border-box;
 			padding: 0.15rem 0.2rem calc(0.15rem + var(--safe-bottom, 0px));
-			background: var(--mobile-bar-bg, rgba(15, 23, 42, 0.96));
-			backdrop-filter: blur(16px);
-			-webkit-backdrop-filter: blur(16px);
-			border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+			background: var(--mobile-bar-bg, #131d33);
+			border-top: 1px solid var(--glass-border);
 			box-shadow: none;
 		}
 
@@ -1551,8 +1604,7 @@
 		}
 
 		.tab-badge.ai-badge {
-			background: var(--accent);
-			box-shadow: 0 0 6px var(--accent-glow);
+			background: var(--accent-solid);
 		}
 
 		.tab-avatar {
@@ -1564,7 +1616,7 @@
 		}
 
 		.tab-label {
-			font-size: 0.68rem;
+			font-size: 0.75rem;
 			letter-spacing: 0.01em;
 			white-space: nowrap;
 		}

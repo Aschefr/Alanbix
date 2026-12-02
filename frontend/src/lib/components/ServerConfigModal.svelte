@@ -3,6 +3,7 @@
 	import { createEventDispatcher, onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import { t } from '$lib/i18nStore';
+	import Icon from '$lib/components/Icon.svelte';
 	import {
 		getCustomServerUrl,
 		setCustomServerUrl,
@@ -408,7 +409,7 @@
 			{#if discoveredServers.length > 0}
 				<div class="discovered-section">
 					<div class="section-label">
-						<span>🎮 {$t('server_modal_servers_detected')} ({discoveredServers.length})</span>
+						<span class="sl-title"><Icon name="wifi" size={14} /> {$t('server_modal_servers_detected')} ({discoveredServers.length})</span>
 						<span class="live-tag">{$t('server_modal_online')}</span>
 					</div>
 					<div class="discovered-list">
@@ -529,7 +530,6 @@
 		width: 100vw;
 		height: 100vh;
 		background: rgba(0, 0, 0, 0.78);
-		backdrop-filter: blur(6px);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -638,6 +638,7 @@
 		margin-bottom: 0.85rem;
 	}
 
+	.sl-title { display: inline-flex; align-items: center; gap: 0.35rem; }
 	.section-label {
 		display: flex;
 		align-items: center;

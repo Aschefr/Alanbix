@@ -169,9 +169,9 @@
 	.prep-page { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; max-width: 760px; margin: 0 auto; }
 	.prep-header h1 { margin: 0; font-size: var(--fs-page); }
 	.prep-lead { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
-	.prep-card { border-radius: 12px; border: 1px solid var(--glass-border); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+	.prep-card { border-radius: var(--radius-lg); border: 1px solid var(--glass-border); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
 	.prep-step { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-	.prep-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+	.prep-mark { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.prep-card.done .prep-mark { background: rgba(16, 185, 129, 0.14); color: var(--success); }
 	.prep-step-text { flex: 1; min-width: 12rem; }
 	.prep-step-text h2 { margin: 0; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; color: var(--text-main); }
@@ -179,7 +179,7 @@
 	.prep-action { flex-shrink: 0; text-decoration: none; }
 	.prep-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 	.prep-next { display: flex; align-items: flex-start; gap: 0.4rem; color: var(--text-main); }
-	.prep-pilote { list-style: none; margin: 0; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; border-radius: 9px; background: var(--hover-tint); }
+	.prep-pilote { list-style: none; margin: 0; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--glass-border); }
 	.prep-pilote li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-muted); min-width: 0; }
 	.prep-pilote li.state-running { color: var(--accent); }
 	.prep-pilote li.state-done { color: var(--success); }
@@ -189,7 +189,8 @@
 	.prep-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
 	.prep-error { margin: 0; display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.8rem; color: var(--danger); line-height: 1.45; }
 	.prep-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-	.prep-game { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: 9px; border: 1px solid var(--glass-border); background: var(--glass-bg); min-width: 0; }
+	.prep-game { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); min-width: 0; transition: border-color 0.15s ease; }
+	.prep-game:hover { border-color: var(--border-strong); }
 	.prep-game-icon { color: var(--text-dim); display: flex; flex-shrink: 0; }
 	.prep-game-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.prep-game-name { font-size: 0.86rem; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -197,7 +198,7 @@
 	.prep-game-status { font-size: 0.74rem; font-weight: 700; color: var(--text-dim); flex-shrink: 0; }
 	.prep-game.status-installed .prep-game-icon, .prep-game.status-installed .prep-game-status { color: var(--success); }
 	.prep-game.status-failed .prep-game-icon, .prep-game.status-failed .prep-game-status { color: var(--danger); }
-	.prep-game-open { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 6px; border: 1px solid var(--glass-border); color: var(--text-dim); flex-shrink: 0; }
+	.prep-game-open { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); color: var(--text-dim); flex-shrink: 0; transition: color 0.15s ease, border-color 0.15s ease; }
 	.prep-game-open:hover { color: var(--accent); border-color: var(--accent); }
 
 	@media (max-width: 480px) {

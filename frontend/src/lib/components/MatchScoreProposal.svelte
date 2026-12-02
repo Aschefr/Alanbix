@@ -25,8 +25,10 @@
 	$: iAccepted = mySide !== null && !!accepted[String(mySide)];
 	$: otherNames = Object.entries(accepted).filter(([side]) => Number(side) !== mySide).map(([, name]) => name);
 
+	// Xonotic and Quake III teams are colours; Half-Life games name theirs (CT, TERRORIST, ALLIES…)
 	function teamLabel(team) {
-		return COLOURS.includes(team) ? $t(`match_score_team_${team}`) : '';
+		if (!team || team === 'spectator') return '';
+		return COLOURS.includes(team) ? $t(`match_score_team_${team}`) : team.toUpperCase();
 	}
 
 	function sideValue(i) {
@@ -109,7 +111,7 @@
 	.msp-sides li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; }
 	.msp-sides li.missing .msp-name { color: var(--text-muted); }
 	.msp-name { font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; min-width: 0; }
-	.msp-team { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
+	.msp-team { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
 	.team-red { color: #dc2626; }
 	.team-blue { color: #2563eb; }
 	.team-yellow { color: #ca8a04; }
@@ -122,5 +124,5 @@
 	.msp-note.bad { color: var(--danger); }
 	.msp-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 	.msp-accept { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.85rem; font-size: 0.82rem; font-weight: 700; }
-	.msp-hint { font-size: 0.74rem; color: var(--text-muted); line-height: 1.4; min-width: 0; }
+	.msp-hint { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; min-width: 0; }
 </style>

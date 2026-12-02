@@ -15,6 +15,7 @@
 	export let toast = (msg, type) => {};
 	export let initialConvId = null;
 	export let unreadCount = 0;
+	export let onOpenRegie = () => {}; // the help calls are answered in the control room
 
 	let wsUnsub = null;
 
@@ -103,14 +104,12 @@
 	let adminImagePreview = '';
 	let adminFileInput = null;
 
-	// Appels Admin & Suggestions RAG
-	let adminCalls = [];
+	// Knowledge suggestions (the help calls are in the control room)
 	let ragSuggestions = [];
 	let ragAnswers = {};
 
 	onMount(async () => {
 		await loadAdminConversations();
-		await loadAdminCalls();
 		await loadRagSuggestions();
 
 		if (initialConvId) {
@@ -126,9 +125,6 @@
 				adminConversations = adminConversations.map(c =>
 					c.user_id === msg.user_id ? { ...c, is_online: msg.is_online } : c
 				);
-			}
-			if (msg.type === 'admin_calls_updated') {
-				loadAdminCalls();
 			}
 			if (msg.type === 'rag_suggestions_updated') {
 				loadRagSuggestions();
@@ -281,25 +277,6 @@
 		} catch (e) { toast(e.message, 'error'); }
 	}
 
-	async function loadAdminCalls() {
-		try { adminCalls = await api.get('/ia/admin-calls?status=pending'); } catch { adminCalls = []; }
-	}
-
-	async function resolveAdminCall(id, note = '') {
-		try {
-			await api.put(`/ia/admin-calls/${id}/resolve`, { note });
-			await loadAdminCalls();
-			toast(get(t)('admin_call_resolved'), 'success');
-		} catch(e) { toast(e.message || $t('regie_error_generic'), 'error'); }
-	}
-
-	async function dismissAdminCall(id) {
-		try {
-			await api.put(`/ia/admin-calls/${id}/dismiss`, {});
-			await loadAdminCalls();
-			toast(get(t)('admin_call_dismissed'), 'success');
-		} catch(e) { toast(e.message || $t('regie_error_generic'), 'error'); }
-	}
 
 	async function loadRagSuggestions() {
 		try { ragSuggestions = await api.get('/ia/rag-suggestions?status=pending'); } catch { ragSuggestions = []; }
@@ -330,7 +307,7 @@
 	<section class="list glass conv-list" style="max-height:80vh;overflow-y:auto">
 		<div class="list-header">
 			<div class="flex-row items-center gap-3">
-				<div class="list-icon">💬</div>
+				<div class="list-icon"><Icon name="chat" size={18} /></div>
 				<div>
 					<h2 style="margin:0">{$t("admin_chats_title")}</h2>
 					<span class="text-xs text-dim">{$t("admin_chats_subtitle")}</span>
@@ -340,7 +317,7 @@
 		</div>
 		<div class="item-list" style="display:flex; flex-direction:column; gap:0.5rem;">
 			{#each groupedConversations as group}
-				<div class="user-group-header glass-hover" on:click={() => togglePlayerCollapse(group.username)} style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.8rem; border-radius:8px; cursor:pointer; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); user-select:none; margin-top:0.3rem;">
+				<div class="user-group-header glass-hover" on:click={() => togglePlayerCollapse(group.username)} style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.8rem; border-radius:var(--radius-md); cursor:pointer; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); user-select:none; margin-top:0.3rem;">
 					<div class="flex-row items-center gap-2">
 						<span class="user-group-icon">👤</span>
 						<span class="user-group-title" style="font-weight:600; font-size:0.9rem; color:var(--text-main);">{group.username}</span>
@@ -352,14 +329,14 @@
 						{/if}
 					</div>
 					<div class="flex-row items-center gap-2">
-						<span class="badge-count-inline" style="background:rgba(255,255,255,0.05); padding:0.15rem 0.4rem; border-radius:10px; font-size:0.75rem; color:var(--text-dim);">{group.conversations.length}</span>
+						<span class="badge-count-inline" style="background:rgba(255,255,255,0.05); padding:0.15rem 0.4rem; border-radius:var(--radius-sm); font-size:0.75rem; color:var(--text-dim);">{group.conversations.length}</span>
 						<span class="toggle-arrow" style="font-size:0.7rem; color:var(--text-dim); transition: transform 0.2s; transform: {isFolded(collapsedPlayers, group.username) ? 'rotate(0deg)' : 'rotate(90deg)'}">▶</span>
 					</div>
 				</div>
 				{#if !isFolded(collapsedPlayers, group.username)}
 					<div class="user-group-items" style="display:flex; flex-direction:column; gap:0.4rem; padding-left:0.5rem; border-left:1px dashed rgba(255,255,255,0.08); margin-left:0.5rem; margin-bottom:0.3rem;">
 						{#each group.conversations as c}
-							<div class="admin-item-card glass-hover {adminActiveConvId === c.id ? 'editing-expanded' : ''}" style="cursor:pointer;flex-direction:column;align-items:stretch;border-left: 4px solid {c.has_new_messages ? '#22c55e' : (c.admin_override ? '#a855f7' : 'rgba(255,255,255,0.05)')}; padding:0.5rem 0.7rem;" on:click={() => selectAdminConv(c.id)}>
+							<div class="admin-item-card glass-hover {adminActiveConvId === c.id ? 'editing-expanded' : ''}" class:conv-new={c.has_new_messages} class:conv-override={!c.has_new_messages && c.admin_override} style="cursor:pointer;flex-direction:column;align-items:stretch;padding:0.5rem 0.7rem;" on:click={() => selectAdminConv(c.id)}>
 								<div class="card-top-row" style="display:flex;justify-content:space-between;align-items:center">
 									<div class="item-info" style="width:100%">
 										<div class="flex-row items-center gap-2" style="flex-wrap:wrap">
@@ -385,7 +362,7 @@
 				{/if}
 			{:else}
 				<div class="empty-list">
-					<span class="empty-icon">💬</span>
+					<span class="empty-icon"><Icon name="chat" size={28} /></span>
 					<p>{$t('admin_chats_empty')}</p>
 				</div>
 			{/each}
@@ -398,7 +375,7 @@
 			<div class="list-header">
 				<div class="flex-row items-center gap-3 conv-head-main">
 					<button type="button" class="conv-back" on:click={closeAdminConv} aria-label={$t('common_back')} title={$t('common_back')}><Icon name="arrow-left" size={18} /></button>
-					<div class="list-icon conv-head-icon">🔍</div>
+					<div class="list-icon conv-head-icon"><Icon name="search" size={18} /></div>
 					<div class="conv-head-text">
 						<h2 style="margin:0">{adminConvInfo.title}</h2>
 						<span class="text-xs text-dim">{$t("admin_chats_player")} {adminConvInfo.username}</span>
@@ -427,12 +404,12 @@
 							{#if m.role === 'user'}
 								<span style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;font-weight:600;">{adminConvInfo.username}</span>
 							{/if}
-							<div style="padding:0.6rem 0.8rem;border-radius:12px;font-size:0.85rem;line-height:1.4;{m.role === 'user' ? 'background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3)' : m.role === 'admin' ? 'background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.3)' : 'background:var(--hover-tint);border:1px solid var(--glass-border)'}">
+							<div style="padding:0.6rem 0.8rem;border-radius:var(--radius-md);font-size:0.85rem;line-height:1.4;{m.role === 'user' ? 'background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3)' : m.role === 'admin' ? 'background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.3)' : 'background:var(--hover-tint);border:1px solid var(--glass-border)'}">
 								{#if m.role === 'admin'}<span style="font-size: 0.75rem;font-weight:700;color:#a855f7;text-transform:uppercase;margin-bottom:0.2rem;display:block">{$t('admin_conv_admin_badge')}</span>{/if}
 								<div class="admin-conv-md">{@html parseMd(m.content)}</div>
 								{#if m.image_path}
 									<div style="margin-top:0.4rem">
-										<img src="{API_URL}/data/{m.image_path}" alt="" style="max-width:250px;max-height:180px;border-radius:8px;border:1px solid var(--glass-border);cursor:pointer;object-fit:cover" on:click={() => window.open(API_URL + '/data/' + m.image_path, '_blank')} />
+										<img src="{API_URL}/data/{m.image_path}" alt="" style="max-width:250px;max-height:180px;border-radius:var(--radius-md);border:1px solid var(--glass-border);cursor:pointer;object-fit:cover" on:click={() => window.open(API_URL + '/data/' + m.image_path, '_blank')} />
 									</div>
 								{/if}
 							</div>
@@ -485,7 +462,7 @@
 			{/if}
 		{:else}
 			<div class="empty-list" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center">
-				<span class="empty-icon">🔍</span>
+				<span class="empty-icon"><Icon name="chat" size={28} /></span>
 				<p>{$t('admin_chats_no_conv_selected')}</p>
 			</div>
 		{/if}
@@ -494,49 +471,12 @@
 
 <!-- Appels Admin & Suggestions RAG -->
 <div class="conv-extra" class:chat-open={mobileChat} style="display:flex;gap:1.5rem;flex-wrap:wrap;padding:1rem 0">
-	<!-- Appels Admin IA -->
-	<section class="list glass" style="flex:1;min-width:300px">
-		<div class="list-header">
-			<div class="flex-row items-center gap-3">
-				<div class="list-icon">📣</div>
-				<div>
-					<h2 style="margin:0">{$t('ai_admin_calls_title')}</h2>
-					<span class="text-xs text-dim">{$t('ia_queue_admin_badge', { waiting: adminCalls.length })}</span>
-				</div>
-			</div>
-			<div style="display:flex;gap:0.5rem;align-items:center">
-				{#if adminCalls.length > 0}<span class="badge-count" style="background:#f97316">{adminCalls.length}</span>{/if}
-				<button class="btn-icon-sm" on:click={loadAdminCalls} title={$t('common_refresh')} aria-label={$t('common_refresh')}>🔄</button>
-			</div>
-		</div>
-		<div class="item-list" style="display:flex;flex-direction:column;gap:0.75rem;padding:0.75rem">
-			{#if adminCalls.length === 0}
-				<p class="text-dim" style="text-align:center;padding:1rem 0">{$t('ai_admin_calls_empty')}</p>
-			{:else}
-				{#each adminCalls as call}
-					<div class="admin-item-card" style="flex-direction:column;align-items:flex-start;gap:0.5rem;border-left:3px solid #f97316">
-						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
-							<span style="font-weight:600;color:#f97316">📣 {call.username}</span>
-							<span class="text-dim" style="font-size:0.75rem">{new Date(call.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
-						</div>
-						<p style="margin:0;font-size:0.9rem;line-height:1.4">{call.question}</p>
-						{#if call.conversation_id}
-							<button class="btn-secondary" style="font-size:0.8rem;padding:0.2rem 0.6rem" on:click={() => selectAdminConv(call.conversation_id)}>💬 {$t('admin_call_view_conversation')}</button>
-						{/if}
-						<div style="display:flex;gap:0.4rem">
-							<button class="btn-primary" style="font-size:0.8rem;padding:0.25rem 0.75rem" on:click={() => resolveAdminCall(call.id)}>{$t('ai_call_admin_resolve_btn')}</button>
-							<button class="btn-secondary" style="font-size:0.8rem;padding:0.25rem 0.75rem" on:click={() => dismissAdminCall(call.id)}>{$t('ai_call_admin_dismiss_btn')}</button>
-						</div>
-					</div>
-				{/each}
-			{/if}
-		</div>
-	</section>
+	<p class="calls-elsewhere"><Icon name="megaphone" size={16} /> {$t('admin_calls_in_regie')} <button type="button" class="link-btn" on:click={onOpenRegie}>{$t('admin_tab_regie')}</button></p>
 	<!-- Suggestions RAG -->
 	<section id="rag-suggestions-section" class="list glass" style="flex:1;min-width:300px">
 		<div class="list-header">
 			<div class="flex-row items-center gap-3">
-				<div class="list-icon">💡</div>
+				<div class="list-icon"><Icon name="lightbulb" size={18} /></div>
 				<div>
 					<h2 style="margin:0">{$t('ai_rag_suggestions_title')}</h2>
 					<span class="text-xs text-dim">{$t('ia_queue_admin_badge', { waiting: ragSuggestions.length })}</span>
@@ -544,7 +484,7 @@
 			</div>
 			<div style="display:flex;gap:0.5rem;align-items:center">
 				{#if ragSuggestions.length > 0}<span class="badge-count">{ragSuggestions.length}</span>{/if}
-				<button class="btn-icon-sm" on:click={loadRagSuggestions} title={$t('common_refresh')} aria-label={$t('common_refresh')}>🔄</button>
+				<button class="btn-icon-sm" on:click={loadRagSuggestions} title={$t('common_refresh')} aria-label={$t('common_refresh')}><Icon name="refresh" size={15} /></button>
 			</div>
 		</div>
 		<div class="item-list" style="display:flex;flex-direction:column;gap:0.75rem;padding:0.75rem">
@@ -552,7 +492,7 @@
 				<p class="text-dim" style="text-align:center;padding:1rem 0">{$t('ai_rag_suggestions_empty')}</p>
 			{:else}
 				{#each ragSuggestions as s}
-					<div class="admin-item-card" style="flex-direction:column;align-items:flex-start;gap:0.5rem;border-left:3px solid var(--accent)">
+					<div class="admin-item-card note-accent" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
 						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
 							<span style="font-weight:600">{s.username} — <em style="color:var(--accent)">{s.category}</em></span>
 							<span class="text-dim" style="font-size:0.75rem">{new Date(s.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
@@ -572,38 +512,47 @@
 </div>
 
 <style>
+	/* conversation states: a full coloured outline, not a side stripe */
+	.admin-item-card.conv-new { border-color: color-mix(in srgb, var(--success) 55%, transparent); }
+	.admin-item-card.conv-override { border-color: color-mix(in srgb, #a855f7 55%, transparent); }
+	.admin-item-card.note-accent { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 	.admin-grid { display: grid; grid-template-columns: minmax(380px, 1fr) 2fr; gap: 2rem; }
 	@media (max-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
 	.list { padding: 2rem; display: flex; flex-direction: column; }
 	.list-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--glass-border); }
-	.list-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; background: var(--accent-soft); border-radius: 10px; border: 1px solid rgba(59,130,246,0.15); }
+	/* section titles at the section size: "Conversations des joueurs" holds on one line in its column */
+	.list-header h2 { font-size: var(--fs-section); line-height: 1.25; }
+	.list-icon { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-md); }
+	.calls-elsewhere { flex-basis: 100%; display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; color: var(--text-dim); }
+	.link-btn { padding: 0; border: none; background: none; color: var(--accent); font: 600 0.875rem var(--font-main); cursor: pointer; }
+	.link-btn:hover { text-decoration: underline; }
 	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
-	.admin-item-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
-	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
+	.admin-item-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
+	.admin-item-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
-	.editing-expanded { border-color: var(--accent) !important; background: rgba(59,130,246,0.03) !important; }
+	.editing-expanded { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 3%, transparent) !important; }
 	.item-info { flex-grow: 1; }
 	.item-name { font-weight: 700; font-size: 1rem; }
 	.item-meta { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem; }
-	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: 20px; }
+	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: var(--radius-md); }
 	.status-pill-sm.open { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
-	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
+	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; }
 	.empty-icon { font-size: 2.5rem; opacity: 0.5; }
 	.empty-list p { color: var(--text-dim); font-weight: 600; margin: 0; }
 	.glass-hover { transition: all 0.2s; }
 	.glass-hover:hover { background: var(--hover-tint); border-color: var(--glass-border); }
-	.btn-sentinel { padding: 0.4rem 0.9rem; font-size: 0.75rem; font-weight: 700; color: #a855f7; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); border-radius: 8px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+	.btn-sentinel { padding: 0.4rem 0.9rem; font-size: 0.75rem; font-weight: 700; color: #a855f7; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.3); border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
 	.btn-sentinel:hover { background: rgba(168,85,247,0.25); border-color: #a855f7; box-shadow: 0 0 12px rgba(168,85,247,0.2); }
 	.btn-attach { background: var(--hover-tint); border: 1px solid var(--glass-border); color: var(--text-dim); width: 36px; height: 36px; border-radius: 6px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
 	.btn-attach:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 	.btn-icon-sm { background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; cursor: pointer; font-size: 0.8rem; }
 	.btn-icon-sm:hover { background: var(--accent-soft); border-color: var(--accent); }
-	.edit-textarea { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.6rem 0.8rem; color: var(--input-color); font-family: var(--font-main); font-size: 0.85rem; transition: all 0.2s; }
+	.edit-textarea { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; color: var(--input-color); font-family: var(--font-main); font-size: 0.85rem; transition: all 0.2s; }
 	.edit-textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 	.conv-back { display: none; }
 	@media (max-width: 1100px) {
-		.conv-back { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+		.conv-back { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
 		.admin-grid.chat-open { margin: -0.5rem -0.5rem calc(-1 * var(--pane-bleed, 0px)); height: calc(var(--pane-h, 75vh) + var(--pane-bleed, 0px)); overflow: hidden; gap: 0; }
 		.admin-grid.chat-open .conv-list { display: none; }
 		.conv-detail.conv-empty { display: none !important; }
@@ -620,7 +569,7 @@
 	.admin-conv-md :global(p:first-child) { margin-top: 0; }
 	.admin-conv-md :global(p:last-child) { margin-bottom: 0; }
 	.admin-conv-md :global(code) { background: rgba(0,0,0,0.3); padding: 0.1em 0.3em; border-radius: 4px; font-size: 0.85em; }
-	.admin-conv-md :global(pre) { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 0.6em; overflow-x: auto; margin: 0.4em 0; }
+	.admin-conv-md :global(pre) { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-md); padding: 0.6em; overflow-x: auto; margin: 0.4em 0; }
 	.admin-conv-md :global(pre code) { background: none; padding: 0; }
 	.admin-conv-md :global(strong) { font-weight: 600; }
 	.admin-conv-md :global(ul), .admin-conv-md :global(ol) { margin: 0.3em 0; padding-left: 1.3em; }
@@ -628,6 +577,6 @@
 	.unread-separator { display: flex; align-items: center; margin: 1.5rem 0; color: var(--text-muted, #94a3b8); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; width: 100%; }
 	.unread-separator-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.4), transparent); }
 	.unread-separator-text { padding: 0 0.8rem; color: #f87171; }
-	.scroll-to-bottom-btn { position: absolute; bottom: 90px; right: 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 9999px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; z-index: 10; box-shadow: var(--glass-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: all 0.2s ease; }
+	.scroll-to-bottom-btn { position: absolute; bottom: 90px; right: 20px; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-main); padding: 0.5rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; z-index: 10; box-shadow: var(--popover-shadow); transition: background 0.15s ease, border-color 0.15s ease; }
 	.scroll-to-bottom-btn:hover { background: var(--hover-tint); transform: translateY(-2px); }
 </style>

@@ -4,9 +4,10 @@
 	import AdminSearxngSetting from './AdminSearxngSetting.svelte';
 	import AdminLanCommander from './AdminLanCommander.svelte';
 	import { get } from 'svelte/store';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
 	import { t, shippedText } from '$lib/i18nStore';
+	import { fmtPts } from '$lib/utils';
 	import { wsMessageStore } from '$lib/ws';
 	import AdminAIQueueList from './AdminAIQueueList.svelte';
 	import AdminAIBehaviour from './AdminAIBehaviour.svelte';
@@ -16,12 +17,23 @@
 	import AdminAIInstanceList from './AdminAIInstanceList.svelte';
 	import AdminKnowledgeBase from './AdminKnowledgeBase.svelte';
 	import PromptEditorModal from './PromptEditorModal.svelte';
+	import AdminLanLanguage from './AdminLanLanguage.svelte';
+	import AdminTranslations from './AdminTranslations.svelte';
+	import AdminSettingsNav from './AdminSettingsNav.svelte';
+	import { SETTINGS_PAGES, nextSettingsPage } from './settingsPages';
 
 	export let toast = (msg, type) => {};
-	export let settingsSubTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_subtab')) || 'general';
+	// The page shown (an id of SETTINGS_PAGES). On a phone, `section` is null while the list of pages is shown.
+	export let section = 'gs-event';
 	export let onDataReset = () => {};
-
-	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_subtab', settingsSubTab);
+	$: isGeneral = ['gs-event', 'gs-tournaments', 'gs-chat', 'gs-services', 'gs-danger'].includes(section);
+	$: isAi = (section || '').startsWith('gi-');
+	$: nextPage = nextSettingsPage(section);
+	$: pageLabel = (id) => $t(SETTINGS_PAGES.find(x => x.id === id)?.label || '');
+	function openPage(id) {
+		section = id;
+		if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+	}
 
 	let wsUnsub = null;
 
@@ -117,77 +129,6 @@
 	let nukeConfirm = { tournaments: false, players: false, games: false, images: false, notifications: false, awards: false, room: false };
 	let nuking = { tournaments: false, players: false, games: false, images: false, notifications: false, awards: false, room: false };
 
-	// Jump bar of the General tab: one entry per section, the visible one is highlighted
-	let activeSection = 'gs-event';
-	let holdUntil = 0; // after a click on the bar, the clicked section stays highlighted while the page glides there
-	$: gSections = [
-		{ id: 'gs-event', icon: 'stadium', label: $t('admin_settings_section_event') },
-		{ id: 'gs-tournaments', icon: 'trophy', label: $t('admin_settings_section_tournaments') },
-		{ id: 'gs-chat', icon: 'chat', label: $t('admin_settings_section_chat') },
-		{ id: 'gs-services', icon: 'server', label: $t('admin_settings_section_services') },
-		{ id: 'gs-danger', icon: 'alert-triangle', label: $t('admin_settings_danger_zone') }
-	];
-	$: iSections = [
-		{ id: 'gi-servers', icon: 'server', label: $t('admin_ai_nav_servers') },
-		{ id: 'gi-model', icon: 'settings', label: $t('admin_ai_nav_model') },
-		{ id: 'gi-behaviour', icon: 'shield-check', label: $t('admin_ai_nav_behaviour') },
-		{ id: 'gi-prompts', icon: 'pencil', label: $t('admin_ai_nav_prompts') },
-		{ id: 'gi-knowledge', icon: 'book-open', label: $t('admin_ai_nav_knowledge') }
-	];
-	// keep the highlighted chip fully visible in the jump bar (the bar scrolls sideways on a phone)
-	function centerChip(id) {
-		if (typeof document === 'undefined') return;
-		setTimeout(() => {
-			const bar = document.querySelector('.settings-view .gnav');
-			const chip = bar && bar.querySelector('.gnav-chip.active');
-			if (!bar || !chip || bar.scrollWidth <= bar.clientWidth) return;
-			bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
-		}, 0);
-	}
-	$: centerChip(activeSection);
-
-	function jumpTo(id) {
-		const el = document.getElementById(id);
-		if (!el) return;
-		if (el.tagName === 'DETAILS') el.open = true;
-		activeSection = id;
-		holdUntil = performance.now() + 900;
-		el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-	}
-	// The active section is the last one whose top has passed under the jump bar; at the very bottom of the page,
-	// the last one (the folded danger zone), since it can never reach the top.
-	function spySections(node) {
-		let raf = 0;
-		// the element that actually scrolls: the content area on a computer, the page on a phone
-		function scroller() {
-			let el = node.parentElement;
-			while (el && el !== document.body) {
-				const oy = getComputedStyle(el).overflowY;
-				if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) return el;
-				el = el.parentElement;
-			}
-			return document.scrollingElement || document.documentElement;
-		}
-		function update() {
-			if (raf) return;
-			raf = requestAnimationFrame(() => {
-				raf = 0;
-				if (performance.now() < holdUntil) return;
-				const els = [...document.querySelectorAll('.settings-view [data-gsection]')];
-				if (!els.length) return;
-				const line = node.getBoundingClientRect().bottom + 24;
-				let current = els[0].id;
-				for (const el of els) if (el.getBoundingClientRect().top <= line) current = el.id;
-				const sc = scroller();
-				if (sc.scrollHeight > sc.clientHeight + 8 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6) current = els[els.length - 1].id;
-				activeSection = current;
-			});
-		}
-		document.addEventListener('scroll', update, true);
-		window.addEventListener('resize', update);
-		update();
-		return { destroy() { document.removeEventListener('scroll', update, true); window.removeEventListener('resize', update); if (raf) cancelAnimationFrame(raf); } };
-	}
 	function hostOf(url) {
 		try { return new URL(url).host; } catch (e) { return (url || '').replace(/^https?:[/][/]/, '').split('/')[0]; }
 	}
@@ -579,30 +520,21 @@
 </script>
 
 <div class="settings-view">
-	<!-- Settings Sub-Tabs -->
-	<div class="settings-tabs">
-		<button class="stab" class:active={!settingsSubTab || settingsSubTab === 'general'} on:click={() => settingsSubTab = 'general'}>
-			<span class="stab-icon"><Icon name="settings" size={16} /></span> {$t("admin_settings_tab_general")}
-		</button>
-		<button class="stab" class:active={settingsSubTab === 'ia'} on:click={() => settingsSubTab = 'ia'}>
-			<span class="stab-icon"><Icon name="bot" size={16} /></span> {$t("admin_settings_tab_ai")}
-		</button>
-	</div>
+	<!-- Second level: one page per entry, the list on the side on a computer; on a phone, the list first, then the page -->
+	<AdminSettingsNav bind:section {eventName} {defaultPts} {iaConfig} {instanceStatuses} {knowledgeDocs} />
+	<div class="settings-main" class:phone-hidden={!section}>
+	{#if section}
+	<button type="button" class="back-to-list" on:click={() => (section = null)}><Icon name="chevron-left" size={18} /> {$t('admin_tab_settings')}</button>
+	{/if}
 
-	<!-- GENERAL TAB -->
-	{#if !settingsSubTab || settingsSubTab === 'general'}
+	<!-- GENERAL SETTINGS -->
+	{#if isGeneral}
 	<div class="general-top">
 		<p class="autosave-note">{$t('admin_settings_autosave_note')}</p>
 		<a class="setup-link" href="/dashboard/setup"><Icon name="play" size={14} /> {$t('setup_relaunch')}</a>
 	</div>
-	<nav class="gnav" aria-label={$t('admin_settings_tab_general')} use:spySections>
-		{#each gSections as sec (sec.id)}
-			<button type="button" class="gnav-chip" class:active={activeSection === sec.id} class:danger={sec.id === 'gs-danger'} on:click={() => jumpTo(sec.id)}>
-				<Icon name={sec.icon} size={14} /><span>{sec.label}</span>
-			</button>
-		{/each}
-	</nav>
 	<div class="stab-content">
+		{#if section === 'gs-event'}
 		<h2 class="admin-section-title" id="gs-event" data-gsection>
 			<span class="ss-icon"><Icon name="stadium" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_event')}</span>
@@ -662,10 +594,14 @@
 			</div>
 		</div>
 
+		<AdminLanLanguage {toast} onTranslate={() => openPage('translations')} />
+		{/if}
+
+		{#if section === 'gs-tournaments'}
 		<h2 class="admin-section-title" id="gs-tournaments" data-gsection>
 			<span class="ss-icon"><Icon name="trophy" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_tournaments')}</span>
-			<span class="ss-sum">{defaultPts.pts_winner} · {defaultPts.pts_second} · {defaultPts.pts_third}</span>
+			<span class="ss-sum">{$fmtPts(defaultPts.pts_winner)} · {$fmtPts(defaultPts.pts_second)} · {$fmtPts(defaultPts.pts_third)}</span>
 		</h2>
 		<div class="sc glass sc-full">
 			<div class="sc-head">
@@ -686,6 +622,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gs-chat'}
 		<h2 class="admin-section-title" id="gs-chat" data-gsection>
 			<span class="ss-icon"><Icon name="chat" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_chat')}</span>
@@ -829,6 +768,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gs-services'}
 		<h2 class="admin-section-title" id="gs-services" data-gsection>
 			<span class="ss-icon"><Icon name="server" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_services')}</span>
@@ -860,7 +802,10 @@
 			</div>
 		</div>
 
-		<details class="sc danger-zone sc-full" id="gs-danger" data-gsection>
+		{/if}
+
+		{#if section === 'gs-danger'}
+		<details class="sc danger-zone sc-full" id="gs-danger" data-gsection open>
 			<summary class="sc-head">
 				<div class="sc-icon"><Icon name="alert-triangle" size={16} /></div>
 				<div class="dz-text">
@@ -868,7 +813,6 @@
 					<p class="sc-sub">{$t("admin_settings_danger_zone_sub")}</p>
 				</div>
 				<span class="dz-count">9</span>
-				<span class="dz-chevron"><Icon name="chevron-down" size={16} /></span>
 			</summary>
 			<div class="sc-body">
 				<div class="nuke-grid">
@@ -1079,23 +1023,18 @@
 				</div>
 			</div>
 		</details>
+		{/if}
 	</div>
 
-	<!-- IA TAB -->
-	{:else if settingsSubTab === 'ia'}
-			<nav class="gnav" aria-label={$t("admin_settings_tab_ai")} use:spySections>
-			{#each iSections as sec (sec.id)}
-				<button type="button" class="gnav-chip" class:active={activeSection === sec.id} on:click={() => jumpTo(sec.id)}>
-					<Icon name={sec.icon} size={14} /><span>{sec.label}</span>
-				</button>
-			{/each}
-		</nav>
+	<!-- AI ASSISTANT SETTINGS -->
+	{:else if isAi}
 		<div class="stab-content">
 		{#if !iaConfig.ollama_instances?.some(i => i.enabled) && !(iaConfig.ollama_host && iaConfig.model)}
 			<p class="ai-server-notice" role="status"><Icon name="alert-triangle" size={15} /> {$t('admin_ai_no_server')}</p>
 		{:else if instanceStatuses.length > 0 && !instanceStatuses.some(s => s.enabled && s.online)}
 			<p class="ai-server-notice" role="status"><Icon name="alert-triangle" size={15} /> {$t('admin_ai_server_offline')}</p>
 		{/if}
+		{#if section === 'gi-servers'}
 		<h2 class="admin-section-title" id="gi-servers" data-gsection>
 			<span class="ss-icon"><Icon name="server" size={16} /></span>
 			<span class="ss-title">{$t('admin_ai_sec_servers')}</span>
@@ -1135,10 +1074,13 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-model'}
 		<h2 class="admin-section-title" id="gi-model" data-gsection>
 			<span class="ss-icon"><Icon name="settings" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_model_cfg')}</span>
-			<span class="ss-sum">{iaConfig.temperature} · {iaConfig.context_window}</span>
+			<span class="ss-sum">{$fmtPts(iaConfig.temperature)} · {iaConfig.context_window}</span>
 		</h2>
 		<!-- Configuration du Modèle -->
 		<div class="sc glass sc-full sc-bare">
@@ -1154,6 +1096,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-behaviour'}
 		<h2 class="admin-section-title" id="gi-behaviour" data-gsection>
 			<span class="ss-icon"><Icon name="shield-check" size={16} /></span>
 			<span class="ss-title">{$t('admin_ai_sec_behaviour')}</span>
@@ -1164,6 +1109,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-prompts'}
 		<h2 class="admin-section-title" id="gi-prompts" data-gsection>
 			<span class="ss-icon"><Icon name="pencil" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_prompts')}</span>
@@ -1215,6 +1163,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-knowledge'}
 		<h2 class="admin-section-title" id="gi-knowledge" data-gsection>
 			<span class="ss-icon"><Icon name="book-open" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_rag')}</span>
@@ -1234,8 +1185,18 @@
 				<AdminKnowledgeBase bind:docs={knowledgeDocs} {toast} />
 			</div>
 		</div>
+		{/if}
 	</div>
+	{:else if section === 'translations'}
+		<p class="translations-phone">{$t('admin_translations_desktop_only')}</p>
+		<div class="translations-desk"><AdminTranslations {toast} /></div>
 	{/if}
+	{#if section && nextPage}
+		<div class="page-next">
+			<button type="button" on:click={() => openPage(nextPage)}>{$t('admin_settings_next_page', { page: pageLabel(nextPage) })} <Icon name="chevron-right" size={16} /></button>
+		</div>
+	{/if}
+	</div>
 </div>
 
 {#if showPromptModal}
@@ -1244,14 +1205,23 @@
 
 <style>
 	.settings-view { display: flex; flex-direction: column; gap: 0; padding-bottom: 3rem; }
-	.settings-tabs { display: flex; gap: 0.35rem; padding: 0.35rem; background: var(--surface-sunken); border-radius: 12px; margin-bottom: 1.5rem; border: 1px solid var(--glass-border); }
-	.stab { flex: 1; padding: 0.7rem 1rem; background: none; border: none; color: var(--text-dim); font-size: 0.85rem; font-weight: 600; font-family: var(--font-main); cursor: pointer; border-radius: 8px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
-	.stab:hover { color: var(--text-main); background: var(--hover-tint); }
-	.stab.active { background: var(--accent-solid); color: white; box-shadow: 0 4px 14px var(--accent-glow); font-weight: 700; }
-	.stab-icon { display: inline-flex; }
-	@media (max-width: 480px) {
-		.stab { padding: 0.6rem 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
-		.stab-icon { display: none; }
+	.settings-main { min-width: 0; container-type: inline-size; }
+	.back-to-list { display: none; }
+	.translations-phone { display: none; margin: 0; padding: 1rem; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); color: var(--text-dim); font-size: 0.9375rem; }
+	.page-next { display: flex; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border); }
+	.page-next button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.25rem; border: none; background: none; color: var(--accent); font: 600 0.875rem var(--font-main); cursor: pointer; }
+	.page-next button:hover { text-decoration: underline; }
+	/* the danger zone is a page of its own: always open, its summary no longer folds it */
+	#gs-danger > summary { pointer-events: none; }
+	@media (max-width: 900px) {
+		/* phone: the list of pages first; a page replaces it, with a way back */
+		.settings-main.phone-hidden { display: none; }
+		.translations-phone { display: block; }
+		.translations-desk { display: none; }
+		.back-to-list { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; margin: 0 0 0.25rem; padding: 0; border: none; background: none; color: var(--accent); font: 600 0.9375rem var(--font-main); cursor: pointer; }
+	}
+	@media (min-width: 1100px) {
+		.settings-view { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1.75rem; align-items: start; }
 	}
 	.stab-content {
 		display: grid;
@@ -1260,7 +1230,7 @@
 		align-items: stretch;
 		animation: fadeIn 0.2s ease;
 	}
-	@media (min-width: 800px) {
+	@container (min-width: 760px) {
 		.stab-content {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -1268,21 +1238,21 @@
 	@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 	/* Settings Card */
-	.sc { display: flex; flex-direction: column; height: 100%; border-radius: 12px; padding: 0; overflow: hidden; border: 1px solid var(--glass-border); }
+	.sc { display: flex; flex-direction: column; height: 100%; border-radius: var(--radius-lg); padding: 0; overflow: hidden; border: 1px solid var(--glass-border); }
 	.sc.sc-full { grid-column: 1 / -1; }
 	.sc-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--glass-border); background: var(--hover-tint); }
 	.sc-head.compact { padding: 0.5rem 0.8rem; }
 	.sc-head h3 { font-family: var(--font-title); font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin: 0; letter-spacing: -0.01em; }
-	.sc-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); border-radius: 8px; flex-shrink: 0; }
+	.sc-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); border-radius: var(--radius-md); flex-shrink: 0; }
 	.sc-icon.sm { width: 24px; height: 24px; border-radius: 6px; }
 	.sc-sub { font-family: var(--font-main); font-size: 0.75rem; color: var(--text-muted); margin: 0.15rem 0 0; line-height: 1.3; }
 	.sc-body { flex: 1; padding: 0.8rem 1rem; display: flex; flex-direction: column; }
 
 	/* Scoring toggle */
 	.scoring-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
-	.score-opt { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.8rem; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: 12px; cursor: pointer; transition: all 0.2s; color: var(--text-main); }
-	.score-opt:hover { border-color: rgba(59,130,246,0.3); background: rgba(59,130,246,0.04); }
-	.score-opt.active { border-color: var(--accent); background: rgba(59,130,246,0.1); box-shadow: 0 0 15px rgba(59,130,246,0.1); }
+	.score-opt { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.8rem; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; color: var(--text-main); }
+	.score-opt:hover { border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 4%, transparent); }
+	.score-opt.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 10%, transparent); }
 	.score-opt-icon { display: inline-flex; color: var(--accent); }
 	.score-opt-label { font-family: var(--font-title); font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
 	.score-opt-desc { font-family: var(--font-main); font-size: 0.75rem; color: var(--text-muted); }
@@ -1291,14 +1261,14 @@
 	.default-pts-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
 	.dpt-field { display: flex; flex-direction: column; gap: 0.25rem; }
 	.dpt-field label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-align: center; }
-	.dpt-field input { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.4rem; color: var(--text-main); font-size: 0.9rem; font-weight: 700; text-align: center; width: 100%; transition: border-color 0.2s; }
+	.dpt-field input { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.4rem; color: var(--text-main); font-size: 0.9rem; font-weight: 700; text-align: center; width: 100%; transition: border-color 0.2s; }
 	.dpt-field input:focus { border-color: var(--accent); outline: none; }
 
 	/* Compact Labels & Selects */
 	.compact-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim);  margin: 0; }
 
 	/* Prompts */
-	.prompt-textarea-compact { width: 100%; max-width: 100%; box-sizing: border-box; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.5rem; color: var(--text-main); font-size: 0.75rem; resize: vertical; font-family: inherit; line-height: 1.4; min-height: 140px; }
+	.prompt-textarea-compact { width: 100%; max-width: 100%; box-sizing: border-box; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.5rem; color: var(--text-main); font-size: 0.75rem; resize: vertical; font-family: inherit; line-height: 1.4; min-height: 140px; }
 	.prompt-textarea-compact:focus { outline: none; border-color: var(--accent); }
 	.prompts-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; width: 100%; }
 	@media (min-width: 1024px) {
@@ -1308,8 +1278,8 @@
 	.btn-prompt-edit:hover { background: rgba(139,92,246,0.18); border-color: #a78bfa; box-shadow: 0 0 8px rgba(139,92,246,0.2); }
 
 	/* Instances */
-	.btn-add { background: rgba(59,130,246,0.1); border: 1px dashed rgba(59,130,246,0.3); color: var(--accent); border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-	.btn-add:hover { background: rgba(59,130,246,0.2); border-style: solid; }
+	.btn-add { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 30%, transparent); color: var(--accent); border-radius: var(--radius-md); padding: 0.35rem 0.8rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+	.btn-add:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); border-style: solid; }
 	.btn-add.btn-xs { padding: 0.2rem 0.5rem; font-size: 0.75rem; border-radius: 6px; }
 
 	/* Switches */
@@ -1317,14 +1287,14 @@
 	.toggle-switch-mini input { opacity: 0; width: 0; height: 0; position: absolute; pointer-events: none; }
 	.toggle-switch-mini .toggle-slider { position: absolute; inset: 0; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 18px; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
 	.toggle-switch-mini .toggle-slider::before { content: ''; position: absolute; height: 12px; width: 12px; left: 2px; bottom: 2px; background: var(--text-dim); border-radius: 50%; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-	.toggle-switch-mini input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+	.toggle-switch-mini input:checked + .toggle-slider { background: var(--accent-solid); border-color: var(--accent-solid); }
 	.toggle-switch-mini input:checked + .toggle-slider::before { transform: translateX(14px); background: #ffffff; }
 
 	/* Queue */
 	.queue-stats-badges { display: flex; gap: 0.4rem; }
 	.queue-stat-badge { display: inline-flex; align-items: center; gap: 0.25rem; }
 	.queue-stat-badge { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; font-family: monospace; }
-	.queue-stat-badge.pending { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+	.queue-stat-badge.pending { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
 	.queue-stat-badge.active { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
 	.queue-stat-badge.avg { background: rgba(99,102,241,0.12); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
 
@@ -1349,7 +1319,7 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 1rem 1.1rem;
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		background: var(--hover-tint);
 		border: 1px solid var(--glass-border);
 		cursor: pointer;
@@ -1376,8 +1346,8 @@
 		outline-offset: 2px;
 	}
 	.pca-toggle-card.active {
-		border-color: rgba(59, 130, 246, 0.4);
-		background: rgba(59, 130, 246, 0.05);
+		border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+		background: color-mix(in srgb, var(--accent) 5%, transparent);
 	}
 	.pca-toggle-top {
 		display: flex;
@@ -1392,7 +1362,7 @@
 		align-items: center;
 		justify-content: center;
 		font-size: 1.1rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--surface-sunken);
 		border: 1px solid var(--glass-border);
 	}
@@ -1421,7 +1391,7 @@
 		flex-direction: column;
 		gap: 0.85rem;
 		padding: 1.1rem 1.25rem;
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		background: var(--hover-tint);
 		border: 1px solid var(--glass-border);
 	}
@@ -1509,7 +1479,7 @@
 		gap: 0.6rem;
 		background: rgba(239, 68, 68, 0.08);
 		border: 1px dashed rgba(239, 68, 68, 0.3);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.4rem 0.85rem;
 		animation: fadeIn 0.2s ease;
 	}
@@ -1524,13 +1494,13 @@
 	/* Danger Zone */
 	.danger-zone { border: 1px solid rgba(239, 68, 68, 0.2) !important; background: rgba(239, 68, 68, 0.03) !important; }
 	.nuke-grid { display: flex; flex-direction: column; gap: 0.8rem; }
-	.nuke-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--hover-tint); }
+	.nuke-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: var(--hover-tint); }
 	.nuke-info { display: flex; align-items: center; gap: 0.8rem; flex: 1; }
 	.nuke-icon { display: inline-flex; color: var(--danger); }
 	.nuke-info strong { font-size: 0.8rem; color: var(--text-main); display: block; }
 	.nuke-info p { font-size: 0.75rem; color: var(--text-muted); margin: 0.15rem 0 0; }
 	.nuke-confirm { display: flex; align-items: center; gap: 0.5rem; }
-	.btn-outline-danger { padding: 0.4rem 0.9rem; font-size: 0.75rem; font-weight: 700; color: var(--danger); background: transparent; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+	.btn-outline-danger { padding: 0.4rem 0.9rem; font-size: 0.75rem; font-weight: 700; color: var(--danger); background: transparent; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
 	.btn-outline-danger:hover { background: rgba(239, 68, 68, 0.1); border-color: var(--danger); }
 	.btn-danger-sm { background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 	.btn-danger-sm:hover { background: rgba(239,68,68,0.35); }
@@ -1541,22 +1511,14 @@
 	.setup-link { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); text-decoration: none; }
 	.setup-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	/* General tab: jump bar, section headers, compact groups */
-	.gnav { position: sticky; top: -1rem; z-index: 30; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); display: flex; gap: 0.4rem; margin: 0 0 1rem; padding: 0.45rem 0.5rem; border-radius: 12px; background: var(--bg-secondary); border: 1px solid var(--glass-border); overflow-x: auto; scrollbar-width: none; }
-	.gnav::-webkit-scrollbar { display: none; }
-	.gnav-chip { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--text-dim); font-family: var(--font-main); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
-	.gnav-chip:hover { color: var(--text-main); background: var(--hover-tint); }
-	.gnav-chip.active { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-	.gnav-chip.danger { margin-left: auto; }
-	.gnav-chip.danger.active { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 	.admin-section-title { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; scroll-margin-top: 4.5rem; font-family: var(--font-title); font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 1rem 0 -0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--glass-border); }
 	.admin-section-title:first-child { margin-top: 0; }
-	.ss-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+	.ss-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.admin-section-title { padding-right: 0.35rem; }
-	.ss-sum { margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-main); font-size: 0.78rem; font-weight: 600; color: var(--text-dim); }
+	.ss-sum { margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
 	.ss-dot { margin-left: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
 	.ss-dot.on { background: var(--success); opacity: 1; box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); }
 	#gs-danger { scroll-margin-top: 4.5rem; }
-	@media (max-width: 900px) { .admin-section-title, #gs-danger { scroll-margin-top: 7.2rem; } }
 
 	/* the two team-scoring options sit side by side as compact choices */
 	.scoring-toggle .score-opt { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7rem; row-gap: 0; align-items: center; text-align: left; padding: 0.55rem 0.9rem; }
@@ -1585,17 +1547,15 @@
 	.danger-zone > summary::-webkit-details-marker { display: none; }
 	.danger-zone[open] > summary { border-bottom: 1px solid var(--glass-border); }
 	.dz-text { flex: 1; min-width: 0; }
-	.dz-count { font-size: 0.72rem; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-	.dz-chevron { display: inline-flex; color: var(--text-dim); transition: transform 0.2s; }
-	.danger-zone[open] .dz-chevron { transform: rotate(180deg); }
+	.dz-count { font-size: 0.72rem; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 	.nuke-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 	.nuke-card { padding: 0.55rem 0.8rem; flex-wrap: wrap; }
-	@media (max-width: 900px) { .nuke-grid { grid-template-columns: minmax(0, 1fr); } .gnav { top: var(--mobile-top-h, 42px); } }
+	@media (max-width: 900px) { .nuke-grid { grid-template-columns: minmax(0, 1fr); } }
 	/* AI tab: model fields in two columns, behaviour options as compact rows */
 	.ai-model-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.5rem; }
 	@media (max-width: 900px) { .ai-model-body { grid-template-columns: minmax(0, 1fr); } }
-	.ai-server-notice { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--warning, #f59e0b); color: var(--text-main); font-size: 0.85rem; line-height: 1.45; }
-	.ai-server-notice :global(svg) { flex-shrink: 0; margin-top: 0.15rem; color: var(--warning, #f59e0b); }
+	.ai-server-notice { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-lg); border: 1px solid var(--warning); color: var(--text-main); font-size: 0.85rem; line-height: 1.45; }
+	.ai-server-notice :global(svg) { flex-shrink: 0; margin-top: 0.15rem; color: var(--warning); }
 	.app-guide-field { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--glass-border); }
 	.app-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 	.app-guide-field .sc-sub { margin: 0; }

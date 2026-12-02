@@ -10,12 +10,14 @@
 	import { t } from '$lib/i18nStore';
 	import { buildMyMatches } from '$lib/dashboardMatches';
 	import MatchServerJoin from '$lib/components/MatchServerJoin.svelte';
+	import { matchServers, serverOfMatch } from '$lib/matchServers';
 	import DashboardCommandBar from '$lib/components/DashboardCommandBar.svelte';
 
 	import PublicChat from '$lib/components/PublicChat.svelte';
 	import { fitPane } from '$lib/mobileViewport';
 
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram, coverStyle } from '$lib/monogram';
 	import { goto } from '$app/navigation';
 
 
@@ -119,6 +121,16 @@
 		dashTab = tab;
 		try { localStorage.setItem('alanbix_dash_tab', tab); } catch (e) {}
 	}
+
+	// The one strong action of a ready match: join its server, accept the score read on it, or type the score
+	function matchStep(m, servers) {
+		if (!m.is_ready) return 'wait';
+		const server = serverOfMatch(servers, m.tournament_id, m.match_id);
+		if (server?.proposal?.score) return 'accept';
+		if (server?.status === 'running') return 'join';
+		return 'enter';
+	}
+
 	let activeScoreMatchKey = null;
 	let quickScores = {};
 	let isSubmittingScore = false;
@@ -693,7 +705,7 @@
 					{#each myActiveMatches as m}
 						<div class="match-card glass" class:match-ready={m.is_ready}>
 							<div class="match-card-top">
-								<span class="mym-thumb" class:empty={!m.game_image} style={m.game_image ? `background-image: url(${m.game_image})` : ''} aria-hidden="true">{#if !m.game_image}<Icon name="trophy" size={16} />{/if}</span>
+								<span class="mym-thumb" class:monogram={!m.game_image} style={coverStyle(m.game_image, m.game_name)} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
 								<div class="mc-versus">
 									<span class="vs-label">{$t('mobile_match_versus')}</span>
 									<span class="opponent-name">{m.opponent_name}</span>
@@ -812,7 +824,7 @@
 							<div class="match-card-actions">
 								{#if m.is_ready}
 									<button 
-										class="btn btn-primary btn-match-action"
+										class="btn {matchStep(m, $matchServers) === 'enter' ? 'btn-primary' : 'btn-secondary'} btn-match-action"
 										on:click={() => toggleScoreEntry(m)}
 									>
 										<Icon name="check" size={13} /> {activeScoreMatchKey === m.match_key ? $t('common_close') : $t('mobile_match_enter_score_btn')}
@@ -959,7 +971,7 @@
 	<!-- Desktop: "Mes matchs" first, secondary views in tabs, chat on the right -->
 	<div class="dash-grid desktop-only" class:resizing={resizingChat} bind:this={dashGridEl} style={chatWidth ? `--chat-col: ${chatWidth}px` : undefined}>
 		<div class="dash-left">
-			<section class="my-matches glass">
+			<section class="my-matches glass" class:has-ready={myActiveMatches.some(x => x.is_ready)}>
 				<header class="mym-header">
 					<h2><Icon name="swords" size={16} /> {$t('mobile_tab_my_matches')} <span class="mym-count">{myActiveMatches.length}</span></h2>
 					<button class="mym-link" on:click={() => navigateToTournament(activeTournament?.id || (tournaments && tournaments[0]?.id))}>
@@ -979,7 +991,7 @@
 					<ul class="mym-list">
 						{#each myMatchesSorted as m (m.match_key)}
 							<li class="mym-row" class:ready={m.is_ready}>
-								<span class="mym-thumb" class:empty={!m.game_image} style={m.game_image ? `background-image: url(${m.game_image})` : ''} aria-hidden="true">{#if !m.game_image}<Icon name="trophy" size={16} />{/if}</span>
+								<span class="mym-thumb" class:monogram={!m.game_image} style={coverStyle(m.game_image, m.game_name)} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
 								<div class="mym-main">
 									<div class="mym-versus">
 										<span class="mym-vs">{$t('mobile_match_versus')}</span>
@@ -995,7 +1007,7 @@
 								<span class="mym-status" class:ready={m.is_ready}>{m.status_label}</span>
 								<div class="mym-actions">
 									{#if m.is_ready}
-										<button class="btn-primary mym-btn" on:click={() => toggleScoreEntry(m)}>
+										<button class="{matchStep(m, $matchServers) === 'enter' ? 'btn-primary' : 'btn-secondary'} mym-btn" on:click={() => toggleScoreEntry(m)}>
 											<Icon name="check" size={13} /> {activeScoreMatchKey === m.match_key ? $t('common_close') : $t('mobile_match_enter_score_btn')}
 										</button>
 									{/if}
@@ -1233,10 +1245,8 @@
 			z-index: 50;
 			margin: -0.5rem -0.5rem 0.5rem;
 			padding: 0.4rem 0.5rem;
-			background: var(--mobile-bar-bg, rgba(15, 23, 42, 0.95));
-			backdrop-filter: blur(12px);
-			-webkit-backdrop-filter: blur(12px);
-			border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+			background: var(--bg-secondary);
+			border-bottom: 1px solid var(--glass-border);
 		}
 
 
@@ -1275,7 +1285,7 @@
 
 			padding: 0.55rem 0.8rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			border: none;
 
@@ -1313,13 +1323,13 @@
 
 			color: #fff;
 
-			font-size: 0.65rem;
+			font-size: 0.75rem;
 
 			font-weight: 800;
 
 			padding: 0.1rem 0.45rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-sm);
 
 		}
 
@@ -1354,7 +1364,7 @@
 			padding-bottom: 0;
 
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			overflow: hidden;
 
@@ -1404,13 +1414,13 @@
 
 		.badge-pill {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
 			font-weight: 700;
 
 			padding: 0.15rem 0.55rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			background: rgba(59, 130, 246, 0.15);
 
@@ -1436,7 +1446,7 @@
 
 			padding: 2rem 1.2rem;
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			border: 1px dashed var(--glass-border);
 
@@ -1468,7 +1478,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 			padding: 0.6rem 0.75rem;
 			display: flex;
 			flex-direction: column;
@@ -1510,35 +1520,9 @@
 
 
 
-		.match-status-tag {
-
-			font-weight: 700;
-			font-size: 0.68rem;
-			white-space: nowrap;
-			flex-shrink: 0;
-			padding: 0.1rem 0.4rem;
-
-			border-radius: 6px;
-
-			background: rgba(245, 158, 11, 0.15);
-
-			color: #fbbf24;
-
-			border: 1px solid rgba(245, 158, 11, 0.3);
-
-		}
-
-
-
-		.match-status-tag.tag-ready {
-
-			background: rgba(16, 185, 129, 0.15);
-
-			color: #34d399;
-
-			border-color: rgba(16, 185, 129, 0.3);
-
-		}
+		/* The state of the match in words, coloured; not a badge */
+		.match-status-tag { font-weight: 700; font-size: 0.8125rem; white-space: nowrap; flex-shrink: 0; color: var(--text-dim); }
+		.match-status-tag.tag-ready { color: var(--success); }
 
 
 
@@ -1562,7 +1546,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			padding: 0.6rem 0.75rem;
 
@@ -1610,15 +1594,11 @@
 
 		.seat-link {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
-			color: #10b981;
-
-			background: rgba(16, 185, 129, 0.12);
-
-			border: 1px solid rgba(16, 185, 129, 0.25);
-
-			padding: 0.1rem 0.45rem;
+			color: var(--text-dim);
+			background: none;
+			padding: 0.1rem 0.2rem;
 
 			border-radius: 6px;
 
@@ -1884,6 +1864,7 @@
 			gap: 0.2rem;
 			border-radius: 2px !important;
 		}
+		.seat-link :global(svg) { color: var(--accent); }
 
 		/* Toast Container */
 		.toast-container {
@@ -1958,7 +1939,7 @@
 
 			padding: 0.75rem 0.9rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-md);
 
 			border: 1px solid var(--glass-border);
 
@@ -2016,11 +1997,11 @@
 
 		.tourney-badge {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
 			font-weight: 700;
 
-			padding: 0.2rem 0.55rem;
+			padding: 0;
 
 			border-radius: 6px;
 
@@ -2028,11 +2009,11 @@
 
 		}
 
-		.badge-running { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+		.badge-running { color: var(--success); }
 
-		.badge-open { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+		.badge-open { color: var(--accent); }
 
-		.badge-done, .badge-closed { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+		.badge-done, .badge-closed { color: var(--text-dim); }
 
 
 
@@ -2053,12 +2034,12 @@
 		/* Mobile Podium */
 
 		.mobile-lb-toggle { display: inline-flex; align-items: center; gap: 0.25rem; background: none; border: none; color: var(--accent); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0; }
-		.mobile-lb-full { border-radius: 12px; overflow: hidden; }
+		.mobile-lb-full { border-radius: var(--radius-lg); overflow: hidden; }
 		/* the section header already says "Classement" */
 		.mobile-lb-full :global(.panel-header h2) { display: none; }
 		.mobile-podium {
 
-			border-radius: 12px;
+			border-radius: var(--radius-lg);
 
 			padding: 0.5rem 0.85rem;
 
@@ -2118,16 +2099,18 @@
 	.dash-right { min-height: 0; display: flex; flex-direction: column; position: relative; }
 	.dash-right > :global(*:not(.chat-resizer)) { flex: 1; min-height: 0; }
 	/* Grip in the gap between the panels: drag to resize the chat, double-click for the default width */
-	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: 7px; }
+	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: var(--radius-sm); }
 	.chat-resizer::before { content: ''; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 4px; background: var(--glass-border); transition: background 0.15s, height 0.15s; }
 	.chat-resizer:hover::before, .chat-resizer:focus-visible::before, .resizing .chat-resizer::before { background: var(--accent); height: 72px; }
 	.chat-resizer:focus-visible { outline: none; }
 	.dash-grid.resizing { cursor: col-resize; user-select: none; }
 
 	.my-matches { padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; flex-shrink: 0; max-height: 45%; min-height: 0; }
+	/* A match to play shows whole: its server and the score read on it are its actions */
+	.my-matches.has-ready { max-height: none; }
 	.mym-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 	.mym-header h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; }
-	.mym-count { font-family: var(--font-main); font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0.1rem 0.5rem; }
+	.mym-count { font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 0.05rem 0.45rem; }
 	.mym-link { background: none; border: none; color: var(--accent); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.2rem; }
 	.mym-link:hover { text-decoration: underline; }
 	.mym-empty { margin: 0; color: var(--text-dim); display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
@@ -2137,8 +2120,10 @@
 	.mym-row {
 		display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
 		padding: 0.45rem 0.75rem; border-radius: var(--radius-md);
-		background: var(--surface-raised); border: 1px solid var(--glass-border);
+		background: var(--surface-sunken); border: 1px solid var(--glass-border);
+		transition: border-color 0.15s ease;
 	}
+	.mym-row:hover { border-color: var(--border-strong); }
 	.mym-row.ready { border-color: var(--accent); }
 	/* Game artwork thumbnail: tells the stacked match rows apart at a glance */
 	.mym-thumb {
@@ -2150,11 +2135,12 @@
 	.mym-versus { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
 	.mym-vs { color: var(--text-dim); font-size: 0.85rem; }
 	.mym-opponent { font-family: var(--font-title); font-weight: 700; font-size: 1rem; color: var(--text-main); }
-	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-	.mym-seat:hover { border-color: var(--accent); }
+	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: none; color: var(--text-dim); border: none; border-radius: var(--radius-sm); padding: 0.1rem 0.3rem; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+	.mym-seat :global(svg) { color: var(--accent); }
+	.mym-seat:hover { color: var(--text-main); background: var(--hover-tint); }
 	.mym-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.mym-status { font-size: 0.78rem; font-weight: 600; color: var(--text-dim); padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--glass-border); white-space: nowrap; }
-	.mym-status.ready { color: var(--success); border-color: var(--success); }
+	.mym-status { font-size: 0.8125rem; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
+	.mym-status.ready { color: var(--success); }
 	.mym-actions { display: flex; gap: 0.5rem; }
 	.mym-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap; }
 	.mym-server { flex-basis: 100%; min-width: 0; }

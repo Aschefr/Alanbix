@@ -88,7 +88,7 @@
 	summary:hover { color: var(--text-main); }
 	.help, .note { margin: 0.35rem 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); max-width: 72ch; }
 	.help { color: var(--text-dim); }
-	.scroll { overflow-x: auto; border: 1px solid var(--glass-border); border-radius: 8px; max-width: 100%; }
+	.scroll { overflow-x: auto; border: 1px solid var(--glass-border); border-radius: var(--radius-md); max-width: 100%; }
 	.scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	table { border-collapse: separate; border-spacing: 0; font-size: 0.78rem; min-width: 100%; }
 	th, td { padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
@@ -107,7 +107,7 @@
 	tr.out code, tr.out .sticky.note { color: var(--text-dim); }
 	td.flag { color: var(--danger); font-weight: 700; background: color-mix(in srgb, var(--danger) 12%, transparent); }
 	.choice { white-space: normal; min-width: 11rem; }
-	.label { display: inline-block; margin: 0 0.25rem 0.2rem 0; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--glass-border); color: var(--text-dim); }
+	.label { display: inline-block; margin: 0 0.25rem 0.2rem 0; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); color: var(--text-dim); }
 	.label.main { color: var(--accent); border-color: var(--accent); }
 	@media (max-width: 480px) {
 		.scroll { --name-width: 6.5rem; }

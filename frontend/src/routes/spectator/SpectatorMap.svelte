@@ -1,6 +1,7 @@
 <script>
 	// Projector, "Room map": the tables, the furniture and who sits where. Moved as it was out of the page.
 	import { t } from '$lib/i18nStore';
+	import { clip, teamColor } from '$lib/seatText';
 	import Icon from '$lib/components/Icon.svelte';
 	import { furnitureIcon } from '$lib/roomLayout';
 
@@ -82,27 +83,30 @@
 							{/if}
 						</clipPath>
 						<image href={occ.avatar_url} x={scx - 9} y={seat.y + 11} width="18" height="18" clip-path="url(#spec-avatar-clip-{seat.id})" />
-						<text x={scx} y={seat.y + 39} text-anchor="middle" fill="var(--map-seat-player-fill)" font-size="6" font-weight="700"
-							textLength={occ.username.length > 7 ? 44 : null}
+						{@const shownA = clip(occ.username, 9)}
+						<text x={scx} y={seat.y + 38} text-anchor="middle" fill="var(--map-seat-player-fill)" font-size="7.5" font-weight="700"
+							textLength={shownA.length > 7 ? 44 : null}
 							lengthAdjust="spacingAndGlyphs"
-						>{occ.username}</text>
+						>{shownA}</text>
 						{#if occ.team_name}
-							<text x={scx} y={seat.y + 46} text-anchor="middle" fill="var(--accent)" font-size="4.5" opacity="0.7"
-								textLength={occ.team_name.length > 8 ? 42 : null}
-								lengthAdjust="spacingAndGlyphs"
-							>{occ.team_name}</text>
+							<!-- little room under the avatar: a short tag of the team behind its colour chip -->
+							<circle cx={seat.x + 9} cy={seat.y + 44.6} r="2" fill={teamColor(occ.team_name)} />
+							<text x={seat.x + 13} y={seat.y + 46.8} fill="var(--text-dim)" font-size="6" font-weight="600">{clip(occ.team_name, 7)}</text>
 						{/if}
 					{:else}
 						<text x={scx} y={seat.y + 13} text-anchor="middle" fill="var(--text-muted)" font-size="7" font-weight="800">{seat.id}</text>
-						<text x={scx} y={seat.y + 27} text-anchor="middle" fill="var(--map-seat-player-fill)" font-size="9" font-weight="700"
-							textLength={occ.username.length > 7 ? 44 : null}
+						{@const shown = clip(occ.username, 10)}
+						<text x={scx} y={seat.y + (occ.team_name ? 27 : 31)} text-anchor="middle" fill="var(--map-seat-player-fill)" font-size="11" font-weight="700"
+							textLength={shown.length > 7 ? 44 : null}
 							lengthAdjust="spacingAndGlyphs"
-						>{occ.username}</text>
+						>{shown}</text>
 						{#if occ.team_name}
-							<text x={scx} y={seat.y + 38} text-anchor="middle" fill="var(--accent)" font-size="7" font-weight="600"
-								textLength={occ.team_name.length > 8 ? 42 : null}
+							{@const team = clip(occ.team_name, 8)}
+							<circle cx={seat.x + 6} cy={seat.y + 38.5} r="2.6" fill={teamColor(occ.team_name)} />
+							<text x={seat.x + 11} y={seat.y + 41.5} fill="var(--text-dim)" font-size="8.5" font-weight="600"
+								textLength={team.length > 6 ? 36 : null}
 								lengthAdjust="spacingAndGlyphs"
-							>{occ.team_name}</text>
+							>{team}</text>
 						{/if}
 					{/if}
 				{:else}
@@ -121,6 +125,6 @@
 
 <style>
 	.spec-map-wrap { width: 100%; aspect-ratio: 3/2; max-height: 65vh; }
-	.spec-map { width: 100%; height: 100%; border-radius: 16px; background: var(--surface-sunken, rgba(0,0,0,0.2)); border: 1px solid var(--glass-border, rgba(255,255,255,0.06)); }
+	.spec-map { width: 100%; height: 100%; border-radius: var(--radius-lg); background: var(--surface-sunken, rgba(0,0,0,0.2)); border: 1px solid var(--glass-border, rgba(255,255,255,0.06)); }
 	.spec-map-legend { display: flex; justify-content: center; gap: 2rem; margin-top: 1rem; font-size: 1rem; color: var(--text-muted); }
 </style>

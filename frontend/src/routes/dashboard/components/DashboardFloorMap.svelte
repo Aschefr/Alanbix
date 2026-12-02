@@ -244,7 +244,7 @@
 	.panel {
 		display: flex;
 		flex-direction: column;
-		border-radius: 16px;
+		border-radius: var(--radius-lg);
 		overflow: hidden;
 		min-height: 0;
 	}
@@ -288,7 +288,7 @@
 	.mini-map {
 		width: 100%;
 		height: 100%;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--surface-sunken);
 	}
 	.map-footer {
@@ -325,7 +325,7 @@
 		background: var(--map-badge-bg);
 		border: 1px solid var(--map-badge-border);
 		color: var(--accent);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		font-size: 0.7rem;
 		font-weight: 700;
 		text-decoration: none;

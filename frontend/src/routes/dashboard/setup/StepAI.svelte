@@ -210,7 +210,7 @@
 	.md :global(p) { margin: 0.4rem 0; }
 	.md :global(strong) { color: var(--text-main); }
 	.md :global(code) { font-size: 0.82em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--bg-tertiary); color: var(--text-main); overflow-wrap: anywhere; }
-	.md :global(pre) { overflow-x: auto; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--bg-tertiary); }
+	.md :global(pre) { overflow-x: auto; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); background: var(--bg-tertiary); }
 	.md :global(pre code) { padding: 0; background: none; }
 	.md :global(a) { color: var(--accent); }
 
@@ -240,8 +240,8 @@
 	.howto summary { cursor: pointer; padding: 0.65rem 0.9rem; font-weight: 600; font-size: 0.88rem; }
 	.howto-body { padding: 0 0.9rem 0.8rem; }
 
-	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: 10px; background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
-	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: 7px; cursor: pointer; font-variant-numeric: tabular-nums; }
+	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
+	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: var(--radius-md); cursor: pointer; font-variant-numeric: tabular-nums; }
 	.seg button:hover:not(.active) { color: var(--text-main); }
-	.seg button.active { background: var(--accent-solid); color: white; }
+	.seg button.active { background: var(--accent-solid); color: var(--on-accent, white); box-shadow: var(--btn-inset); }
 </style>

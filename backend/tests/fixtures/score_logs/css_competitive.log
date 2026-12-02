@@ -1,0 +1,79 @@
+L 12/02/2026 - 18:47:52: Log file started (file "logs/L1202000.log") (game "/srv/css/cstrike") (version "11003710")
+L 12/02/2026 - 18:47:53: Log file closed.
+L 12/02/2026 - 18:47:53: Log file started (file "logs/L1202001.log") (game "/srv/css/cstrike") (version "11003710")
+L 12/02/2026 - 18:47:53: Loading map "de_dust2"
+L 12/02/2026 - 18:47:53: Started map "de_dust2" (CRC "5764d7bda143721dc004a33ea0efcf4f")
+L 12/02/2026 - 18:47:53: server_cvar: "sv_accelerate" "5"
+L 12/02/2026 - 18:47:53: server_cvar: "sv_stopspeed" "75"
+L 12/02/2026 - 18:47:53: server_cvar: "sv_tags" "bots"
+L 12/02/2026 - 18:47:53: server_cvar: "sv_tags" "bots"
+L 12/02/2026 - 18:47:53: World triggered "Round_Start"
+L 12/02/2026 - 18:47:53: "Harold<2><BOT><>" connected, address "none"
+L 12/02/2026 - 18:47:53: "Harold<2><BOT><Unassigned>" joined team "TERRORIST"
+L 12/02/2026 - 18:47:53: "Harold<2><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:47:53: "Harold<2><BOT><>" entered the game
+L 12/02/2026 - 18:47:53: World triggered "Round_Start"
+L 12/02/2026 - 18:47:53: "Scott<3><BOT><>" connected, address "none"
+L 12/02/2026 - 18:47:53: "Scott<3><BOT><Unassigned>" joined team "CT"
+L 12/02/2026 - 18:47:53: World triggered "Game_Commencing"
+L 12/02/2026 - 18:47:53: "Scott<3><BOT><>" entered the game
+L 12/02/2026 - 18:47:53: "Wayne<4><BOT><>" connected, address "none"
+L 12/02/2026 - 18:47:53: "Wayne<4><BOT><Unassigned>" joined team "CT"
+L 12/02/2026 - 18:47:53: "Wayne<4><BOT><>" entered the game
+L 12/02/2026 - 18:47:53: "Colin<5><BOT><>" connected, address "none"
+L 12/02/2026 - 18:47:53: "Colin<5><BOT><Unassigned>" joined team "TERRORIST"
+L 12/02/2026 - 18:47:53: "Colin<5><BOT><>" entered the game
+L 12/02/2026 - 18:47:56: "Colin<5><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:47:56: World triggered "Round_Start"
+L 12/02/2026 - 18:48:06: "Wayne<4><BOT><CT>" killed "Harold<2><BOT><TERRORIST>" with "usp"
+L 12/02/2026 - 18:48:22: "Colin<5><BOT><TERRORIST>" triggered "Dropped_The_Bomb"
+L 12/02/2026 - 18:48:22: "Scott<3><BOT><CT>" killed "Colin<5><BOT><TERRORIST>" with "usp"
+L 12/02/2026 - 18:48:22: Team "CT" triggered "CTs_Win" (CT "1") (T "0")
+L 12/02/2026 - 18:48:22: Team "CT" scored "1" with "2" players
+L 12/02/2026 - 18:48:22: Team "TERRORIST" scored "0" with "2" players
+L 12/02/2026 - 18:48:22: World triggered "Round_End"
+L 12/02/2026 - 18:48:27: "Harold<2><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:48:27: World triggered "Round_Start"
+L 12/02/2026 - 18:48:59: "Harold<2><BOT><TERRORIST>" triggered "Planted_The_Bomb"
+L 12/02/2026 - 18:49:22: "Scott<3><BOT><CT>" killed "Harold<2><BOT><TERRORIST>" with "mp5navy"
+L 12/02/2026 - 18:49:26: "Wayne<4><BOT><CT>" killed "Colin<5><BOT><TERRORIST>" with "m4a1"
+L 12/02/2026 - 18:49:28: "Scott<3><BOT><CT>" triggered "Begin_Bomb_Defuse_Without_Kit"
+L 12/02/2026 - 18:49:38: "Scott<3><BOT><CT>" triggered "Defused_The_Bomb"
+L 12/02/2026 - 18:49:38: Team "CT" triggered "Bomb_Defused" (CT "2") (T "0")
+L 12/02/2026 - 18:49:38: Team "CT" scored "2" with "2" players
+L 12/02/2026 - 18:49:38: Team "TERRORIST" scored "0" with "2" players
+L 12/02/2026 - 18:49:38: World triggered "Round_End"
+L 12/02/2026 - 18:49:43: "Colin<5><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:49:43: World triggered "Round_Start"
+L 12/02/2026 - 18:49:58: "Colin<5><BOT><TERRORIST>" killed "Wayne<4><BOT><CT>" with "ump45"
+L 12/02/2026 - 18:50:00: "Colin<5><BOT><TERRORIST>" triggered "Dropped_The_Bomb"
+L 12/02/2026 - 18:50:00: "Scott<3><BOT><CT>" killed "Colin<5><BOT><TERRORIST>" with "mp5navy"
+L 12/02/2026 - 18:50:08: "Scott<3><BOT><CT>" killed "Harold<2><BOT><TERRORIST>" with "mp5navy" (headshot)
+L 12/02/2026 - 18:50:08: Team "CT" triggered "CTs_Win" (CT "3") (T "0")
+L 12/02/2026 - 18:50:08: Team "CT" scored "3" with "2" players
+L 12/02/2026 - 18:50:08: Team "TERRORIST" scored "0" with "2" players
+L 12/02/2026 - 18:50:08: World triggered "Round_End"
+L 12/02/2026 - 18:50:13: "Harold<2><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:50:13: World triggered "Intermission_Round_Limit"
+L 12/02/2026 - 18:50:23: Log file closed.
+L 12/02/2026 - 18:50:23: Log file started (file "logs/L1202002.log") (game "/srv/css/cstrike") (version "11003710")
+L 12/02/2026 - 18:50:23: Loading map "de_piranesi"
+L 12/02/2026 - 18:50:24: Started map "de_piranesi" (CRC "026e4c32bd4c5d547adb1211422db69d")
+L 12/02/2026 - 18:50:24: World triggered "Round_Start"
+L 12/02/2026 - 18:50:24: "Greg<6><BOT><>" connected, address "none"
+L 12/02/2026 - 18:50:24: "Greg<6><BOT><Unassigned>" joined team "TERRORIST"
+L 12/02/2026 - 18:50:24: "Greg<6><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:50:24: "Greg<6><BOT><>" entered the game
+L 12/02/2026 - 18:50:24: World triggered "Round_Start"
+L 12/02/2026 - 18:50:24: "Gary<7><BOT><>" connected, address "none"
+L 12/02/2026 - 18:50:24: "Gary<7><BOT><Unassigned>" joined team "CT"
+L 12/02/2026 - 18:50:24: World triggered "Game_Commencing"
+L 12/02/2026 - 18:50:24: "Gary<7><BOT><>" entered the game
+L 12/02/2026 - 18:50:24: "Adam<8><BOT><>" connected, address "none"
+L 12/02/2026 - 18:50:24: "Adam<8><BOT><Unassigned>" joined team "CT"
+L 12/02/2026 - 18:50:24: "Adam<8><BOT><>" entered the game
+L 12/02/2026 - 18:50:24: "Ian<9><BOT><>" connected, address "none"
+L 12/02/2026 - 18:50:24: "Ian<9><BOT><Unassigned>" joined team "TERRORIST"
+L 12/02/2026 - 18:50:24: "Ian<9><BOT><>" entered the game
+L 12/02/2026 - 18:50:27: "Ian<9><BOT><TERRORIST>" triggered "Got_The_Bomb"
+L 12/02/2026 - 18:50:27: World triggered "Round_Start"

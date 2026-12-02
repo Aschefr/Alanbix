@@ -172,7 +172,8 @@ def zoom_at(page, x, y, ticks=3):
 def run(s):
     t = s.tournaments
     fr = s.lang == "fr"
-    admin_tab = lambda tab, sub=None: {"admin_tab": tab, **({"admin_subtab": sub} if sub else {})}
+    # Settings are pages since 1.50.0: the page to open is remembered under admin_settings_section
+    admin_tab = lambda tab, section=None: {"admin_tab": tab, **({"admin_settings_section": section} if section else {})}
     tall = {"width": 1440, "height": 1200}
 
     def click_text(text, **kw):
@@ -216,16 +217,15 @@ def run(s):
     s.shot("admin_tournaments", "/dashboard/admin", user="Admin", storage=admin_tab("tournaments"))
     s.shot("admin_games", "/dashboard/admin", user="Admin", storage=admin_tab("tournaments"), then=scroll_to(".game-card"))
     s.shot("admin_players", "/dashboard/admin", user="Admin", storage=admin_tab("players"))
-    s.shot("admin_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "general"))
-    s.shot("admin_ai_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "ia"))
-    s.shot("admin_knowledge", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "ia"), then=scroll_to("#gi-knowledge"))
-    s.shot("admin_danger_zone", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "general"),
-           then=lambda p: (p.locator("#gs-danger summary").click(), p.locator("#gs-danger").scroll_into_view_if_needed()))
+    s.shot("admin_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gs-event"))
+    s.shot("admin_ai_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gi-servers"))
+    s.shot("admin_knowledge", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gi-knowledge"))
+    s.shot("admin_danger_zone", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gs-danger"))
     s.shot("admin_conversations", "/dashboard/admin", user="Admin", storage=admin_tab("conversations"),
            then=click_text("Le partage de fichiers ne répond pas" if fr else "The file share does not respond"))
     s.shot("admin_awards", "/dashboard/admin", user="Admin", storage=admin_tab("awards"))
     s.shot("admin_diagnostics", "/dashboard/admin", user="Admin", storage=admin_tab("diagnostics"))
-    s.shot("admin_languages", "/dashboard/admin/languages", user="Admin")
+    s.shot("admin_languages", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "translations"))
     s.shot("room_plan_editor", "/dashboard/map", user="Admin",
            then=lambda p: p.locator("button.btn-secondary").filter(has_text="Éditer" if fr else "Edit").first.click())
     s.shot("setup", "/dashboard/setup", user="Admin", wait=3000, then=click_text("Jeux et tournois" if fr else "Games and tournaments"))
@@ -241,7 +241,7 @@ def run(s):
         try:
             s.shot("lancommander_preparation", "/dashboard/preparation")
             s.shot("lancommander_join", "/dashboard")
-            s.shot("lancommander_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "general"), viewport=tall, wait=2500,
+            s.shot("lancommander_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gs-services"), viewport=tall, wait=2500,
                    then=lambda p: (p.get_by_text("Vérifier le lien" if fr else "Check the link").first.click(), p.wait_for_timeout(2500),
                                    p.locator(".lc").first.scroll_into_view_if_needed()))
             s.shot("lancommander_regie", "/dashboard/admin", user="Admin", storage=admin_tab("regie"), viewport=tall, wait=2500,

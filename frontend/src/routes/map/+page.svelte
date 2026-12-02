@@ -88,7 +88,7 @@
 
 	svg {
 		background: rgba(15, 23, 42, 0.3);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 	}
 
 	.seat {
@@ -108,7 +108,7 @@
 
 	.seat.selected rect {
 		fill: var(--accent);
-		stroke: var(--accent-glow);
+		stroke: var(--accent-hover);
 		stroke-width: 2;
 	}
 

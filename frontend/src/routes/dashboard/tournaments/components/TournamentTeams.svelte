@@ -220,7 +220,7 @@
 </div>
 
 <style>
-	.teams-section { padding: 1rem; border-radius: 14px; }
+	.teams-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
 	.title-with-actions { display: flex; align-items: center; gap: 0.75rem; }
 	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); margin: 0; display: flex; align-items: center; gap: 0.3rem; }
@@ -230,9 +230,9 @@
 	.btn-ghost-xs:hover { background: rgba(255,255,255,0.12); color: var(--text-main); }
 	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
 	.team-create-row { display: flex; gap: 0.5rem; margin-bottom: 0.8rem; }
-	.team-input { flex: 1; padding: 0.5rem 0.8rem; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--input-color); font-size: 0.8rem; }
+	.team-input { flex: 1; padding: 0.5rem 0.8rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--input-color); font-size: 0.8rem; }
 	.teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
-	.team-card { padding: 0.75rem; border-radius: 10px; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, transform 0.2s; border: 1px solid var(--glass-border); }
+	.team-card { padding: 0.75rem; border-radius: var(--radius-md); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, transform 0.2s; border: 1px solid var(--glass-border); }
 	.team-card.team-locked { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.03); }
 	.team-card.is-collapsed { padding: 0.5rem 0.75rem; }
 	:global(.team-card.drag-over) { border-color: rgba(6, 182, 212, 0.8) !important; box-shadow: 0 0 15px rgba(6, 182, 212, 0.4), inset 0 0 10px rgba(6, 182, 212, 0.1) !important; background: rgba(6, 182, 212, 0.05) !important; transform: scale(1.02); }
@@ -267,7 +267,7 @@
 	.team-add-select { width: 100%; padding: 0.35rem; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--input-bg); color: var(--input-color); font-size: 0.7rem; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.5rem center; padding-right: 1.5rem; cursor: pointer; }
 	.team-add-select option { background: var(--bg-secondary); color: var(--text-main); padding: 0.4rem; }
 	.empty-team-hint { padding: 0.4rem; text-align: center; }
-	.unassigned-hint { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); border-radius: 8px; color: #f59e0b; font-size: 0.75rem; font-weight: 600; }
+	.unassigned-hint { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); border-radius: var(--radius-md); color: #f59e0b; font-size: 0.75rem; font-weight: 600; }
 
 	@media (max-width: 900px) {
 		.teams-section { padding: 0.5rem; border-radius: 3px !important; }

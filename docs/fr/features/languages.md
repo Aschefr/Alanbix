@@ -21,7 +21,7 @@ Afin de concilier les mises à jour de l'application et les personnalisations lo
 
 ## 🖥️ L'Interface d'Administration des Langues
 
-Accessible via l'onglet **Administration › Langues** (ou la route `/dashboard/admin/languages`).
+Accessible sur ordinateur via **Administration › Réglages › Traductions** (l'ancienne adresse `/dashboard/admin/languages` y mène). La langue de la LAN et le choix laissé aux joueurs se règlent sur la page **Réglages › Événement**.
 
 ![Gestion des langues](../../../screenshots/fr/admin_languages.png)
 

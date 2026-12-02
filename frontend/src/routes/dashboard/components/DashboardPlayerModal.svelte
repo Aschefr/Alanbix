@@ -2,7 +2,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '$lib/i18nStore';
-	import { formatPoints } from '$lib/utils';
+	import { formatPoints, fmtPts } from '$lib/utils';
 
 	export let show = false;
 	export let selectedPlayerStats = null;
@@ -71,7 +71,7 @@
 					<!-- Stats cards summary -->
 					<div class="player-modal-summary">
 						<div class="summary-stat-card">
-							<span class="val accent-gradient">{formatPoints(selectedPlayerStats.total_points)}</span>
+							<span class="val accent-gradient">{$fmtPts(selectedPlayerStats.total_points)}</span>
 							<span class="lbl">{$t('dash_modal_points_total')}</span>
 						</div>
 						<div class="summary-stat-card">
@@ -109,7 +109,7 @@
 
 											<div class="t-rank-pts">
 												<span class="t-rank">{hist.rank ? `#${hist.rank}` : '—'}</span>
-												<span class="t-pts-total">{formatPoints(hist.total)} {$t('common_pts')}</span>
+												<span class="t-pts-total">{$fmtPts(hist.total)} {$t('common_pts')}</span>
 											</div>
 										</div>
 									</div>
@@ -164,7 +164,7 @@
 		flex-direction: column;
 		overflow: hidden;
 		box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 35px var(--accent-soft);
-		animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+		animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 		font-family: var(--font-main);
 	}
 	@keyframes scaleUp {
@@ -196,7 +196,6 @@
 		justify-content: center;
 		font-size: 1.4rem;
 		font-weight: 800;
-		box-shadow: 0 0 10px var(--accent-glow);
 		overflow: hidden;
 	}
 	.player-modal-avatar-img {
@@ -264,7 +263,7 @@
 	.summary-stat-card {
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		padding: 1rem;
 		display: flex;
 		flex-direction: column;
@@ -279,7 +278,6 @@
 	}
 	.summary-stat-card .val.accent-gradient {
 		color: var(--accent);
-		text-shadow: 0 0 10px var(--accent-glow);
 	}
 	.summary-stat-card .lbl {
 		font-family: var(--font-main);
@@ -333,7 +331,7 @@
 		align-items: center;
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.6rem 0.8rem;
 		gap: 0.5rem;
 	}
@@ -435,7 +433,7 @@
 		gap: 0.6rem;
 		background: rgba(251, 191, 36, 0.05);
 		border: 1px solid rgba(251, 191, 36, 0.2);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.6rem 0.8rem;
 	}
 	.award-icon {

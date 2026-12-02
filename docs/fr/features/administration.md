@@ -37,7 +37,7 @@ La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN 
 
 ![Régie](../../../screenshots/fr/admin_regie.png)
 
-Les autres onglets : **Tournois & Jeux**, **Joueurs**, **Réglages**, **Conversations IA**, **Prix & Distinctions**, **Diagnostic** et **Langues**.
+Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois & Jeux**, **Joueurs**, **Conversations IA** et **Prix & Distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre (le reste de l'appli reste bleu). Les avertissements y sont en orange.
 
 ---
 
@@ -62,7 +62,7 @@ Pour valider le bon fonctionnement des brackets de tournoi ou de la messagerie s
 ## 🎮 Bibliothèque de Jeux (SearXNG Proxy)
 
 Pour associer une image et un règlement aux tournois, les administrateurs gèrent un catalogue local de jeux.
-* **Création d'un Jeu** : Allez dans **Administration › Tournois & Jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**.
+* **Création d'un Jeu** : Allez dans **Administration › Tournois & Jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**. (Dans le même onglet, la liste des tournois prend toute la largeur ; le formulaire de création s'ouvre avec **Créer un tournoi**.)
 * **Recherche de jaquette automatique** : Pour éviter d'avoir à télécharger et héberger vous-même l'image d'un jeu, saisissez le nom du jeu et cliquez sur le bouton Loupe de recherche. Le serveur interroge en arrière-plan un moteur SearXNG (proxy local) pour récupérer l'image officielle et l'enregistrer localement dans `/app/data/game_images/` (volume persistant) afin de garantir l'offline-first de la LAN.
 * **Upload manuel** : L'administration permet également de téléverser une image de couverture directement depuis le disque dur du PC de l'administrateur, qui sera stockée de manière persistante.
 
@@ -72,7 +72,7 @@ Pour associer une image et un règlement aux tournois, les administrateurs gère
 
 ## 🎛️ Réglages
 
-L'onglet **Réglages** a deux parties : **Général** (Événement, Tournois, Chat & modération, Services, Zone dangereuse) et **Intelligence Artificielle** (Serveurs, Modèle, Comportement, Consignes, Connaissances). Les modifications y sont enregistrées automatiquement, et chaque option est expliquée sur place.
+L'onglet **Réglages** est fait de pages : une par entrée de la liste, à gauche sur ordinateur. Elles sont rangées en quatre blocs séparés par un filet : ce qu'on ajuste pendant la LAN (**Événement**, avec le nom et la langue de la LAN, **Tournois**, **Chat & modération**), l'**Assistant IA** et ses pages (Serveurs, Modèle, Comportement, Consignes, Connaissances), ce qu'on règle une fois avant (**Services**, **Traductions**, sur ordinateur) et la **Zone dangereuse**. Sous chaque page, « Page suivante » mène à la suivante ; l'adresse de la page (`?section=…`) peut être partagée. Sur téléphone, la liste vient d'abord, avec la valeur actuelle de chaque page, puis la page s'ouvre avec « ‹ Réglages » pour revenir. Les modifications sont enregistrées automatiquement, et chaque option est expliquée sur place.
 
 * **Renommage de la LAN** : Le changement est sauvegardé via `PUT /admin/config/event_name` et se met à jour en temps réel sur les dashboards de tous les participants grâce au WebSocket.
 
@@ -107,10 +107,10 @@ Aucune purge n'utilise la boîte de dialogue du navigateur (`window.confirm`) : 
 ## 📚 Base de Connaissances IA (RAG)
 
 Pour alimenter la mémoire de l'assistant IA local (RAG) :
-* **Où** : **Administration › Réglages › Intelligence Artificielle › Connaissances**. Chaque fiche est enregistrée dans la table `knowledge_base`.
+* **Où** : **Administration › Réglages › Assistant IA › Connaissances**. Chaque fiche est enregistrée dans la table `knowledge_base`.
 * **Ajouter une fiche** : le texte est indexé aussitôt pour la recherche par mots-clés, et pour la recherche par le sens si un modèle d'embedding répond. Voir [l'assistant IA](ai-assistant.md).
 * **Gérer les fiches** : modification et suppression fiche par fiche, bandeau d'état de la recherche et bouton **Réindexer les fiches**.
-* **Suggestions** : quand l'assistant ne trouve pas une réponse, il peut proposer une fiche, que l'administrateur approuve ou refuse dans l'onglet **Conversations IA**.
+* **Suggestions** : quand l'assistant ne trouve pas une réponse, il peut proposer une fiche, que l'administrateur approuve ou refuse dans l'onglet **Conversations IA**. Les appels à l'aide, eux, se traitent dans la **Régie** ; l'onglet Conversations IA y renvoie.
 
 ![Base de connaissances](../../../screenshots/fr/admin_knowledge.png)
 

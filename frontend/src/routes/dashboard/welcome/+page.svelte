@@ -118,11 +118,23 @@
 		vbH = newH;
 	}
 
+	let panCache = null;
+	let panLiveVb = null;
+	function capturePanCache() {
+		const svg = document.querySelector('.wizard-canvas');
+		if (!svg) return null;
+		const ctm = svg.getScreenCTM();
+		if (!ctm || !ctm.a || !ctm.d) return null;
+		return { svg, a: ctm.a, d: ctm.d };
+	}
+
 	function onPanStart(e) {
 		if (e.button !== 0) return;
 		isPanning = true;
 		panStart = { x: e.clientX, y: e.clientY };
 		panVbStart = { x: vbX, y: vbY };
+		panLiveVb = null;
+		panCache = capturePanCache();
 		panMoved = false;
 	}
 
@@ -131,15 +143,17 @@
 		const rawDx = e.clientX - panStart.x;
 		const rawDy = e.clientY - panStart.y;
 		if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) panMoved = true;
-		const svg = document.querySelector('.wizard-canvas');
-		const ctm = svg.getScreenCTM();
-		const dx = rawDx / ctm.a;
-		const dy = rawDy / ctm.d;
-		vbX = panVbStart.x - dx;
-		vbY = panVbStart.y - dy;
+		const cache = panCache || (panCache = capturePanCache());
+		if (!cache) return;
+		const nx = panVbStart.x - rawDx / cache.a;
+		const ny = panVbStart.y - rawDy / cache.d;
+		panLiveVb = { x: nx, y: ny };
+		cache.svg.setAttribute('viewBox', `${nx} ${ny} ${vbW} ${vbH}`);
 	}
 
 	function onMouseUp() {
+		if (panLiveVb) { vbX = panLiveVb.x; vbY = panLiveVb.y; panLiveVb = null; }
+		panCache = null;
 		isPanning = false;
 	}
 </script>
@@ -187,7 +201,7 @@
 					</div>
 				{/if}
 
-				<div class="team-welcome-tip" style="margin-top: 1rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); font-size: 0.75rem; color: var(--text-dim); text-align: left; line-height: 1.45;">
+				<div class="team-welcome-tip" style="margin-top: 1rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-md); background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); font-size: 0.75rem; color: var(--text-dim); text-align: left; line-height: 1.45;">
 					💡 <strong>{$t('welcome_team_tip_title')}</strong> {$t('welcome_team_tip_body')}
 				</div>
 
@@ -207,6 +221,7 @@
 					<svg 
 						viewBox="{vbX} {vbY} {vbW} {vbH}" 
 						class="wizard-canvas"
+						class:panning={isPanning && panMoved}
 						on:mousemove={onPanMove}
 						on:mousedown={onPanStart}
 						on:wheel|preventDefault={onWheel}
@@ -324,33 +339,33 @@
 	.wizard-header { text-align: center; margin-bottom: 2rem; }
 	.steps-indicator { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
 	.step-dot { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-dim); display: flex; align-items: center; justify-content: center; font-weight: 800; border: 2px solid var(--glass-border); transition: all 0.3s; }
-	.step-dot.active { background: var(--accent); color: white; border-color: var(--accent-soft); box-shadow: 0 0 10px var(--accent-glow); }
+	.step-dot.active { background: var(--accent-solid); color: white; border-color: var(--accent-solid); }
 	.step-line { width: 50px; height: 4px; background: var(--glass-border); border-radius: 2px; transition: all 0.3s; }
 	.step-line.active { background: var(--accent); }
 
-	.wizard-content { width: 100%; max-width: 600px; padding: 2.5rem; border-radius: 16px; transition: max-width 0.3s ease; }
+	.wizard-content { width: 100%; max-width: 600px; padding: 2.5rem; border-radius: var(--radius-lg); transition: max-width 0.3s ease; }
 	.wizard-content.wide { max-width: 900px; }
 	
 	.step-panel h2 { margin-bottom: 0.5rem; font-size: 1.5rem; font-weight: 800; }
-	.input-lg { width: 100%; padding: 1rem; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--input-color); font-size: 1.1rem; margin-bottom: 1.5rem; }
-	.input-lg:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+	.input-lg { width: 100%; padding: 1rem; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md); color: var(--input-color); font-size: 1.1rem; margin-bottom: 1.5rem; }
+	.input-lg:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-ring); }
 	
 	.existing-teams-wrap { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
 	.existing-teams-label { font-size: 0.8rem; color: var(--text-dim); }
 	.existing-teams-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 	.btn-team-select {
-		padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 20px;
+		padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: var(--radius-md);
 		border: 1px solid var(--glass-border); background: var(--surface-raised);
 		color: var(--text-dim); cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.3rem;
 	}
 	.btn-team-select:hover { border-color: var(--accent); color: var(--text-main); }
-	.btn-team-select.active { background: var(--accent); border-color: var(--accent); color: white; }
+	.btn-team-select.active { background: var(--accent-solid); border-color: var(--accent-solid); color: white; box-shadow: var(--btn-inset); }
 
 	.wizard-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
 	.btn-large { padding: 1rem 2rem; font-size: 1.1rem; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
 
-	.prep-card { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; text-align: left; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); margin-bottom: 0.5rem; }
-	.prep-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-raised); color: var(--accent); }
+	.prep-card { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; text-align: left; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--accent-soft); margin-bottom: 0.5rem; }
+	.prep-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; background: var(--surface-raised); color: var(--accent); }
 	.prep-text { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
 	.prep-text strong { color: var(--text-main); }
 	.prep-text span { font-size: 0.88rem; color: var(--text-dim); line-height: 1.45; }
@@ -363,7 +378,7 @@
 		padding: 0.55rem 1.2rem;
 		font-size: 0.9rem;
 		font-weight: 600;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		cursor: pointer;
 		transition: all 0.2s;
 	}
@@ -375,12 +390,18 @@
 
 	/* Map step */
 	.step-map { width: 100%; }
-	.map-container { height: 450px; border-radius: 12px; background: var(--map-canvas-bg); border: 1px solid var(--glass-border); overflow: hidden; position: relative; cursor: grab; }
+	.map-container { height: 450px; border-radius: var(--radius-lg); background: var(--map-canvas-bg); border: 1px solid var(--glass-border); overflow: hidden; position: relative; cursor: grab; }
 	.map-container:active { cursor: grabbing; }
 	.wizard-canvas { width: 100%; height: 100%; user-select: none; }
+	.wizard-canvas.panning .seat-group { pointer-events: none; }
 
 	/* Tutorial step removed static grid styles */
 
+	@media (max-width: 640px) {
+		.welcome-wizard { padding: 1rem; min-height: auto; }
+		.wizard-content { padding: 1.25rem; }
+		.map-container { height: 320px; }
+	}
 	@media (min-width: 768px) {
 		.wizard-content { padding: 3rem; }
 	}

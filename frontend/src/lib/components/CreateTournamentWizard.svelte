@@ -368,7 +368,7 @@
 		padding: 0.8rem;
 		background: rgba(255, 255, 255, 0.02);
 		border: 1px solid var(--glass-border);
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 		cursor: pointer;
 		transition: all 0.2s;
 		color: var(--text-dim);
@@ -392,13 +392,13 @@
 	.phase-opt:hover { color: var(--text-main); }
 	.wiz-hint { margin: 0.5rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--text-muted); }
 	.phase-opt.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-	.glass-inner { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 10px; padding: 0.8rem; }
+	.glass-inner { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 0.8rem; }
 	.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 	.p-4 { padding: 1rem; }
 	.mt-2 { margin-top: 0.5rem; }
 
 	/* Points Config */
-	.pts-config { margin-top: 0.75rem; padding: 0.75rem; border-radius: 10px; }
+	.pts-config { margin-top: 0.75rem; padding: 0.75rem; border-radius: var(--radius-lg); }
 	.pts-config summary { cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.875rem; color: var(--text-main); margin-bottom: 0.6rem; outline: none; }
 	.pts-config summary :global(svg) { color: var(--accent); }
 	.pts-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
@@ -420,13 +420,13 @@
 	.pts-field input:focus { border-color: var(--accent); }
 	.pts-hint { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.4rem; font-style: italic; line-height: 1.3; }
 
-	.error-banner { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 0.6rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 600; text-align: center; margin-top: 0.5rem; }
+	.error-banner { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); padding: 0.6rem; border-radius: var(--radius-md); font-size: 0.8125rem; font-weight: 600; text-align: center; margin-top: 0.5rem; }
 
 	.nav-btns { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
 	.btn-ic { display: inline-flex; align-items: center; gap: 0.4rem; }
 
 	/* Success animation on create button */
-	.btn-success-anim { background: var(--success) !important; box-shadow: 0 4px 14px var(--success-glow) !important; }
+	.btn-success-anim { background: #15803d !important; box-shadow: var(--btn-inset) !important; }
 
 	label { font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
 	input[type="text"],
@@ -458,7 +458,7 @@
 		background: rgba(59, 130, 246, 0.1);
 		border: 1px dashed rgba(59, 130, 246, 0.3);
 		color: var(--accent);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		cursor: pointer;
 		transition: all 0.2s;
 		flex-shrink: 0;

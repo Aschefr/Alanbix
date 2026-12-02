@@ -1,5 +1,6 @@
 <script>
 	// Home page, computers only (> 900px): the page title, the event's figures and the "live" mark.
+	// The figures are plain text, not boxes: nothing here is clickable, so nothing should look like a button.
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 
@@ -11,30 +12,30 @@
 	<div class="cmd-left">
 		<h1 class="title-premium page-title-icon"><Icon name="home" size={22} /> {$t('dash_title')}</h1>
 	</div>
-	<div class="cmd-center">
-		<div class="info-chip glass">
-			<span class="chip-label">{$t('dash_stat_event')}</span>
-			<span class="chip-value">{stats.event_name || 'Alanbix LAN'}</span>
+	<dl class="cmd-center">
+		<div class="info-item">
+			<dt>{$t('dash_stat_event')}</dt>
+			<dd>{stats.event_name || 'Alanbix LAN'}</dd>
 		</div>
 		{#if user?.team_name}
-			<div class="info-chip glass" style="border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.08);">
-				<span class="chip-label" style="color: var(--accent); display: inline-flex; align-items: center; gap: 0.35rem;"><Icon name="users" size={13} /> {$t('dash_team_lbl')}</span>
-				<span class="chip-value" style="color: var(--accent); font-weight: 800;">{user.team_name}</span>
+			<div class="info-item">
+				<dt><Icon name="users" size={13} /> {$t('dash_team_lbl')}</dt>
+				<dd class="team">{user.team_name}</dd>
 			</div>
 		{/if}
-		<div class="info-chip glass">
-			<span class="chip-label">{$t('dash_stat_players')}</span>
-			<span class="chip-value">{stats.players}</span>
+		<div class="info-item">
+			<dt>{$t('dash_stat_players')}</dt>
+			<dd>{stats.players}</dd>
 		</div>
-		<div class="info-chip glass">
-			<span class="chip-label">{$t('dash_stat_tournaments')}</span>
-			<span class="chip-value">{stats.tournaments}</span>
+		<div class="info-item">
+			<dt>{$t('dash_stat_tournaments')}</dt>
+			<dd>{stats.tournaments}</dd>
 		</div>
-	</div>
+	</dl>
 	<div class="cmd-right">
 		{#if stats.active > 0}
 		<div class="status-live">
-			<span class="pulse"></span> 
+			<span class="pulse"></span>
 			{@html $t('dash_live_status')}
 		</div>
 		{/if}
@@ -55,27 +56,35 @@
 	}
 	.cmd-center {
 		display: flex;
-		gap: 0.75rem;
+		margin: 0;
+		min-width: 0;
 	}
-	.info-chip {
+	.info-item {
 		display: flex;
 		flex-direction: column;
-		padding: 0.4rem 1rem;
-		border-radius: 10px;
-		min-width: 100px;
+		gap: 0.1rem;
+		padding: 0 1.1rem;
+		min-width: 0;
 	}
-	.chip-label {
-		font-size: 0.72rem;
+	.info-item + .info-item { border-left: 1px solid var(--glass-border); }
+	dt {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-size: 0.75rem;
 		color: var(--text-muted);
-		text-transform: uppercase;
-		font-weight: 700;
-		letter-spacing: 0.05em;
+		font-weight: 600;
 	}
-	.chip-value {
+	dd {
+		margin: 0;
 		font-size: 0.95rem;
-		font-weight: 800;
+		font-weight: 700;
 		color: var(--text-main);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
+	dd.team { color: var(--accent); }
 	.cmd-right {
 		display: flex;
 		align-items: center;
@@ -83,27 +92,25 @@
 	.status-live {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.8rem;
+		gap: 0.45rem;
+		font-size: 0.8125rem;
 		color: var(--success);
 		font-weight: 700;
-		background: rgba(16, 185, 129, 0.08);
-		padding: 0.5rem 1rem;
-		border-radius: 20px;
-		border: 1px solid rgba(16, 185, 129, 0.2);
 	}
 	.pulse {
 		width: 8px;
 		height: 8px;
 		background: var(--success);
 		border-radius: 50%;
-		box-shadow: 0 0 8px var(--success);
 		animation: pulse-g 2s infinite;
 		will-change: opacity;
 	}
 	@keyframes pulse-g {
 		0%, 100% { opacity: 1; }
 		50% { opacity: 0.3; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pulse { animation: none; }
 	}
 	@media (max-width: 900px) {
 		.command-bar { display: none; }

@@ -179,19 +179,19 @@
 	.howto summary { cursor: pointer; padding: 0.65rem 0.9rem; font-weight: 600; font-size: 0.88rem; }
 	.howto-body { padding: 0 0.9rem 0.8rem; font-size: 0.85rem; line-height: 1.55; color: var(--text-dim); }
 	.howto-body :global(code), .example :global(code) { font-size: 0.82em; padding: 0.1em 0.35em; border-radius: 4px; background: var(--bg-tertiary); color: var(--text-main); overflow-wrap: anywhere; }
-	.howto-body :global(pre) { overflow-x: auto; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--bg-tertiary); }
+	.howto-body :global(pre) { overflow-x: auto; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); background: var(--bg-tertiary); }
 	.howto-body :global(pre code) { padding: 0; background: none; }
 	.howto-body :global(p), .howto-body :global(ol), .howto-body :global(ul) { margin: 0.5rem 0; }
 
 	.games { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-	.games li { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.7rem 0.3rem 0.3rem; border: 1px solid var(--glass-border); border-radius: 10px; font-size: 0.88rem; font-weight: 600; }
-	.games img, .cover-ph { width: 28px; height: 36px; border-radius: 5px; object-fit: cover; background: var(--surface-sunken); display: inline-flex; align-items: center; justify-content: center; color: var(--text-dim); }
+	.games li { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.7rem 0.3rem 0.3rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); font-size: 0.88rem; font-weight: 600; }
+	.games img, .cover-ph { width: 28px; height: 36px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-sunken); display: inline-flex; align-items: center; justify-content: center; color: var(--text-dim); }
 	.add { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-main); }
 
-	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: 10px; background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
-	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: 7px; cursor: pointer; }
+	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
+	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: var(--radius-md); cursor: pointer; }
 	.seg button:hover:not(.active) { color: var(--text-main); }
-	.seg button.active { background: var(--accent-solid); color: white; }
+	.seg button.active { background: var(--accent-solid); color: var(--on-accent, white); box-shadow: var(--btn-inset); }
 	.example { padding: 0.8rem 1rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); font-size: 0.88rem; line-height: 1.55; }
 	.example :global(h1), .example :global(h2), .example :global(h3) { font-size: 0.95rem; margin: 0.4rem 0; }
 	.example :global(ul), .example :global(ol) { margin: 0.3rem 0; padding-left: 1.2rem; }

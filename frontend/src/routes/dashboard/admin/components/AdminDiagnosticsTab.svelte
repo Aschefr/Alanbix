@@ -79,8 +79,13 @@
 				</div>
 				<div class="tile">
 					<span class="tile-label">{$t('diag_memory')}</span>
-					<strong>{$t('diag_used_of', { used: fmt(server.ram_used_mb / 1024), total: fmt(server.ram_total_mb / 1024) })}</strong>
-					<div class="bar" class:high={ramPercent >= 90} aria-hidden="true"><div style="width: {ramPercent}%"></div></div>
+					{#if server.ram_total_mb > 0}
+						<strong>{$t('diag_used_of', { used: fmt(server.ram_used_mb / 1024), total: fmt(server.ram_total_mb / 1024) })}</strong>
+						<div class="bar" class:high={ramPercent >= 90} aria-hidden="true"><div style="width: {ramPercent}%"></div></div>
+					{:else}
+						<!-- some systems (Windows, some containers) give no memory figures: say so instead of "NaN" -->
+						<strong class="unknown">{$t('diag_unavailable')}</strong>
+					{/if}
 				</div>
 				<div class="tile">
 					<span class="tile-label">{$t('diag_disk')}</span>
@@ -139,8 +144,9 @@
 </div>
 
 <style>
-	.diag { display: flex; flex-direction: column; gap: 1rem; max-width: 900px; }
-	.card { display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1.1rem; border-radius: 12px; }
+	.unknown { color: var(--text-dim); font-weight: 600; }
+	.diag { display: flex; flex-direction: column; gap: 1rem; max-width: 1200px; }
+	.card { display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1.1rem; border-radius: var(--radius-lg); }
 	.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 	h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main); }
 	h2 :global(svg) { color: var(--accent); }
@@ -149,7 +155,7 @@
 	button.btn-sm { display: inline-flex; align-items: center; gap: 0.4rem; }
 
 	.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
-	.tile { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--glass-border); border-radius: 8px; }
+	.tile { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
 	.tile-label { font-size: 0.78rem; font-weight: 600; color: var(--text-dim); }
 	.tile strong { font-size: 0.95rem; color: var(--text-main); font-variant-numeric: tabular-nums; }
 	.tile-note { font-size: 0.75rem; line-height: 1.4; color: var(--text-muted); }
@@ -160,7 +166,7 @@
 	.address { display: flex; flex-direction: column; gap: 0.3rem; }
 	.address label { font-size: 0.82rem; font-weight: 600; color: var(--text-main); }
 	.address-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-	.address-row input { flex: 1 1 220px; min-width: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--glass-border); border-radius: 8px; background: var(--surface-sunken); color: var(--text-main); font-size: 0.88rem; }
+	.address-row input { flex: 1 1 220px; min-width: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-main); font-size: 0.88rem; }
 
 	.tests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
 	.tests li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
@@ -173,7 +179,7 @@
 	.message.error { color: var(--danger); }
 	.raw { margin-top: 0.5rem; }
 	.raw summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--text-dim); min-height: 28px; }
-	.raw pre { margin: 0.3rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-main); font-size: 0.75rem; line-height: 1.45; overflow-x: auto; }
+	.raw pre { margin: 0.3rem 0 0; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-main); font-size: 0.75rem; line-height: 1.45; overflow-x: auto; }
 
 	@media (max-width: 700px) {
 		.tiles { grid-template-columns: 1fr; }

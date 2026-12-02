@@ -1675,7 +1675,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100%;
-		border-radius: 16px;
+		border-radius: var(--radius-lg);
 		overflow: hidden;
 		min-height: 0;
 		position: relative;
@@ -1713,8 +1713,6 @@
 	.chat-title {
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
 	}
 
 	.chat-disabled-badge {
@@ -1788,7 +1786,7 @@
 		font-size: 0.72rem;
 		font-weight: 600;
 		padding: 0.3rem 0.8rem;
-		border-radius: 20px;
+		border-radius: var(--radius-md);
 		cursor: pointer;
 		display: inline-flex;
 		align-items: center;
@@ -1833,14 +1831,12 @@
 		background: rgba(239, 68, 68, 0.4);
 	}
 	.divider-badge {
-		font-size: 0.72rem;
+		font-size: 0.75rem;
 		font-weight: 800;
 		color: #ef4444;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		background: rgba(239, 68, 68, 0.12);
 		padding: 0.15rem 0.5rem;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 	}
 
 	/* Message Row */
@@ -1849,7 +1845,7 @@
 		display: flex;
 		gap: 0.6rem;
 		padding: 0.35rem 0.5rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		transition: background 0.15s;
 		animation: fadeInMsg 0.2s ease-out;
 	}
@@ -1873,7 +1869,7 @@
 	.chat-msg-row.is-mine .msg-text {
 		max-width: 85%;
 		padding: 0.45rem 0.7rem;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		border-bottom-right-radius: 3px;
 		background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.95));
 		color: #ffffff;
@@ -2043,7 +2039,7 @@
 		position: relative;
 		display: inline-block;
 		max-width: 220px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		overflow: hidden;
 		border: 1px solid var(--glass-border);
 		cursor: pointer;
@@ -2076,7 +2072,7 @@
 		padding: 0.45rem;
 		background: var(--surface-sunken);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		text-decoration: none;
 		max-width: 320px;
 	}
@@ -2109,14 +2105,14 @@
 		background: var(--accent);
 		color: white;
 		border: none;
-		border-radius: 20px;
+		border-radius: var(--radius-md);
 		padding: 0.35rem 0.75rem;
 		font-size: 0.72rem;
 		font-weight: 800;
 		cursor: pointer;
 		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 		z-index: 10;
-		animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+		animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 	@keyframes popIn {
 		from { transform: scale(0.8) translateY(10px); opacity: 0; }
@@ -2126,7 +2122,7 @@
 		background: #ef4444;
 		font-size: 0.72rem;
 		padding: 0.1rem 0.35rem;
-		border-radius: 10px;
+		border-radius: var(--radius-sm);
 	}
 
 	/* Mention dropdown */
@@ -2137,7 +2133,7 @@
 		width: 240px;
 		max-height: 180px;
 		overflow-y: auto;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		background: var(--bg-tertiary);
 		border: 1px solid var(--glass-border);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -2181,7 +2177,7 @@
 		width: 260px;
 		background: var(--bg-tertiary);
 		border: 1px solid var(--glass-border);
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 		padding: 0.5rem;
 		z-index: 20;
@@ -2257,7 +2253,7 @@
 	.btn-action-icon {
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		width: 32px;
 		height: 32px;
 		display: flex;
@@ -2292,7 +2288,7 @@
 		max-height: 90px;
 		background: var(--bg-tertiary);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.35rem 2.5rem 0.35rem 0.6rem;
 		color: var(--text-main);
 		font-size: 0.875rem;
@@ -2318,7 +2314,7 @@
 	.btn-send-chat {
 		width: 32px;
 		height: 32px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--accent);
 		color: white;
 		border: none;
@@ -2361,7 +2357,6 @@
 		position: fixed;
 		inset: 0;
 		background: rgba(0, 0, 0, 0.85);
-		backdrop-filter: blur(8px);
 		z-index: 9999;
 		display: flex;
 		align-items: center;
@@ -2376,7 +2371,7 @@
 	.lightbox-img {
 		max-width: 90vw;
 		max-height: 85vh;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
 	}
 	.lightbox-close {
@@ -2403,7 +2398,6 @@
 		position: fixed;
 		inset: 0;
 		background: rgba(0, 0, 0, 0.7);
-		backdrop-filter: blur(4px);
 		z-index: 10000;
 		display: flex;
 		align-items: center;
@@ -2413,7 +2407,7 @@
 	.confirm-chat-modal {
 		background: var(--surface);
 		border: 1px solid var(--glass-border);
-		border-radius: 14px;
+		border-radius: var(--radius-lg);
 		padding: 1.5rem;
 		max-width: 400px;
 		width: 100%;
@@ -2439,7 +2433,7 @@
 	}
 	.chat-btn-cancel {
 		padding: 0.5rem 1rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--surface-sunken);
 		color: var(--text-main);
 		border: 1px solid var(--glass-border);
@@ -2448,7 +2442,7 @@
 	}
 	.chat-btn-confirm-danger {
 		padding: 0.5rem 1rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: #ef4444;
 		color: #fff;
 		border: none;
@@ -2629,10 +2623,8 @@
 		gap: 0.4rem;
 	}
 	.pinned-badge-tag {
-		font-size: 0.72rem;
+		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		color: #f59e0b;
 	}
 	.pinned-author-name {
@@ -2691,7 +2683,7 @@
 		padding: 0.22rem 0.55rem;
 		background: color-mix(in srgb, var(--accent) 8%, transparent);
 		border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		font-size: 0.7rem;
 		cursor: pointer;
 		margin-bottom: 0.25rem;
@@ -2781,7 +2773,7 @@
 		/* Opaque: floats over messages, which must not show through */
 		background: var(--bg-secondary);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 		z-index: 50;
 		animation: popInReaction 0.15s ease-out;
@@ -2863,7 +2855,7 @@
 		position: fixed;
 		background: var(--bg-secondary);
 		border: 1px solid var(--glass-border);
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
 		z-index: 1000;
 		display: flex;
@@ -3020,7 +3012,7 @@
 		padding: 0.1rem 0.4rem;
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		font-size: 0.72rem;
 		color: var(--text-main);
 		cursor: pointer;
@@ -3063,7 +3055,7 @@
 		padding: 0.3rem 0.3rem 0.3rem 0.6rem;
 		background: color-mix(in srgb, var(--accent) 8%, transparent);
 		border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		font-size: 0.72rem;
 		flex-shrink: 0;
 		animation: slideUpReply 0.2s ease-out;

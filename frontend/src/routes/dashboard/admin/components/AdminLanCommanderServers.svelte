@@ -109,8 +109,8 @@
 	.ls-block { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.8rem; border-top: 1px solid var(--glass-border); }
 	.ls-block h4 { margin: 0; font-family: var(--font-title); font-size: 0.88rem; font-weight: 700; color: var(--text-main); }
 	.ls-hint { margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; }
-	.ls-note { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.55rem 0.75rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.4; }
-	.ls-note.warn { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--text-main); }
+	.ls-note { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); font-size: 0.8rem; line-height: 1.4; }
+	.ls-note.warn { background: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); color: var(--text-main); }
 	.ls-note.ok { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); }
 	.ls-games { display: flex; flex-direction: column; gap: 0.6rem; }
 	.ls-game { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--glass-bg); min-width: 0; }
@@ -118,7 +118,7 @@
 	.ls-game-name { font-size: 0.86rem; font-weight: 700; color: var(--text-main); }
 	.ls-count { font-size: 0.76rem; color: var(--text-dim); overflow-wrap: anywhere; }
 	.ls-count.none { color: var(--text-muted); }
-	.ls-switch { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.75rem; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-dim); font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; }
+	.ls-switch { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-dim); font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; }
 	.ls-switch:disabled { opacity: 0.5; cursor: default; }
 	.ls-switch.active { border-color: var(--success); color: var(--success); }
 	.ls-switch-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; flex-shrink: 0; }

@@ -110,17 +110,17 @@
 {/if}
 
 <style>
-	.participants-section { padding: 1rem; border-radius: 14px; }
+	.participants-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
 	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); margin: 0; }
 	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
-	.part-count { font-size: 0.7rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 800; border: 1px solid rgba(59,130,246,0.15); margin-left: 0.3rem; }
+	.part-count { font-size: 0.7rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); font-weight: 800; border: 1px solid rgba(59,130,246,0.15); margin-left: 0.3rem; }
 	.part-bulk-actions { display: flex; gap: 0.4rem; align-items: center; }
 	.part-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; }
-	.part-card { padding: 0.75rem; border-radius: 10px; }
+	.part-card { padding: 0.75rem; border-radius: var(--radius-md); }
 	.part-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--glass-border); }
 	.part-card-name { font-weight: 800; font-size: 0.85rem; color: var(--accent); }
-	.part-card-count { font-size: 0.7rem; background: rgba(255,255,255,0.06); padding: 0.1rem 0.4rem; border-radius: 8px; color: var(--text-muted); font-weight: 700; }
+	.part-card-count { font-size: 0.7rem; background: rgba(255,255,255,0.06); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); color: var(--text-muted); font-weight: 700; }
 	.part-card-members { display: flex; flex-direction: column; gap: 0.3rem; }
 	.part-member-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; padding: 0.25rem 0.4rem; background: rgba(59,130,246,0.08); border-radius: 6px; font-weight: 600; color: var(--text-main); }
 	.part-member-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.7rem; opacity: 0.4; transition: all 0.15s; }
@@ -130,7 +130,7 @@
 	.pool-badge[draggable="true"]:active { cursor: grabbing; }
 	:global(.pool-badge.dragging) { opacity: 0.4; transform: scale(0.95); }
 
-	.admin-btn { padding: 0.4rem 0.8rem; font-size: 0.72rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
+	.admin-btn { padding: 0.4rem 0.8rem; font-size: 0.72rem; font-weight: 700; border-radius: var(--radius-md); border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
 	.admin-btn:hover { transform: translateY(-1px); }
 	.admin-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 	.admin-btn.start { border-color: rgba(34,197,94,0.3); color: var(--success); }
@@ -146,10 +146,10 @@
 	@keyframes fadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
 
 	/* Unreg Section */
-	.unreg-section { padding: 1rem; border-radius: 14px; }
+	.unreg-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.unreg-hint { font-size: 0.7rem; color: var(--text-muted); font-style: italic; }
 	.unreg-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-	.unreg-badge { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600; background: var(--surface-raised); border: 1px solid var(--glass-border); color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
+	.unreg-badge { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.6rem; border-radius: var(--radius-md); font-size: 0.72rem; font-weight: 600; background: var(--surface-raised); border: 1px solid var(--glass-border); color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
 	.unreg-badge:hover { background: var(--map-user-option-hover); border-color: var(--accent); color: var(--accent); }
 	.unreg-name { color: inherit; }
 	.unreg-team { color: var(--text-muted); font-size: 0.7rem; }

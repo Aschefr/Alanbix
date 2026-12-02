@@ -114,10 +114,10 @@
 				</div>
 			</div>
 			<div class="aw-actions">
-				<button class="btn-primary" on:click={triggerSync} disabled={awardsLoading}>
+				<button class="btn-secondary" on:click={triggerSync} disabled={awardsLoading}>
 					{$t('admin_awards_btn_recalc')}
 				</button>
-				<button class="btn-success" on:click={sendAwardsNotifications} disabled={awardsLoading}>
+				<button class="btn-primary" on:click={sendAwardsNotifications} disabled={awardsLoading}>
 					{$t('admin_awards_btn_broadcast')}
 				</button>
 			</div>
@@ -226,8 +226,8 @@
 	.awards-help[open] summary { color: var(--text-main); }
 	.aw-help-body { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.75rem; }
 	.aw-note { margin: 0; padding-left: 0.5rem; }
-	.aw-note-accent { border-left: 2px solid var(--accent); }
-	.aw-note-ok { border-left: 2px solid var(--success); }
+	.aw-note-accent { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+	.aw-note-ok { border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); }
 	@media (max-width: 700px) {
 		.aw-top { padding: 0.9rem 1rem; }
 		.aw-actions { width: 100%; }
@@ -240,9 +240,10 @@
 	.list-icon { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); border-radius: var(--radius-lg); }
 	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
 	.compact-label { font-size: 0.85rem; font-weight: 600; color: var(--text-dim);  margin: 0; }
-	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.6rem; border-radius: 20px; }
-	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-	.status-pill-sm.closed { background: rgba(139,92,246,0.1); color: #a78bfa; border: 1px solid rgba(139,92,246,0.2); opacity: 0.7; }
+	/* the winner's pseudo exactly as written (no forced capitals), and "nobody yet" as plain grey text */
+	.status-pill-sm { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.875rem; font-weight: 700; }
+	.status-pill-sm.running { color: var(--text-main); }
+	.status-pill-sm.closed { font-weight: 500; color: var(--text-dim); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; grid-column: 1 / -1; }
 	.empty-icon { display: inline-flex; color: var(--text-muted); opacity: 0.6; }
 	.empty-list p { color: var(--text-dim); font-weight: 600; margin: 0; }
@@ -250,7 +251,7 @@
 	/* one compact row per award */
 	.aw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: start; }
 	@media (max-width: 1100px) { .aw-grid { grid-template-columns: minmax(0, 1fr); } }
-	.aw-card { border-radius: 12px; border: 1px solid var(--glass-border); background: var(--hover-tint); overflow: hidden; }
+	.aw-card { border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: var(--hover-tint); overflow: hidden; }
 	.aw-card.open { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 	.aw-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.2rem 0.8rem; padding: 0.7rem 0.9rem; }
 	.aw-emoji { font-size: 1.7rem; line-height: 1; width: 2.2rem; text-align: center; }
@@ -259,8 +260,8 @@
 	.aw-custom { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
 	.aw-crit { margin: 0.15rem 0 0; font-size: 0.78rem; font-style: italic; color: var(--text-dim); line-height: 1.3; }
 	.aw-winner { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; min-width: 0; }
-	.aw-stats { font-size: 0.75rem; font-weight: 700; color: var(--accent); }
-	.aw-edit { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--text-dim); cursor: pointer; }
+	.aw-stats { font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
+	.aw-edit { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--text-dim); cursor: pointer; }
 	.aw-edit:hover, .aw-edit[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 	@media (max-width: 600px) {
 		.aw-row { grid-template-columns: auto minmax(0, 1fr) auto; }
