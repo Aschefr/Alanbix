@@ -134,14 +134,16 @@
 		{ id: 'gi-prompts', icon: 'pencil', label: $t('admin_ai_nav_prompts') },
 		{ id: 'gi-knowledge', icon: 'book-open', label: $t('admin_ai_nav_knowledge') }
 	];
-	// One section list for the whole settings page: the General sections, the AI assistant (its own page, whose
-	// sections show under it while it is open), the translation editor and the danger zone last.
+	// One section list for the whole settings page, in three blocks set apart by a thin line: the event's
+	// settings (with the translation editor), the AI assistant with its own sections listed under it, and the
+	// danger zone last.
 	$: navItems = [
-		...gSections.slice(0, 3).map(s => ({ ...s, mode: 'general' })),
-		{ id: 'ai', icon: 'bot', label: $t('admin_settings_nav_ai'), mode: 'ia', group: true },
-		...(settingsSubTab === 'ia' ? iSections.map(s => ({ ...s, mode: 'ia', sub: true })) : []),
-		{ ...gSections[3], mode: 'general' },
+		...gSections.slice(0, 4).map(s => ({ ...s, mode: 'general' })),
 		{ id: 'languages', icon: 'globe', label: $t('admin_tab_languages'), href: '/dashboard/admin/languages' },
+		{ id: 'sep-ai', sep: true },
+		{ id: 'ai', icon: 'bot', label: $t('admin_settings_nav_ai'), mode: 'ia', group: true },
+		...iSections.map(s => ({ ...s, mode: 'ia', sub: true })),
+		{ id: 'sep-danger', sep: true },
 		{ ...gSections[4], mode: 'general', danger: true }
 	];
 	function navActive(it, sub, section) {
@@ -610,10 +612,12 @@
 	<!-- Second level: one list of sections, on the side on a computer, a bar across the top on a phone -->
 	<nav class="gnav" aria-label={$t('admin_settings_nav_label')} use:spySections>
 		{#each navItems as it (it.id)}
-			{#if it.href}
+			{#if it.sep}
+				<span class="gnav-sep" aria-hidden="true"></span>
+			{:else if it.href}
 				<a class="gnav-chip desktop-only" href={it.href}><Icon name={it.icon} size={14} /><span>{it.label}</span></a>
 			{:else}
-				<button type="button" class="gnav-chip" class:sub={it.sub} class:danger={it.danger} class:active={navActive(it, settingsSubTab, activeSection)} aria-current={navActive(it, settingsSubTab, activeSection) ? 'true' : undefined} on:click={() => goTo(it)}>
+				<button type="button" class="gnav-chip" class:sub={it.sub} class:group={it.group} class:danger={it.danger} class:active={navActive(it, settingsSubTab, activeSection)} aria-current={navActive(it, settingsSubTab, activeSection) ? 'true' : undefined} on:click={() => goTo(it)}>
 					<Icon name={it.icon} size={14} /><span>{it.label}</span>
 				</button>
 			{/if}
@@ -1561,7 +1565,10 @@
 	.gnav-chip:hover { color: var(--text-main); background: var(--hover-tint); }
 	/* the section you are in, in the administration's amber like the active tab (actions stay blue) */
 	.gnav-chip.active { color: var(--zone); background: var(--zone-soft); border-color: color-mix(in srgb, var(--zone) 40%, transparent); }
-	.gnav-chip.danger { margin-left: auto; }
+	.gnav-sep { flex: 0 0 1px; align-self: stretch; margin: 0.3rem 0.2rem; background: var(--glass-border); }
+	/* the assistant's heading only tells which block you are in; its open section carries the highlight */
+	.gnav-chip.group { color: var(--text-main); }
+	.gnav-chip.group.active { color: var(--zone); background: none; border-color: transparent; }
 	.gnav-chip.sub { font-weight: 500; }
 	a.gnav-chip { text-decoration: none; }
 	@media (min-width: 1100px) {
@@ -1569,7 +1576,7 @@
 		.gnav { flex-direction: column; top: 0; gap: 0.15rem; margin: 0; padding: 0; overflow: visible; background: none; border: none; box-shadow: none; border-radius: 0; }
 		.gnav-chip { width: 100%; min-height: 36px; padding: 0.4rem 0.65rem; font-size: 0.875rem; white-space: normal; text-align: left; }
 		.gnav-chip.sub { padding-left: 2rem; font-size: 0.8125rem; min-height: 32px; }
-		.gnav-chip.danger { margin: 0.75rem 0 0; }
+		.gnav-sep { flex: 0 0 1px; width: 100%; margin: 0.6rem 0; }
 	}
 	@media (max-width: 900px) { .gnav-chip.desktop-only { display: none; } }
 	.gnav-chip.danger.active { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
