@@ -7,14 +7,12 @@
 	import { t, currentLang } from '$lib/i18nStore';
 	import { wsMessageStore } from '$lib/ws';
 	import Icon from '$lib/components/Icon.svelte';
+	import PiloteApproval from './PiloteApproval.svelte';
 
 	let loading = true;
 	let prep = null; // { enabled, server_url, account, games, pilote }
-	let code = '';
-	let secondsLeft = 0;
 	let codeError = '';
 	let asking = false;
-	let timer = null;
 	let downloaded = false;
 	// Alanbix Pilote runs on the PC: on a phone, or on a system it has no version for, the page says so
 	const agent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -35,30 +33,10 @@
 	onMount(load);
 
 	const unsub = wsMessageStore.subscribe(msg => {
-		if (msg?.type === 'lancommander_updated' && msg.paired) { clearInterval(timer); code = ''; downloaded = false; } // the script used the code
+		if (msg?.type === 'lancommander_updated' && msg.paired) downloaded = false; // the script is at work: its steps show instead
 		if (msg?.type === 'lancommander_updated' || msg?.type === 'config_updated' || msg?.type?.startsWith('tournament')) load();
 	});
-	onDestroy(() => { unsub(); clearInterval(timer); });
-
-	async function askCode() {
-		asking = true;
-		codeError = '';
-		try {
-			const res = await api.post('/lancommander/pairing', {});
-			code = res.code;
-			secondsLeft = res.expires_in;
-			clearInterval(timer);
-			timer = setInterval(() => {
-				secondsLeft -= 1;
-				if (secondsLeft <= 0) { clearInterval(timer); code = ''; }
-			}, 1000);
-			load(); // the account now exists
-		} catch (err) {
-			codeError = failureText(err, 'prep_code_error');
-		} finally {
-			asking = false;
-		}
-	}
+	onDestroy(unsub);
 
 	function failureText(err, fallback) {
 		const key = `lancommander_error_${(err?.code || '').replace('lancommander_', '')}`;
@@ -78,8 +56,6 @@
 			link.click();
 			URL.revokeObjectURL(link.href);
 			downloaded = true;
-			clearInterval(timer);
-			code = '';
 			load();
 		} catch (err) {
 			codeError = failureText(err, 'prep_code_error');
@@ -89,7 +65,6 @@
 	}
 
 	const STATUS_ICON = { installed: 'check-circle', failed: 'alert-triangle', missing: 'download', removed: 'download', unlinked: 'info' };
-	const minutes = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 </script>
 
 <div class="prep-page animate-in">
@@ -103,6 +78,7 @@
 	{:else if !prep?.enabled}
 		<div class="prep-card glass"><p class="prep-note">{$t('prep_off')}</p></div>
 	{:else}
+		<PiloteApproval />
 		<section class="prep-card glass" class:done={games.length > 0}>
 			<div class="prep-step">
 				<span class="prep-mark"><Icon name={games.length > 0 ? 'check-circle' : 'trophy'} size={18} /></span>
@@ -142,16 +118,6 @@
 						</li>
 					{/each}
 				</ul>
-			{/if}
-			{#if platform && !code}
-				<button type="button" class="prep-link" disabled={asking} on:click={askCode}>{$t('prep_code_btn')}</button>
-			{/if}
-			{#if code}
-				<div class="prep-code" role="status">
-					<span class="prep-code-label">{$t('prep_code_label')}</span>
-					<span class="prep-code-value">{code}</span>
-					<span class="prep-code-time">{$t('prep_code_time', { time: minutes(secondsLeft) })}</span>
-				</div>
 			{/if}
 			{#if codeError}
 				<p class="prep-error"><Icon name="x-circle" size={15} /> {codeError}</p>
@@ -211,13 +177,8 @@
 	.prep-step-text h2 { margin: 0; font-family: var(--font-title); font-size: 0.98rem; font-weight: 700; color: var(--text-main); }
 	.prep-step-text p { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
 	.prep-action { flex-shrink: 0; text-decoration: none; }
-	.prep-code { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.9rem; border-radius: 10px; background: var(--hover-tint); border: 1px dashed var(--accent); }
-	.prep-code-label, .prep-code-time { font-size: 0.78rem; color: var(--text-muted); text-align: center; }
-	.prep-code-value { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 1.9rem; font-weight: 700; letter-spacing: 0.12em; color: var(--text-main); user-select: all; }
 	.prep-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 	.prep-next { display: flex; align-items: flex-start; gap: 0.4rem; color: var(--text-main); }
-	.prep-link { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; }
-	.prep-link:hover { text-decoration: underline; }
 	.prep-pilote { list-style: none; margin: 0; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; border-radius: 9px; background: var(--hover-tint); }
 	.prep-pilote li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-muted); min-width: 0; }
 	.prep-pilote li.state-running { color: var(--accent); }
@@ -241,6 +202,5 @@
 
 	@media (max-width: 480px) {
 		.prep-action { width: 100%; text-align: center; }
-		.prep-code-value { font-size: 1.55rem; }
 	}
 </style>

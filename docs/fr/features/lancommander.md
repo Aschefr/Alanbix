@@ -198,7 +198,7 @@ L'assistant IA est au courant lui aussi : sur une LAN reliée à LANCommander, i
 
 ## 🚀 Alanbix Pilote
 
-Le fichier téléchargé contient déjà l'adresse d'Alanbix, la langue du joueur et un code valable dix minutes, une seule fois. Alanbix propose celui du système du joueur :
+Le fichier téléchargé contient déjà l'adresse d'Alanbix, la langue du joueur et un code valable dix minutes, une seule fois. Le joueur n'a rien à saisir. Alanbix propose celui du système du joueur :
 
 * **Windows** : `Alanbix-Pilote.cmd`, un script PowerShell. Le joueur le lance par un double-clic ; il n'a rien à taper.
 * **Linux** : `Alanbix-Pilote.sh`, un script Python. Le joueur ouvre un terminal dans le dossier du fichier et tape `bash Alanbix-Pilote.sh` (voir « Sous Linux »).
@@ -207,12 +207,16 @@ Les deux se lisent dans n'importe quel éditeur de texte et font la même chose,
 
 Ce qu'il fait, dans l'ordre :
 
-1. **Connexion à Alanbix** : il échange son code contre la session du joueur et la liste de ses jeux.
+1. **Connexion à Alanbix** : il obtient la session du joueur et la liste de ses jeux, avec le code du fichier, ou sans lui sur un PC déjà préparé (voir plus bas).
 2. **Réseau de la LAN** : il liste ce qu'il propose de changer et attend l'accord du joueur (voir plus bas).
 3. **Lanceur de jeux** : il le télécharge depuis le serveur LANCommander, l'installe dans le profil du joueur, demande où ranger les jeux et pose un raccourci sur le Bureau.
 4. **Jeux de vos tournois** : il connecte le lanceur au compte du joueur, sans mot de passe, et lui fait installer chaque jeu. La fenêtre affiche l'avancement de chaque jeu en pourcentage, et « Ma préparation » le suit de dix en dix.
 
-Si le code a expiré, la fenêtre demande un nouveau code : le joueur l'obtient dans « Ma préparation », par le lien **Alanbix Pilote demande un code**.
+**Sans code à saisir.** Un PC qu'Alanbix Pilote a déjà préparé garde de quoi revenir seul : relancer le fichier, même des jours plus tard, repart sans rien demander. Ce jeton est rangé à côté du lanceur, qui garde déjà la session du joueur ; le nettoyage qui retire le lanceur le retire aussi, et il cesse de valoir après trente jours sans usage.
+
+Quand le code du fichier ne vaut plus et que le PC n'a jamais été préparé (fichier lancé plus de dix minutes après son téléchargement, par exemple), Alanbix Pilote ouvre la page « Ma préparation » dans le navigateur : elle affiche un mot de quatre caractères, le même que dans sa fenêtre, et le bouton **Autoriser ce PC**. Un clic, et la fenêtre repart. Si la page demande de se connecter, le joueur se connecte puis clique **Rouvrir la page** dans la fenêtre. Sans fenêtre (terminal sous Linux), l'adresse à ouvrir et le mot s'affichent dans le terminal.
+
+Le mot sert de garde : un joueur qui reçoit un lien vers cette page sans avoir lancé Alanbix Pilote ne voit ce mot nulle part chez lui, et doit refuser. La demande vaut dix minutes et ne sert qu'une fois.
 
 Le joueur peut relancer Alanbix Pilote quand il veut, par exemple après s'être inscrit à un autre tournoi : les jeux déjà installés ne sont pas retéléchargés.
 
@@ -274,7 +278,7 @@ Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dos
 
 Le nettoyage fonctionne sans Alanbix, donc aussi une fois rentré chez soi : le joueur relance son fichier Alanbix Pilote. La connexion à Alanbix échoue, ce qui est normal loin de la LAN, et le lien de nettoyage est proposé quand même. Tant que le serveur LANCommander est joignable, les jeux sont désinstallés par le lanceur et Alanbix les affiche « Désinstallé » ; sinon leurs dossiers sont simplement supprimés.
 
-Fait à la LAN, juste après la préparation, le nettoyage est signalé à Alanbix : « Ma préparation » affiche les étapes concernées comme « Nettoyé après la LAN ». Fait plus tard, en relançant le fichier, il ne l'est pas : le code du fichier ne vaut plus.
+Le nettoyage est signalé à Alanbix : « Ma préparation » affiche les étapes concernées comme « Nettoyé après la LAN ». Sur un PC déjà préparé, relancer le fichier refait d'abord la préparation (quelques secondes quand tout est en place), puis propose le nettoyage. Si Alanbix ne répond plus (de retour chez soi), le nettoyage reste proposé, sans être signalé.
 
 Le compte LANCommander du joueur reste sur le serveur : relancer Alanbix Pilote à la LAN suivante réinstalle tout.
 

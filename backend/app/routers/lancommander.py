@@ -1,5 +1,6 @@
 """Link with a LANCommander server: admin settings, the player's preparation, the setup script, the webhook."""
 import datetime
+import hashlib
 import json
 import re
 import secrets
@@ -12,6 +13,7 @@ from .. import auth, database, models
 from .. import lancommander as lc
 from .. import lancommander_check
 from .. import pilote
+from ..clock import utcnow
 from ..websockets import manager as ws_manager
 
 router = APIRouter(prefix="/lancommander", tags=["LANCommander"])
@@ -23,6 +25,19 @@ _pairing_codes: dict[str, tuple[int, float]] = {}  # code -> (user id, expiry)
 # Wrong codes from one address: after a few, that address waits
 _PAIRING_MAX_FAILURES = 8
 _pairing_failures: dict[str, list[float]] = {}
+# Codes that were handed out and are used up, replaced or too old. A downloaded file started again sends one:
+# that is no guess, and does not count against its address (which may be a whole LAN behind one proxy).
+_SPENT_KEPT = 5000
+_spent_codes: dict[str, float] = {}   # code -> when it stopped working
+# A PC without a valid code asks for the player's agreement instead: Alanbix Pilote opens the player's page with
+# the request's id, the page shows the word the window shows, the signed-in player agrees. In memory too.
+APPROVAL_WORD_LENGTH = 4
+_APPROVAL_MAX_PER_ADDRESS = 60   # a whole LAN may come through one proxy address
+_APPROVAL_MAX = 3000
+_approvals: dict[str, dict] = {}   # request id -> {word, expiry, address, state: pending/approved/refused, user_id}
+# A PC that was set up keeps a token and comes back without a code (table lancommander_pc_links)
+LINK_DAYS = 30
+_LINKS_PER_PLAYER = 5
 # What Alanbix Pilote says it is doing, shown live on the player's page. In memory, like the codes.
 PILOTE_STEPS = ("network", "launcher", "games")
 PILOTE_STATES = ("running", "done", "failed", "skipped", "removed")   # removed: taken back by the cleaning after the LAN
@@ -218,11 +233,18 @@ async def new_pairing_code(db: Session = Depends(database.get_db), user: models.
     return {"code": _new_code(user.id), "expires_in": PAIRING_TTL}
 
 
+def _spend(code: str) -> None:
+    _spent_codes[code] = _time.monotonic()
+    while len(_spent_codes) > _SPENT_KEPT:
+        _spent_codes.pop(next(iter(_spent_codes)))
+
+
 def _new_code(user_id: int) -> str:
     """A fresh code for this player; their previous one stops working."""
     now = _time.monotonic()
     for code in [c for c, (uid, expiry) in _pairing_codes.items() if uid == user_id or expiry < now]:
         _pairing_codes.pop(code, None)
+        _spend(code)
     code = "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(8))
     _pairing_codes[code] = (user_id, now + PAIRING_TTL)
     return f"{code[:4]}-{code[4:]}"
@@ -249,21 +271,123 @@ async def download_pilote(data: dict, db: Session = Depends(database.get_db),
     return {"filename": filename, "content": content, "expires_in": PAIRING_TTL}
 
 
+def _link_hash(token) -> str:
+    return hashlib.sha256(str(token or "").encode("utf-8")).hexdigest()
+
+
+def _live_approvals() -> dict:
+    now = _time.monotonic()
+    for request_id in [r for r, a in _approvals.items() if a["expiry"] < now]:
+        _approvals.pop(request_id, None)
+    return _approvals
+
+
+def _new_link(db: Session, user_id: int) -> str:
+    """The token this PC keeps. A player's oldest PCs give way past a few."""
+    token = secrets.token_urlsafe(32)
+    db.add(models.LanCommanderPcLink(user_id=user_id, token_hash=_link_hash(token)))
+    db.commit()
+    rows = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.user_id == user_id) \
+        .order_by(models.LanCommanderPcLink.used_at.desc(), models.LanCommanderPcLink.id.desc()).all()
+    for row in rows[_LINKS_PER_PLAYER:]:
+        db.delete(row)
+    db.commit()
+    return token
+
+
+@router.post("/approval")
+async def ask_approval(request: Request, db: Session = Depends(database.get_db)):
+    """Called by the setup script, without a login, when it holds no valid code: the id of a request the
+    signed-in player will agree to on their page, and the word both sides show."""
+    _enabled_config(db)
+    address = request.client.host if request.client else "unknown"
+    live = _live_approvals()
+    if len(live) >= _APPROVAL_MAX or sum(1 for a in live.values() if a["address"] == address) >= _APPROVAL_MAX_PER_ADDRESS:
+        raise HTTPException(status_code=429, detail={"code": "too_many_attempts"})
+    request_id = secrets.token_urlsafe(24)
+    word = "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(APPROVAL_WORD_LENGTH))
+    live[request_id] = {"word": word, "expiry": _time.monotonic() + PAIRING_TTL, "address": address, "state": "pending", "user_id": None}
+    return {"request": request_id, "word": word, "expires_in": PAIRING_TTL}
+
+
+@router.get("/approval/{request_id}")
+async def read_approval(request_id: str, db: Session = Depends(database.get_db),
+                        user: models.User = Depends(auth.get_current_user)):
+    """What the player's page shows before they agree: the word Alanbix Pilote's window must show too."""
+    _enabled_config(db)
+    approval = _live_approvals().get(request_id)
+    if not approval or approval["state"] != "pending":
+        raise HTTPException(status_code=404, detail={"code": "approval_unknown"})
+    return {"word": approval["word"]}
+
+
+@router.post("/approval/{request_id}")
+async def answer_approval(request_id: str, data: dict, db: Session = Depends(database.get_db),
+                          user: models.User = Depends(auth.get_current_user)):
+    """The signed-in player agrees (or not) to the PC that shows this request's word."""
+    config = _enabled_config(db)
+    approval = _live_approvals().get(request_id)
+    if not approval or approval["state"] != "pending":
+        raise HTTPException(status_code=404, detail={"code": "approval_unknown"})
+    if not data.get("approve"):
+        approval["state"] = "refused"
+        return {"state": "refused"}
+    try:
+        await lc.player_account(db, config, user)
+    except lc.LanCommanderError as exc:
+        raise _failure(exc)
+    approval["state"], approval["user_id"] = "approved", user.id
+    return {"state": "approved"}
+
+
+@router.post("/unlink")
+async def forget_pc(data: dict, db: Session = Depends(database.get_db)):
+    """Called by the setup script when its cleaning removes the launcher: this PC's token stops working."""
+    db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data.get("link"))).delete()
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/setup")
 async def redeem_pairing_code(data: dict, request: Request, db: Session = Depends(database.get_db)):
-    """Called by the setup script, without a login: the code stands for the player, once."""
+    """Called by the setup script, without a login. What stands for the player is one of: the code of the
+    downloaded file (once), the token of a PC already set up ("link"), a request the player agreed to on
+    their page ("request": the answer is {"pending": true} until they do)."""
     config = _enabled_config(db)
     client_ip = request.client.host if request.client else "unknown"
     now = _time.monotonic()
     failures = [t for t in _pairing_failures.get(client_ip, []) if now - t < PAIRING_TTL]
-    if len(failures) >= _PAIRING_MAX_FAILURES:
-        raise HTTPException(status_code=429, detail={"code": "too_many_attempts"})
-    code = "".join(ch for ch in str(data.get("code") or "").upper() if ch in PAIRING_ALPHABET)
-    user_id, expiry = _pairing_codes.pop(code, (None, 0))
-    user = db.query(models.User).filter(models.User.id == user_id).first() if user_id and expiry >= now else None
+    code, expiry, link, approval = "", 0, None, None
+    user_id = None
+    if data.get("link"):
+        link = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data["link"])).first()
+        if link and link.used_at and (utcnow() - link.used_at).days >= LINK_DAYS:
+            db.delete(link)
+            db.commit()
+            link = None
+        user_id = link.user_id if link else None
+    elif data.get("request"):
+        approval = _live_approvals().get(str(data["request"]))
+        if approval and approval["state"] == "pending":
+            return {"pending": True}
+        if approval and approval["state"] == "refused":
+            _approvals.pop(str(data["request"]), None)
+            raise HTTPException(status_code=403, detail={"code": "pairing_refused"})
+        user_id = approval["user_id"] if approval else None
+    else:
+        # Only the short code can be guessed: the wait after wrong ones guards it, and nothing else
+        if len(failures) >= _PAIRING_MAX_FAILURES:
+            raise HTTPException(status_code=429, detail={"code": "too_many_attempts"})
+        code = "".join(ch for ch in str(data.get("code") or "").upper() if ch in PAIRING_ALPHABET)
+        user_id, expiry = _pairing_codes.pop(code, (None, 0))
+        if user_id and expiry < now:
+            _spend(code)
+            user_id = None
+    user = db.query(models.User).filter(models.User.id == user_id).first() if user_id else None
     if not user:
-        _pairing_failures[client_ip] = failures + [now]
-        raise HTTPException(status_code=404, detail={"code": "pairing_code_unknown"})
+        if code and code not in _spent_codes:
+            _pairing_failures[client_ip] = failures + [now]
+        raise HTTPException(status_code=404, detail={"code": "pairing_code_spent" if code in _spent_codes else "pairing_code_unknown"})
 
     try:
         account = await lc.player_account(db, config, user)
@@ -272,8 +396,19 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
             # LANCommander only hands the launcher the games of the player's library
             await lc.add_to_library(config["url"], account.access_token, game["lancommander_id"])
     except lc.LanCommanderError as exc:
-        _pairing_codes[code] = (user.id, expiry)  # the script may try again with the same code
+        if code:
+            _pairing_codes[code] = (user.id, expiry)  # the script may try again with the same code
         raise _failure(exc)
+    if code:
+        _spend(code)
+    if approval:
+        _approvals.pop(str(data["request"]), None)   # agreed to once, used once
+    if link:
+        link.used_at = utcnow()
+        db.commit()
+        link_token = str(data["link"])
+    else:
+        link_token = _new_link(db, user.id)
     for token in [t for t, uid in _pilote_tokens.items() if uid == user.id]:
         _pilote_tokens.pop(token, None)
     report_token = secrets.token_urlsafe(24)
@@ -284,6 +419,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
         "server_url": config["url"],
         "username": user.username,
         "report_token": report_token,
+        "link": link_token,   # kept by this PC: with it, it comes back without a code
         "token": {
             "access_token": account.access_token,
             "refresh_token": account.refresh_token,
