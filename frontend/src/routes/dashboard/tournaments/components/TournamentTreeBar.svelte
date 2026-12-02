@@ -81,22 +81,22 @@
 <style>
 	/* the bar gets narrower when the tournament list is open beside it: size on its own width, not the window's */
 	.tree-bar-box { container-type: inline-size; flex-shrink: 0; }
-	.tree-bar { display: flex; flex-wrap: wrap; row-gap: 0.4rem; align-items: center; gap: 0.7rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-md); flex-shrink: 0; min-width: 0; }
-	.tree-list-btn { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; padding: 0.4rem 0.7rem; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-	.tree-list-btn:hover, .tree-list-btn.on { background: var(--accent); color: #fff; }
-	.tree-count { min-width: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.7rem; line-height: 1.25rem; text-align: center; }
-	.tree-list-btn:hover .tree-count, .tree-list-btn.on .tree-count { background: #fff; color: var(--accent); }
-	.tree-name { min-width: 6rem; color: var(--text-main); font-size: 1.05rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tree-status { flex-shrink: 0; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
-	.tree-status.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
-	.tree-status.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
-	.tree-status.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
-	.tree-status.closed { background: #065f46; color: #d1fae5; border: 1px solid #10b981; }
+	.tree-bar { display: flex; flex-wrap: wrap; row-gap: 0.4rem; align-items: center; gap: 0.6rem; padding: 0.4rem 0.55rem; border-radius: var(--radius-lg); flex-shrink: 0; min-width: 0; }
+	.tree-list-btn { display: inline-flex; align-items: center; gap: 0.35rem; flex-shrink: 0; padding: 0.35rem 0.6rem; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border)); background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+	.tree-list-btn:hover, .tree-list-btn.on { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; box-shadow: var(--btn-inset); }
+	.tree-count { min-width: 1.2rem; padding: 0 0.3rem; border-radius: var(--radius-sm); background: var(--accent-solid); color: #fff; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.68rem; line-height: 1.2rem; text-align: center; }
+	.tree-list-btn:hover .tree-count, .tree-list-btn.on .tree-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+	.tree-name { min-width: 6rem; color: var(--text-main); font-size: 1rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tree-status { flex-shrink: 0; padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.7rem; font-weight: 700; }
+	.tree-status.open { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); }
+	.tree-status.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+	.tree-status.done { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.tree-status.closed { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
 	.tree-game { color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
-	.tree-actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; flex-shrink: 0; }
-	.tree-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+	.tree-actions { display: flex; align-items: center; gap: 0.35rem; margin-left: auto; flex-shrink: 0; }
+	.tree-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.65rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); color: var(--text-main); font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease; }
 	.tree-chip:hover, .tree-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-	.tree-chip.join { border-color: var(--accent); background: var(--accent); color: #fff; }
+	.tree-chip.join { border-color: var(--accent-solid); background: var(--accent-solid); color: #fff; box-shadow: var(--btn-inset); }
 	.tree-chip.join:hover { filter: brightness(1.1); color: #fff; }
 	.tree-chip.leave { border-color: var(--danger, #ef4444); color: var(--danger, #ef4444); }
 	.tree-chip.leave:hover { background: rgba(239, 68, 68, 0.12); border-color: var(--danger, #ef4444); color: var(--danger, #ef4444); }
