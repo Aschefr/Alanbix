@@ -7,6 +7,8 @@
 	import AdminTournamentsTab from './components/AdminTournamentsTab.svelte';
 	import AdminPlayersTab from './components/AdminPlayersTab.svelte';
 	import AdminSettingsTab from './components/AdminSettingsTab.svelte';
+	import { replaceState } from '$app/navigation';
+	import { isSettingsPage, settingsPageFromLegacy } from './components/settingsPages';
 	import AdminConversationsTab from './components/AdminConversationsTab.svelte';
 	import AdminDiagnosticsTab from './components/AdminDiagnosticsTab.svelte';
 	import AdminAwardsTab from './components/AdminAwardsTab.svelte';
@@ -44,7 +46,13 @@
 
 	let activeTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_tab')) || 'regie';
 	if (activeTab === 'games') activeTab = 'tournaments';
-	let settingsSubTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_subtab')) || 'general';
+	// the open settings page; on a phone the list of pages comes first (null), on a computer the last page used
+	const savedSection = typeof localStorage !== 'undefined' ? localStorage.getItem('admin_settings_section') : null;
+	const phoneWidth = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+	const startParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+	const urlSection = startParams && (startParams.get('section') || settingsPageFromLegacy(startParams.get('subtab')));
+	let settingsSection = isSettingsPage(urlSection) ? urlSection : phoneWidth ? null : (isSettingsPage(savedSection) ? savedSection : 'gs-event');
+	let urlReady = false; // the address is only rewritten once the one we arrived with has been read
 	let selectedConvId = null;
 	let playersInitialQuery = '';
 
@@ -53,7 +61,18 @@
 	let awardsTabRef = null;
 
 	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_tab', activeTab);
-	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_subtab', settingsSubTab);
+	$: if (typeof localStorage !== 'undefined' && settingsSection) localStorage.setItem('admin_settings_section', settingsSection);
+	// the address names the open page, so Back and a shared link land on it
+	$: if (typeof window !== 'undefined' && urlReady) {
+		const url = new URL(window.location.href);
+		const want = activeTab === 'settings' && settingsSection ? settingsSection : null;
+		if ((url.searchParams.get('section') || null) !== want) {
+			if (want) { url.searchParams.set('tab', 'settings'); url.searchParams.set('section', want); }
+			else url.searchParams.delete('section');
+			url.searchParams.delete('subtab');
+			replaceState(url, {});
+		}
+	}
 
 	$: {
 		let baseAdmin = $t('nav_administration');
@@ -134,12 +153,11 @@
 		const params = new URLSearchParams(window.location.search);
 		const tabParam = params.get('tab');
 		const convParam = params.get('conv');
-		const subtabParam = params.get('subtab');
 		const scrollToParam = params.get('scroll_to');
 
 		if (tabParam) activeTab = tabParam;
 		if (convParam) selectedConvId = parseInt(convParam, 10);
-		if (subtabParam) settingsSubTab = subtabParam;
+		urlReady = true;
 
 		if (scrollToParam) {
 			setTimeout(() => {
@@ -215,9 +233,9 @@
 		{:else if activeTab === 'players'}
 			<AdminPlayersTab bind:this={playersTabRef} initialQuery={playersInitialQuery} {toast} />
 		{:else if activeTab === 'settings'}
-			<AdminSettingsTab bind:settingsSubTab onDataReset={handleDataReset} {toast} />
+			<AdminSettingsTab bind:section={settingsSection} onDataReset={handleDataReset} {toast} />
 		{:else if activeTab === 'conversations'}
-			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} {toast} />
+			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} onOpenRegie={() => activeTab = 'regie'} {toast} />
 		{:else if activeTab === 'awards'}
 			<AdminAwardsTab bind:this={awardsTabRef} {toast} />
 		{:else if activeTab === 'diagnostics'}

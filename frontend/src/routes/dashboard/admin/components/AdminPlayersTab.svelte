@@ -439,7 +439,7 @@
 	.players-view { border-radius: var(--radius-lg); }
 	.players-view h3 { font-size: var(--fs-section); font-weight: 700; display: flex; align-items: center; gap: 0.6rem; margin: 0; }
 	.players-table { display: flex; flex-direction: column; gap: 0; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--glass-border); }
-	.pt-header { display: flex; padding: 0.6rem 0.8rem; background: var(--surface-sunken); font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); }
+	.pt-header { display: flex; padding: 0.6rem 0.8rem; background: var(--surface-sunken); font-weight: 700; font-size: 0.8125rem; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); }
 	.pt-row { display: flex; padding: 0.55rem 0.8rem; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.15s; }
 	.pt-row:hover { background: var(--hover-tint); }
 	.pt-row:last-child { border-bottom: none; }

@@ -15,6 +15,7 @@
 	export let toast = (msg, type) => {};
 	export let initialConvId = null;
 	export let unreadCount = 0;
+	export let onOpenRegie = () => {}; // the help calls are answered in the control room
 
 	let wsUnsub = null;
 
@@ -103,14 +104,12 @@
 	let adminImagePreview = '';
 	let adminFileInput = null;
 
-	// Appels Admin & Suggestions RAG
-	let adminCalls = [];
+	// Knowledge suggestions (the help calls are in the control room)
 	let ragSuggestions = [];
 	let ragAnswers = {};
 
 	onMount(async () => {
 		await loadAdminConversations();
-		await loadAdminCalls();
 		await loadRagSuggestions();
 
 		if (initialConvId) {
@@ -126,9 +125,6 @@
 				adminConversations = adminConversations.map(c =>
 					c.user_id === msg.user_id ? { ...c, is_online: msg.is_online } : c
 				);
-			}
-			if (msg.type === 'admin_calls_updated') {
-				loadAdminCalls();
 			}
 			if (msg.type === 'rag_suggestions_updated') {
 				loadRagSuggestions();
@@ -281,25 +277,6 @@
 		} catch (e) { toast(e.message, 'error'); }
 	}
 
-	async function loadAdminCalls() {
-		try { adminCalls = await api.get('/ia/admin-calls?status=pending'); } catch { adminCalls = []; }
-	}
-
-	async function resolveAdminCall(id, note = '') {
-		try {
-			await api.put(`/ia/admin-calls/${id}/resolve`, { note });
-			await loadAdminCalls();
-			toast(get(t)('admin_call_resolved'), 'success');
-		} catch(e) { toast(e.message || $t('regie_error_generic'), 'error'); }
-	}
-
-	async function dismissAdminCall(id) {
-		try {
-			await api.put(`/ia/admin-calls/${id}/dismiss`, {});
-			await loadAdminCalls();
-			toast(get(t)('admin_call_dismissed'), 'success');
-		} catch(e) { toast(e.message || $t('regie_error_generic'), 'error'); }
-	}
 
 	async function loadRagSuggestions() {
 		try { ragSuggestions = await api.get('/ia/rag-suggestions?status=pending'); } catch { ragSuggestions = []; }
@@ -330,7 +307,7 @@
 	<section class="list glass conv-list" style="max-height:80vh;overflow-y:auto">
 		<div class="list-header">
 			<div class="flex-row items-center gap-3">
-				<div class="list-icon">💬</div>
+				<div class="list-icon"><Icon name="chat" size={18} /></div>
 				<div>
 					<h2 style="margin:0">{$t("admin_chats_title")}</h2>
 					<span class="text-xs text-dim">{$t("admin_chats_subtitle")}</span>
@@ -385,7 +362,7 @@
 				{/if}
 			{:else}
 				<div class="empty-list">
-					<span class="empty-icon">💬</span>
+					<span class="empty-icon"><Icon name="chat" size={28} /></span>
 					<p>{$t('admin_chats_empty')}</p>
 				</div>
 			{/each}
@@ -398,7 +375,7 @@
 			<div class="list-header">
 				<div class="flex-row items-center gap-3 conv-head-main">
 					<button type="button" class="conv-back" on:click={closeAdminConv} aria-label={$t('common_back')} title={$t('common_back')}><Icon name="arrow-left" size={18} /></button>
-					<div class="list-icon conv-head-icon">🔍</div>
+					<div class="list-icon conv-head-icon"><Icon name="search" size={18} /></div>
 					<div class="conv-head-text">
 						<h2 style="margin:0">{adminConvInfo.title}</h2>
 						<span class="text-xs text-dim">{$t("admin_chats_player")} {adminConvInfo.username}</span>
@@ -485,7 +462,7 @@
 			{/if}
 		{:else}
 			<div class="empty-list" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center">
-				<span class="empty-icon">🔍</span>
+				<span class="empty-icon"><Icon name="chat" size={28} /></span>
 				<p>{$t('admin_chats_no_conv_selected')}</p>
 			</div>
 		{/if}
@@ -494,49 +471,12 @@
 
 <!-- Appels Admin & Suggestions RAG -->
 <div class="conv-extra" class:chat-open={mobileChat} style="display:flex;gap:1.5rem;flex-wrap:wrap;padding:1rem 0">
-	<!-- Appels Admin IA -->
-	<section class="list glass" style="flex:1;min-width:300px">
-		<div class="list-header">
-			<div class="flex-row items-center gap-3">
-				<div class="list-icon">📣</div>
-				<div>
-					<h2 style="margin:0">{$t('ai_admin_calls_title')}</h2>
-					<span class="text-xs text-dim">{$t('ia_queue_admin_badge', { waiting: adminCalls.length })}</span>
-				</div>
-			</div>
-			<div style="display:flex;gap:0.5rem;align-items:center">
-				{#if adminCalls.length > 0}<span class="badge-count" style="background:#f97316">{adminCalls.length}</span>{/if}
-				<button class="btn-icon-sm" on:click={loadAdminCalls} title={$t('common_refresh')} aria-label={$t('common_refresh')}>🔄</button>
-			</div>
-		</div>
-		<div class="item-list" style="display:flex;flex-direction:column;gap:0.75rem;padding:0.75rem">
-			{#if adminCalls.length === 0}
-				<p class="text-dim" style="text-align:center;padding:1rem 0">{$t('ai_admin_calls_empty')}</p>
-			{:else}
-				{#each adminCalls as call}
-					<div class="admin-item-card note-warning" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
-						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
-							<span style="font-weight:600;color:#f97316">📣 {call.username}</span>
-							<span class="text-dim" style="font-size:0.75rem">{new Date(call.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
-						</div>
-						<p style="margin:0;font-size:0.9rem;line-height:1.4">{call.question}</p>
-						{#if call.conversation_id}
-							<button class="btn-secondary" style="font-size:0.8rem;padding:0.2rem 0.6rem" on:click={() => selectAdminConv(call.conversation_id)}>💬 {$t('admin_call_view_conversation')}</button>
-						{/if}
-						<div style="display:flex;gap:0.4rem">
-							<button class="btn-primary" style="font-size:0.8rem;padding:0.25rem 0.75rem" on:click={() => resolveAdminCall(call.id)}>{$t('ai_call_admin_resolve_btn')}</button>
-							<button class="btn-secondary" style="font-size:0.8rem;padding:0.25rem 0.75rem" on:click={() => dismissAdminCall(call.id)}>{$t('ai_call_admin_dismiss_btn')}</button>
-						</div>
-					</div>
-				{/each}
-			{/if}
-		</div>
-	</section>
+	<p class="calls-elsewhere"><Icon name="megaphone" size={16} /> {$t('admin_calls_in_regie')} <button type="button" class="link-btn" on:click={onOpenRegie}>{$t('admin_tab_regie')}</button></p>
 	<!-- Suggestions RAG -->
 	<section id="rag-suggestions-section" class="list glass" style="flex:1;min-width:300px">
 		<div class="list-header">
 			<div class="flex-row items-center gap-3">
-				<div class="list-icon">💡</div>
+				<div class="list-icon"><Icon name="lightbulb" size={18} /></div>
 				<div>
 					<h2 style="margin:0">{$t('ai_rag_suggestions_title')}</h2>
 					<span class="text-xs text-dim">{$t('ia_queue_admin_badge', { waiting: ragSuggestions.length })}</span>
@@ -544,7 +484,7 @@
 			</div>
 			<div style="display:flex;gap:0.5rem;align-items:center">
 				{#if ragSuggestions.length > 0}<span class="badge-count">{ragSuggestions.length}</span>{/if}
-				<button class="btn-icon-sm" on:click={loadRagSuggestions} title={$t('common_refresh')} aria-label={$t('common_refresh')}>🔄</button>
+				<button class="btn-icon-sm" on:click={loadRagSuggestions} title={$t('common_refresh')} aria-label={$t('common_refresh')}><Icon name="refresh" size={15} /></button>
 			</div>
 		</div>
 		<div class="item-list" style="display:flex;flex-direction:column;gap:0.75rem;padding:0.75rem">
@@ -575,13 +515,17 @@
 	/* conversation states: a full coloured outline, not a side stripe */
 	.admin-item-card.conv-new { border-color: color-mix(in srgb, var(--success) 55%, transparent); }
 	.admin-item-card.conv-override { border-color: color-mix(in srgb, #a855f7 55%, transparent); }
-	.admin-item-card.note-warning { border-color: color-mix(in srgb, var(--warning) 50%, transparent); }
 	.admin-item-card.note-accent { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 	.admin-grid { display: grid; grid-template-columns: minmax(380px, 1fr) 2fr; gap: 2rem; }
 	@media (max-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
 	.list { padding: 2rem; display: flex; flex-direction: column; }
 	.list-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--glass-border); }
-	.list-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; background: var(--accent-soft); border-radius: var(--radius-md); border: 1px solid rgba(59,130,246,0.15); }
+	/* section titles at the section size: "Conversations des joueurs" holds on one line in its column */
+	.list-header h2 { font-size: var(--fs-section); line-height: 1.25; }
+	.list-icon { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-md); }
+	.calls-elsewhere { flex-basis: 100%; display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; color: var(--text-dim); }
+	.link-btn { padding: 0; border: none; background: none; color: var(--accent); font: 600 0.875rem var(--font-main); cursor: pointer; }
+	.link-btn:hover { text-decoration: underline; }
 	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
 	.admin-item-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
 	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
