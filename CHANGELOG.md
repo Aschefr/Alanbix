@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.47.0] - 2026-12-02
 
 ### ✨ Improvements
 - **Optional link with a LANCommander game server**: [LANCommander](https://github.com/LANCommander/LANCommander) hands out, installs and launches the games of a LAN. In Administration, Settings, Services, an administrator gives the server address, ties each game of Alanbix to its LANCommander game, and copies a webhook (address, signing secret, three events) into LANCommander so that installs are reported back. Nothing changes until an address is entered.
