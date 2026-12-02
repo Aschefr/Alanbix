@@ -613,7 +613,7 @@ class Pilote:
         if not games:
             self.step('games', 'done', T['games_none'])
             self.report('games', 'done')
-            return self.finish('ok')
+            return self.finish_setup()
         try:
             self.step('games', 'running', T['games_sync'])
             self.report('games', 'running')
@@ -639,11 +639,21 @@ class Pilote:
                 return self.finish('failed')
             self.step('games', 'done', T['games_done'].format(ready))
             self.report('games', 'done')
-            self.finish('ok')
+            self.finish_setup()
         except Exception as error:
             self.step('games', 'failed', str(error))
             self.report('games', 'failed', str(error))
             self.finish('failed')
+
+    def finish_setup(self):
+        """Everything is installed. Before it starts a game the launcher reads the screens with xrandr, and
+        gives up without a word when that program is missing (LANCommander 2.2.1, seen on Fedora 45): the
+        player is told now, not at their first match."""
+        if not shutil.which('xrandr'):
+            self.step('launcher', 'failed', T['launcher_needs_xrandr'])
+            self.report('launcher', 'failed', 'xrandr')
+            return self.finish('failed')
+        self.finish('ok')
 
     def install_watch(self, setup, game, number, count):
         """How far an install is. The launcher does not say while it works, but it writes the game straight into
