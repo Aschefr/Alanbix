@@ -10,11 +10,12 @@
 	import { API_URL, resolveMediaUrl } from '$lib/config';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
+	import SpectatorMatches from './SpectatorMatches.svelte';
 
-	const VIEWS = ['leaderboard', 'teams', 'map', 'bracket', 'info'];
+	const VIEWS = ['leaderboard', 'teams', 'map', 'bracket', 'matches', 'info'];
 	// Views whose content can be taller than the screen: it scrolls slowly, then the next view comes
-	const SCROLL_VIEWS = ['leaderboard', 'teams', 'bracket', 'info'];
-	const FIT_VIEWS = ['leaderboard', 'teams', 'info'];
+	const SCROLL_VIEWS = ['leaderboard', 'teams', 'bracket', 'matches', 'info'];
+	const FIT_VIEWS = ['leaderboard', 'teams', 'matches', 'info'];
 	let currentIdx = 0;
 	let paused = false;
 	let data = { leaderboard: [], event_name: 'Alanbix LAN' };
@@ -26,6 +27,7 @@
 	let participants = [];
 	let specTeams = [];
 	let spectatorInfo = '';
+	let toPlay = []; // the matches the players are called to now, with their server when they have one
 	let slideTimeout;
 	let bracketScrollTimeout;
 	let viewportHeight = 0;
@@ -85,6 +87,7 @@
 				} catch {}
 			}
 			specTeams = allTeams;
+			try { toPlay = (await fetchPublic('/dashboard/matches-to-play'))?.matches || []; } catch { toPlay = []; }
 			// Fetch info page content for spectator
 			try {
 				const info = await fetchPublic('/dashboard/info');
@@ -139,6 +142,7 @@
 			case 'teams': return teamLeaderboard.length > 0;
 			case 'map': return roomLayout.seats.length > 0;
 			case 'bracket': return runningTournaments.length > 0;
+			case 'matches': return toPlay.length > 0;
 			case 'info': return spectatorInfo.length > 0;
 			default: return true;
 		}
@@ -226,7 +230,7 @@
 			'score_updated', 'ffa_advanced', 'ffa_rolled_back',
 			'participant_joined', 'participant_left',
 			'room_updated', 'users_updated', 'teams_updated', 'games_updated',
-			'config_updated'
+			'config_updated', 'knockout_started', 'lancommander_servers_updated'
 		];
 
 		const unsubscribe = wsMessageStore.subscribe(msg => {
@@ -719,6 +723,16 @@
 				{:else}
 					<p class="spec-empty">{$t("spec_empty_bracket")}</p>
 				{/if}
+			</div>
+
+		{:else if currentView === 'matches'}
+			<div class="spec-view spec-view-fit">
+				<h1 class="spec-title">{$t('spec_tab_matches')}</h1>
+				<div class="spec-scroll-viewport" bind:clientHeight={viewportHeight}>
+					<div class="spec-scroll-content" bind:clientHeight={contentHeight} style={scrollStyle}>
+						<SpectatorMatches matches={toPlay} />
+					</div>
+				</div>
 			</div>
 
 		{:else if currentView === 'info'}

@@ -41,6 +41,7 @@ Un administrateur peut aussi **masquer un tournoi** (icône en forme d'œil, ou 
   * Les perdants de `WB Round K (K >= 2)` vont vers le round de Losers `LB Round 2*(K-1)`.
 * La **Grande Finale (GF)** oppose le gagnant invaincu du Winners Bracket au vainqueur rescapé du Losers Bracket.
 * *Note d'affichage* : Le round de la Grande Finale est labellisé `🏆 FINALE` avec un style doré et une marge d'espacement accrue pour le distinguer visuellement. Les rounds Losers vides sont automatiquement masqués du DOM.
+* **Projecteur, vue « Matchs à jouer »** : entre les arbres et la page d'informations, le Projecteur liste les matchs prêts des tournois en cours, c'est-à-dire ceux dont tous les adversaires sont connus et le score pas encore saisi. Chaque joueur n'y est appelé qu'à un match à la fois : dans un championnat, où tous les matchs sont connus d'avance, seul son prochain match est montré. Quand un match a un serveur ([lien LANCommander](lancommander.md)), son nom et son adresse s'affichent sur la ligne, et ces matchs passent en premier. La vue est sautée quand aucun match n'est à jouer, et les tournois masqués n'y figurent pas.
 * **Affichage Spectateur / Dashboard** : Pour éviter la compression horizontale sur les résolutions standards, le Winners Bracket et le Losers Bracket sont présentés sous forme de couches distinctes et empilés verticalement sur la vue Spectateur.
 
 ![Double Élimination](../../../screenshots/fr/tournament_double_elim.png)

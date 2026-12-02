@@ -303,3 +303,46 @@ def nuke_info_files(
             count += 1
     return {"status": "nuked", "deleted": count}
 
+
+
+@router.get("/matches-to-play")
+def matches_to_play(db: Session = Depends(database.get_db)):
+    """For the projector: the matches the players are called to now, and the server each is played on when
+    it has one. Public, like the brackets it is read from. One match per player: in a championship, where
+    every match is known from the start, only each player's next one is listed."""
+    from .. import lancommander as lc
+    from .. import lancommander_servers as servers
+
+    rows = {}
+    if lc.is_enabled(lc.get_config(db)):
+        rows = {(row.tournament_id, row.section, row.round, row.number): row
+                for row in db.query(models.LanCommanderMatchServer).all()}
+    matches = []
+    tournaments = visible_tournaments(db).filter(models.Tournament.status == "RUNNING").order_by(models.Tournament.id).all()
+    for tournament in tournaments:
+        bracket = tournament.bracket if isinstance(tournament.bracket, list) else []
+        ready = [m for m in bracket if isinstance(m, dict) and servers.is_ready(m, bracket)]
+
+        def order(match):
+            section, round_number, number = servers.match_key(match)
+            # A match that already has its server is being played: it comes first
+            return ((tournament.id, section, round_number, number) not in rows, round_number, section, number)
+
+        called = set()
+        for match in sorted(ready, key=order):
+            facts = servers.match_facts(db, tournament, match)
+            players = set(facts["user_ids"])
+            if players & called:
+                continue
+            called |= players
+            section, round_number, number = servers.match_key(match)
+            row = rows.get((tournament.id, section, round_number, number))
+            server = None
+            if row and row.status == "running":
+                server = {"name": row.name or "", "address": f"{row.host}:{row.port}" if row.port else row.host}
+            matches.append({
+                "tournament_id": tournament.id, "tournament": tournament.name or "",
+                "game": tournament.game.name if tournament.game else "",
+                "s": section, "r": round_number, "m": number, "label": facts["match"], "server": server,
+            })
+    return {"matches": matches[:60]}

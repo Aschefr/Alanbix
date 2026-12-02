@@ -2303,5 +2303,6 @@
   "match_servers_waiting_other": "Matchs prêts des jeux sans serveur LANCommander ({count})",
   "match_servers_waiting_other_hint": "Pour un serveur que LANCommander ne gère pas : donnez son adresse au match, ses joueurs la reçoivent avec le bouton « Rejoindre le match ».",
   "lancommander_error_bad_address": "Écrivez l'adresse sous la forme nom-ou-ip:port, par exemple 192.168.1.50:27015.",
-  "match_server_at": "Votre match se joue à cette adresse"
+  "match_server_at": "Votre match se joue à cette adresse",
+  "spec_tab_matches": "Matchs à jouer"
 }
