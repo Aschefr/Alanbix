@@ -37,6 +37,12 @@ L'application peut être configurée via la modale de connexion au serveur (acce
 3. **Mode Démo Hors-Ligne (Spécial Stores & Tests)** :
    - Permet d'explorer l'intégralité du tableau de bord avec des données simulées (matchs, messages, trophées) sans nécessiter de serveur physique en ligne.
 
+**Quand Alanbix tourne dans Docker.** Dans un conteneur, Alanbix ne voit que sa propre adresse interne (172.x), que personne ne peut joindre depuis la salle. Trois choses à savoir :
+
+- la sonde du port `41481` fonctionne telle quelle : la réponse annonce l'adresse par laquelle l'application a joint le serveur ;
+- pour la réponse UDP (port `42424`), publiez ce port (`-p 42424:42424/udp`, déjà présent dans `docker-compose.prod.yml`) et indiquez l'adresse de la machine dans la variable `ALANBIX_LAN_IP` (par exemple `ALANBIX_LAN_IP=192.168.1.50`). Sans cette variable, la réponse UDP annonce l'adresse interne du conteneur ;
+- l'annonce mDNS ne sort pas d'un conteneur en réseau « bridge » : elle demande le réseau de l'hôte (`network_mode: host`).
+
 ---
 
 ## 3. Notifications Natives en LAN 100 % Locale

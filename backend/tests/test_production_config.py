@@ -155,3 +155,21 @@ def test_discovery_endpoints(client):
         assert "hostname" in data
         assert "port" in data
         assert "version" in data
+
+
+def test_discovery_announces_the_address_the_client_reached(client, monkeypatch):
+    """In a container the process only sees its own bridge address (172.x), which no player can reach:
+    the answer names the address the request came to, or the one set in ALANBIX_LAN_IP."""
+    monkeypatch.delenv("ALANBIX_LAN_IP", raising=False)
+    assert client.get("http://192.0.2.7:41481/api/system/discovery").json()["ip"] == "192.0.2.7"
+    # reached by a name: nothing better than the address the process sees
+    from app import discovery
+    monkeypatch.setattr(discovery, "get_local_ip", lambda: "198.51.100.9")
+    assert client.get("http://lan.example.test/api/system/discovery").json()["ip"] == "198.51.100.9"
+
+    monkeypatch.setenv("ALANBIX_LAN_IP", "192.0.2.50")
+    assert client.get("http://192.0.2.7:41481/api/system/discovery").json()["ip"] == "192.0.2.50"
+    assert discovery.get_discovery_payload()["ip"] == "192.0.2.50"      # what the UDP answer carries
+
+    monkeypatch.setenv("ALANBIX_LAN_IP", "not-an-address")              # ignored
+    assert client.get("http://192.0.2.7:41481/api/system/discovery").json()["ip"] == "192.0.2.7"

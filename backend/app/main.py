@@ -1,6 +1,6 @@
 import asyncio
 from typing import Optional
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, init_db
 from . import models
@@ -327,7 +327,7 @@ def health_check():
 
 @app.get("/api/system/discovery")
 @app.get("/system/discovery")
-def system_discovery():
+def system_discovery(request: Request):
     from .discovery import get_discovery_payload
     from .database import SessionLocal
     from . import models
@@ -345,7 +345,7 @@ def system_discovery():
         db.close()
     except Exception:
         pass
-    return get_discovery_payload(event_name=event_name, lan_wifi_ssids=lan_wifi_ssids)
+    return get_discovery_payload(event_name=event_name, lan_wifi_ssids=lan_wifi_ssids, reached_host=request.url.hostname)
 
 @app.get("/changelog")
 def get_changelog():
