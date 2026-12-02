@@ -2,6 +2,7 @@
 	// Unified desktop tournament header (Option 1): ~92px illustrated game banner + controls
 	import { createEventDispatcher } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram } from '$lib/monogram';
 	import { t } from '$lib/i18nStore';
 
 	export let selected;
@@ -40,11 +41,11 @@
 				<div class="hdr-identity">
 					<span
 						class="hdr-cover"
-						class:empty={!gameImage}
+						class:monogram={!gameImage}
 						style={gameImage ? `background-image: url(${gameImage})` : ''}
 						aria-hidden="true"
 					>
-						{#if !gameImage}<Icon name="gamepad" size={18} />{/if}
+						{#if !gameImage}<span class="mono-letters">{monogram(gameName)}</span>{/if}
 					</span>
 					<div class="hdr-titles">
 						<div class="hdr-title-row">
@@ -217,11 +218,6 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-	}
-	.hdr-cover.empty {
-		background: var(--surface-sunken);
-		color: var(--text-dim);
-		border-color: var(--glass-border);
 	}
 
 	.hdr-titles {

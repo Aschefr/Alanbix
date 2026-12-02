@@ -1408,7 +1408,7 @@
   "theme_switch_light": "Modo claro",
   "theme_switch_dark": "Modo oscuro",
   "login_server_current": "Servidor: {url}",
-  "login_server_default": "Servidor LAN / Modo demo",
+  "login_server_default": "Cambiar de servidor o probar la demo",
   "demo_banner_title": "Modo demo sin conexión",
   "demo_banner_desc": "— Datos de demostración simulados",
   "demo_banner_connect": "Conectar un servidor LAN",

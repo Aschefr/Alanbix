@@ -1156,25 +1156,25 @@
 		gap: 0.15rem;
 	}
 
+	/* the version under the name: plain small text that opens the changelog, not a coloured chip */
 	.version-badge {
-		background: var(--accent-soft);
-		color: var(--accent);
-		border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+		background: none;
+		color: var(--text-muted);
+		border: none;
 		border-radius: var(--radius-sm);
-		padding: 0.1rem 0.42rem;
-		font-family: var(--font-mono);
+		padding: 0.05rem 0.2rem;
+		font-family: var(--font-main);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.64rem;
-		font-weight: 700;
+		font-size: 0.75rem;
+		font-weight: 600;
 		cursor: pointer;
-		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-		margin: 0;
+		transition: color 0.15s ease, background-color 0.15s ease;
+		margin: 0 0 0 -0.2rem;
 		white-space: nowrap;
 	}
 	.version-badge:hover {
-		background: var(--accent-solid);
-		color: #ffffff;
-		border-color: var(--accent-solid);
+		background: var(--hover-tint);
+		color: var(--text-main);
 	}
 
 	.changelog-overlay {

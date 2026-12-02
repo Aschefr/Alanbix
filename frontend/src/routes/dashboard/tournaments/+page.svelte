@@ -14,6 +14,7 @@
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
 	import TournamentAdminActions from './components/TournamentAdminActions.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram } from '$lib/monogram';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
 	import { isEliminationType } from '$lib/dashboardMatches';
@@ -960,6 +961,8 @@
 					>
 						{#if gameMap[tourney.game_id]?.image_url}
 							<span class="drawer-item-thumb" style="background-image: url({mediaThumb(gameMap[tourney.game_id].image_url, 96)})"></span>
+						{:else}
+							<span class="drawer-item-thumb monogram" aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
 						{/if}
 						<div class="drawer-item-info">
 							<span class="drawer-item-name">{tourney.name}</span>
@@ -993,8 +996,8 @@
 			{#each tournaments as tourney}
 				{@const thumbUrl = gameMap[tourney.game_id]?.image_url ? mediaThumb(gameMap[tourney.game_id].image_url, 160) : ''}
 				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)}>
-					<span class="t-item-thumb" style={thumbUrl ? `background-image: url(${thumbUrl})` : ''}>
-						{#if !thumbUrl}<Icon name="trophy" size={14} />{/if}
+					<span class="t-item-thumb" class:monogram={!thumbUrl} style={thumbUrl ? `background-image: url(${thumbUrl})` : ''} aria-hidden="true">
+						{#if !thumbUrl}<span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span>{/if}
 					</span>
 					<div class="t-item-info">
 						<span class="t-item-name">{#if tourney.is_hidden}<Icon name="eye-off" size={12} />{/if} {tourney.name}</span>
@@ -1537,7 +1540,6 @@
 	.t-item.active {
 		background: var(--accent-soft);
 		border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
 	.t-item-thumb {
 		width: 34px;

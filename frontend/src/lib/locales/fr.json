@@ -1420,7 +1420,7 @@
   "theme_switch_light": "Mode clair",
   "theme_switch_dark": "Mode sombre",
   "login_server_current": "Serveur : {url}",
-  "login_server_default": "Serveur LAN / Mode Démo",
+  "login_server_default": "Changer de serveur ou essayer la démo",
   "demo_banner_title": "Mode démo hors ligne",
   "demo_banner_desc": "— Données de démonstration simulées",
   "demo_banner_connect": "Connecter un serveur LAN",

@@ -2,6 +2,7 @@
 	// Home page, "Tournaments" tab: one card per tournament (where it stands, the player's next match)
 	// instead of a cropped copy of the bracket; the bracket itself is one click away, in large.
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram } from '$lib/monogram';
 	import { t } from '$lib/i18nStore';
 	import { mediaThumb } from '$lib/config';
 
@@ -39,7 +40,7 @@
 <div class="tc-grid">
 	{#each cards as c (c.tourney.id)}
 		<a class="tc-card" class:mine={!!c.next} class:finished={c.tourney.status === 'DONE' || c.tourney.status === 'CLOSED'} href="/dashboard/tournaments?select={c.tourney.id}">
-			<span class="tc-thumb" style={c.image ? `background-image: url(${c.image})` : ''} aria-hidden="true"></span>
+			<span class="tc-thumb" class:monogram={!c.image} style={c.image ? `background-image: url(${c.image})` : ''} aria-hidden="true">{#if !c.image}<span class="mono-letters">{monogram(c.gameName)}</span>{/if}</span>
 			<span class="tc-body">
 				<span class="tc-head">
 					<span class="tc-name">{c.tourney.name}</span>

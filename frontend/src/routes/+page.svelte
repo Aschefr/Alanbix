@@ -125,13 +125,13 @@
 		<Icon name={isDark ? 'sun' : 'moon'} size={18} />
 	</button>
 	<div class="login-card glass" class:register-mode={mode === 'register'}>
+		<!-- the flask: the one blue glow of the whole app -->
+		<div class="logo-alambic login-fiole" aria-hidden="true"><div class="liquid"></div></div>
 		<h1 class="title-premium">Alanbix</h1>
-		<div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-top: -0.5rem; margin-bottom: 0.8rem; font-weight: 700;">
-			🎮 {eventName}
-		</div>
+		<div class="login-event">{eventName}</div>
 		<p class="subtitle" class:subtitle-register={mode === 'register'}>
 			{#if mode === 'register'}
-				✨ {$t('register_subtitle')}
+				{$t('register_subtitle')}
 			{:else}
 				{$t('login_subtitle')}
 			{/if}
@@ -171,7 +171,7 @@
 					/>
 					{#if mode !== 'idle'}
 						<button type="button" class="btn-change-pseudo" on:click={resetToIdle} title={$t('login_change_pseudo')} aria-label={$t('login_change_pseudo')}>
-							✏️
+							<Icon name="pencil" size={16} />
 						</button>
 					{/if}
 				</div>
@@ -228,7 +228,7 @@
 	</div>
 	<div class="server-config-footer">
 		<button type="button" class="btn-server-config" on:click={() => (showServerModal = true)}>
-			📡 {currentServerUrl ? $t('login_server_current', { url: currentServerUrl }) : $t('login_server_default')}
+			<Icon name="server" size={16} /> {currentServerUrl ? $t('login_server_current', { url: currentServerUrl }) : $t('login_server_default')}
 		</button>
 	</div>
 	<ServerConfigModal bind:isOpen={showServerModal} />
@@ -273,6 +273,20 @@
 	h1 {
 		font-size: 3rem;
 		margin: 0;
+	}
+	.login-fiole {
+		width: 84px;
+		height: 84px;
+		border-width: 3px;
+		margin: 0.25rem auto 1.5rem;
+		box-shadow: 0 0 48px var(--accent-glow);
+	}
+	.login-fiole .liquid { height: 58%; opacity: 0.8; box-shadow: none; }
+	.login-event {
+		margin: 0.15rem 0 0.8rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--accent);
 	}
 
 	.subtitle {
@@ -530,19 +544,24 @@
 		text-align: center;
 	}
 
+	/* a quiet link, not a second button under the form */
 	.btn-server-config {
-		background: var(--glass-bg);
-		border: 1px solid var(--glass-border);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		background: none;
+		border: none;
 		border-radius: var(--radius-md);
-		padding: 0.5rem 1rem;
+		padding: 0.5rem 0.75rem;
 		color: var(--text-dim);
-		font-size: 0.8rem;
+		font-size: 0.875rem;
 		cursor: pointer;
 		transition: all 0.2s ease;
 	}
 
 	.btn-server-config:hover {
 		color: var(--text-main);
-		border-color: var(--accent);
+		background: var(--hover-tint);
 	}
 </style>
