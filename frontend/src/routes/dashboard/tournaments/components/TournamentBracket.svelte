@@ -30,6 +30,9 @@
 
 	// Bracket pan/zoom
 	let scale = 1, panX = 0, panY = 0, isDragging = false, startX = 0, startY = 0;
+	let dragBounds = null;
+	let isAnimating = false;
+	let animTimer = null;
 	let viewportEl, canvasEl;
 	let hoveredPlayerId = null;
 	let ffaKeepCount = 1;
@@ -42,6 +45,7 @@
 
 	onDestroy(() => {
 		onMouseUp();
+		if (animTimer) clearTimeout(animTimer);
 		Object.values(pendingScores).forEach(p => {
 			if (p?.timer) clearTimeout(p.timer);
 			if (p?.interval) clearInterval(p.interval);
@@ -229,20 +233,39 @@
 
 	// Pan & Zoom
 	const ZOOM_MIN = 0.4, ZOOM_MAX = 2.5;
+	function animateNextTransform() {
+		isAnimating = true;
+		if (animTimer) clearTimeout(animTimer);
+		animTimer = setTimeout(() => { isAnimating = false; animTimer = null; }, 160);
+	}
+	function stopAnimation() {
+		isAnimating = false;
+		if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+	}
+	function readBounds() {
+		if (dragBounds) return dragBounds;
+		if (!viewportEl || !canvasEl) return null;
+		return {
+			vw: viewportEl.clientWidth,
+			vh: viewportEl.clientHeight,
+			cw: canvasEl.scrollWidth,
+			ch: canvasEl.scrollHeight,
+		};
+	}
 	function clampPan() {
-		if (!viewportEl || !canvasEl) return;
-		const vw = viewportEl.clientWidth;
-		const vh = viewportEl.clientHeight;
-		const cw = canvasEl.scrollWidth * scale;
-		const ch = canvasEl.scrollHeight * scale;
+		const b = readBounds();
+		if (!b) return;
+		const cw = b.cw * scale;
+		const ch = b.ch * scale;
 		// Free movement, as long as a slice of the bracket stays on screen
-		const keepX = Math.min(cw, vw) * 0.3, keepY = Math.min(ch, vh) * 0.3;
-		panX = Math.min(vw - keepX, Math.max(panX, keepX - cw));
-		panY = Math.min(vh - keepY, Math.max(panY, keepY - ch));
+		const keepX = Math.min(cw, b.vw) * 0.3, keepY = Math.min(ch, b.vh) * 0.3;
+		panX = Math.min(b.vw - keepX, Math.max(panX, keepX - cw));
+		panY = Math.min(b.vh - keepY, Math.max(panY, keepY - ch));
 	}
 
 	function onWheel(e) {
 		e.preventDefault();
+		stopAnimation();
 		const rect = e.currentTarget.getBoundingClientRect();
 		const mx = e.clientX - rect.left, my = e.clientY - rect.top;
 		const oldScale = scale;
@@ -272,7 +295,20 @@
 		};
 	}
 
+	function captureDragBounds() {
+		if (viewportEl && canvasEl) {
+			dragBounds = {
+				vw: viewportEl.clientWidth,
+				vh: viewportEl.clientHeight,
+				cw: canvasEl.scrollWidth,
+				ch: canvasEl.scrollHeight,
+			};
+		}
+	}
+
 	function onMouseDown(e) {
+		stopAnimation();
+		captureDragBounds();
 		isDragging = true;
 		startX = e.clientX - panX;
 		startY = e.clientY - panY;
@@ -290,11 +326,14 @@
 
 	function onMouseUp() {
 		isDragging = false;
+		dragBounds = null;
 		window.removeEventListener('mousemove', onMouseMove);
 		window.removeEventListener('mouseup', onMouseUp);
 	}
 
 	function onTouchStart(e) {
+		stopAnimation();
+		captureDragBounds();
 		if (e.touches.length === 1) {
 			touchMode = 'pan';
 			isDragging = true;
@@ -345,11 +384,13 @@
 		} else if (e.touches.length === 0) {
 			touchMode = 'none';
 			isDragging = false;
+			dragBounds = null;
 			initialPinchDist = 0;
 		}
 	}
 
 	export function zoomIn() {
+		animateNextTransform();
 		const newScale = Math.min(scale * 1.25, ZOOM_MAX);
 		if (viewportEl) {
 			const mx = viewportEl.clientWidth / 2;
@@ -362,6 +403,7 @@
 	}
 
 	export function zoomOut() {
+		animateNextTransform();
 		const newScale = Math.max(scale * 0.8, ZOOM_MIN);
 		if (viewportEl) {
 			const mx = viewportEl.clientWidth / 2;
@@ -375,6 +417,7 @@
 
 	export function resetZoom() {
 		if (!viewportEl || !canvasEl) return;
+		animateNextTransform();
 		const vw = viewportEl.clientWidth;
 		const vh = viewportEl.clientHeight;
 		// The canvas is stretched to at least the frame (min-width / min-height: 100%), which hid the
@@ -405,7 +448,7 @@
 		clampPan();
 	}
 
-	function panTo(dx, dy) { panX += dx; panY += dy; clampPan(); }
+	function panTo(dx, dy) { animateNextTransform(); panX += dx; panY += dy; clampPan(); }
 
 	// ---- Free-for-all tree: rounds left to right, lobbies stacked, links from the lobbies players came from
 	const FFA_COL_W = 250, FFA_GAP_X = 90, FFA_ROW_H = 30, FFA_BOX_HEAD = 30, FFA_BOX_PAD = 10, FFA_GAP_Y = 22, FFA_HDR_H = 48, FFA_ACTIONS_H = 150;
@@ -461,9 +504,15 @@
 	}
 
 	$: arrowLeft = panX < -10;
-	$: arrowRight = viewportEl && canvasEl ? (panX + canvasEl.scrollWidth * scale > viewportEl.clientWidth + 10) : false;
+	$: arrowRight = (() => {
+		const b = dragBounds || (viewportEl && canvasEl ? { vw: viewportEl.clientWidth, cw: canvasEl.scrollWidth } : null);
+		return b ? (panX + b.cw * scale > b.vw + 10) : false;
+	})();
 	$: arrowUp = panY < -10;
-	$: arrowDown = viewportEl && canvasEl ? (panY + canvasEl.scrollHeight * scale > viewportEl.clientHeight + 10) : false;
+	$: arrowDown = (() => {
+		const b = dragBounds || (viewportEl && canvasEl ? { vh: viewportEl.clientHeight, ch: canvasEl.scrollHeight } : null);
+		return b ? (panY + b.ch * scale > b.vh + 10) : false;
+	})();
 </script>
 
 <div class="bracket-section glass" class:bracket-expanded={hasBracket} class:large={large && hasBracket}>
@@ -479,7 +528,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						<div class="ffa-tree" style="width: {ffaLayout.width}px; height: {ffaLayout.height}px;">
 							<svg class="ffa-edges" width={ffaLayout.width} height={ffaLayout.height} aria-hidden="true">
 								{#each ffaLayout.edges as e (e.key)}
@@ -549,7 +598,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper" bind:clientWidth={rrViewportW}>
 			<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-			<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+			<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 			<div class="rr-container">
 				<div class="rr-groups-grid" style="grid-template-columns: repeat({rrColumns}, {RR_CARD_W}px);">
 				{#each orderedGroups as group (group.id)}
@@ -698,7 +747,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						{#if bracketType === 'double_elim' && lbRounds.length > 0}
 							<div class="de-label">{$t('tourneys_bracket_winners')}</div>
 						{/if}
@@ -928,7 +977,9 @@
 		cursor: grabbing;
 	}
 	.bracket-viewport:active { cursor: grabbing; }
-	.bracket-canvas { transform-origin: 0 0; transition: transform 0.1s ease-out; padding: 2rem; display: inline-block; min-width: 100%; min-height: 100%; }
+	.bracket-canvas { transform-origin: 0 0; padding: 2rem; display: inline-block; min-width: 100%; min-height: 100%; }
+	.bracket-canvas.smooth { transition: transform 0.14s ease-out; }
+	.bracket-canvas.dragging { will-change: transform; }
 	.rounds-container { display: flex; gap: 3rem; }
 	.round-col.finale-col { margin-left: 2rem; }
 	.finale-header { font-size: 0.85rem !important; color: #fbbf24 !important; }

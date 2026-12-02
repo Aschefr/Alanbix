@@ -9,6 +9,9 @@
 - **Player welcome: "Get your PC ready"**: on a LAN linked to LANCommander, the last step of the welcome shows a card that leads to the "Get ready" page and its Alanbix Pilote download, before the guided tour.
 - **The guided tour, translated and complete**: its texts were written in French inside the code, so English and Spanish players read them in French. They now follow the player's language, with line icons instead of emojis. The tour also shows the "Get ready" entry (only when the LAN is linked to LANCommander) and the Info page, skips an entry the screen does not show, and points at the bottom or top bar on a phone, where its bubble now stays on screen.
 
+### 🐛 Fixes
+- **Tournament bracket no longer lags behind the pointer while dragging**: `.bracket-canvas` kept a `0.1s` CSS `transform` transition running during every mousemove/touchmove/wheel event and re-read layout dimensions on every pixel moved. The transition now applies only to button actions (recenter, zoom buttons, edge arrows), viewport/canvas dimensions are cached during a drag, and GPU `translate3d` tracks the pointer 1:1.
+
 ## [1.48.0] - 2026-12-02
 
 ### ✨ Improvements
