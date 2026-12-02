@@ -203,3 +203,50 @@ def test_urban_terror_team_deathmatch():
     # The same match read with a wrong line-up: Raven in the first side
     got = reader.propose([{"names": ["Boa", "Raven"]}, {"names": ["Cobra", "Tiger"]}], table, False, False)
     assert got["reason"] == "wrong_teams"
+
+
+# ------------------------------------------------------------------ Half-Life engines (Counter-Strike: Source, real run)
+def test_counter_strike_source_competitive():
+    # 2 bots per team, 3 rounds: CT won them all; the match ends at "Intermission_Round_Limit"
+    table = reader.read_source(_lines("css_competitive.log"))
+    assert table["teams"] == {"ct": 3, "terrorist": 0}
+    assert {r["name"]: (r["score"], r["team"]) for r in table["players"]} == {
+        "Scott": (4, "ct"), "Wayne": (2, "ct"), "Colin": (1, "terrorist"), "Harold": (0, "terrorist")}
+    sides = [{"names": ["Harold", "Colin"]}, {"names": ["Scott", "Wayne"]}]
+    got = reader.propose(sides, table, False, False)
+    assert got["score"] == [0, 3] and [s["team"] for s in got["sides"]] == ["terrorist", "ct"]
+    # a wrong line-up is caught with these team names too
+    assert reader.propose([{"names": ["Harold", "Scott"]}, {"names": ["Colin", "Wayne"]}], table, False, False)["reason"] == "wrong_teams"
+
+
+def test_source_match_not_finished_gives_nothing():
+    lines = _lines("css_competitive.log")
+    end = next(i for i, l in enumerate(lines) if "Intermission_Round_Limit" in l)
+    assert reader.read_source(lines[:end]) is None
+
+
+def test_source_deathmatch_kills_suicides_and_log_close():
+    # A deathmatch without teams: kills less suicides, the match ends when the log closes for the next map
+    stamp = "L 12/02/2026 - 20:00:00: "
+    lines = [stamp + 'Started map "dm_lockdown" (CRC "1")',
+             stamp + '"Zorg<2><STEAM_0:1:1><>" killed "Kiwi<3><STEAM_0:1:2><>" with "357"',
+             stamp + '"Zorg<2><STEAM_0:1:1><>" killed "Kiwi<3><STEAM_0:1:2><>" with "crossbow_bolt"',
+             stamp + '"Kiwi<3><STEAM_0:1:2><>" killed "Zorg<2><STEAM_0:1:1><>" with "smg1"',
+             stamp + '"Zorg<2><STEAM_0:1:1><>" committed suicide with "world"',
+             stamp + "Log file closed."]
+    table = reader.read_source(lines)
+    assert {r["name"]: (r["score"], r["team"]) for r in table["players"]} == {"Zorg": (1, ""), "Kiwi": (1, "")}
+    assert reader.propose([{"names": ["Zorg"]}, {"names": ["Kiwi"]}], table, False, False, draws_allowed=False)["reason"] == "even"
+
+
+def test_source_restart_starts_over():
+    stamp = "L 12/02/2026 - 20:00:00: "
+    lines = [stamp + 'Started map "de_dust2" (CRC "1")',
+             stamp + '"Zorg<2><BOT><CT>" killed "Kiwi<3><BOT><TERRORIST>" with "usp"',
+             stamp + 'World triggered "Restart_Round_(1_second)"',
+             stamp + '"Kiwi<3><BOT><TERRORIST>" killed "Zorg<2><BOT><CT>" with "glock"',
+             stamp + 'Team "CT" scored "0" with "1" players', stamp + 'Team "TERRORIST" scored "1" with "1" players',
+             stamp + 'World triggered "Intermission_Round_Limit"']
+    table = reader.read_source(lines)
+    assert table["teams"] == {"ct": 0, "terrorist": 1}
+    assert {r["name"]: r["score"] for r in table["players"]} == {"Zorg": 0, "Kiwi": 1}

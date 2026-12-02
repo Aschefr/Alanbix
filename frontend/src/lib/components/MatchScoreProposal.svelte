@@ -25,8 +25,10 @@
 	$: iAccepted = mySide !== null && !!accepted[String(mySide)];
 	$: otherNames = Object.entries(accepted).filter(([side]) => Number(side) !== mySide).map(([, name]) => name);
 
+	// Xonotic and Quake III teams are colours; Half-Life games name theirs (CT, TERRORIST, ALLIES…)
 	function teamLabel(team) {
-		return COLOURS.includes(team) ? $t(`match_score_team_${team}`) : '';
+		if (!team || team === 'spectator') return '';
+		return COLOURS.includes(team) ? $t(`match_score_team_${team}`) : team.toUpperCase();
 	}
 
 	function sideValue(i) {
