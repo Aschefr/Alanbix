@@ -415,11 +415,9 @@
 		setTimeout(() => saved = false, 2000);
 	}
 
-	function getRankEmoji(rank) {
-		if (rank === 1) return '🥇';
-		if (rank === 2) return '🥈';
-		if (rank === 3) return '🥉';
-		return rank ? `#${rank}` : '—';
+	// the rank as a number; the podium's medal colour comes from the rank-N class
+	function rankText(rank) {
+		return rank ? String(rank) : '—';
 	}
 
 	function goToTournament(id) {
@@ -519,7 +517,7 @@
 	{#if pointsData}
 		<section class="profile-card glass achievements-card">
 			<div class="achievements-header">
-				<h2 class="card-title">🏆 {$t('profile_achievements_title')}</h2>
+				<h2 class="card-title"><Icon name="trophy" size={16} /> {$t('profile_achievements_title')}</h2>
 				{#if pointsData.awards && pointsData.awards.length > 0}
 					<span class="badge-pill">{$t('profile_achievements_unlocked', { count: pointsData.awards.length, suffix: pointsData.awards.length > 1 ? 's' : '' })}</span>
 				{/if}
@@ -645,7 +643,7 @@
 					{#each pointsData.history as h}
 						<div class="hcard glass">
 							<div class="hcard-top">
-								<span class="hcard-rank rank-{h.rank}">{getRankEmoji(h.rank)}</span>
+								<span class="hcard-rank rank-{h.rank}">{#if h.rank && h.rank <= 3}<Icon name="medal" size={13} /> {/if}{rankText(h.rank)}</span>
 								<div class="hcard-title-col">
 									<span class="hcard-title">{h.tournament_name}</span>
 									<div class="hcard-meta">
@@ -658,9 +656,9 @@
 							</div>
 							<div class="hcard-bottom">
 								<div class="hcard-breakdown">
-									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{$fmtPts(h.placement_pts)}</span>{/if}
-									<span class="ph-bp ph-bp-parti">👤+{$fmtPts(h.participation_pts)}</span>
-									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{$fmtPts(h.score_pts)}</span>{/if}
+									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place"><Icon name="medal" size={12} />+{$fmtPts(h.placement_pts)}</span>{/if}
+									<span class="ph-bp ph-bp-parti"><Icon name="user" size={12} />+{$fmtPts(h.participation_pts)}</span>
+									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score"><Icon name="zap" size={12} />+{$fmtPts(h.score_pts)}</span>{/if}
 								</div>
 								<button class="btn-goto-mobile" on:click={() => goToTournament(h.tournament_id)}>
 									{$t('profile_pts_tooltip_view')} →
@@ -686,7 +684,7 @@
 							{#each pointsData.history as h}
 								<tr class="history-row">
 									<td class="rank-cell">
-										<span class="rank-badge rank-{h.rank}">{getRankEmoji(h.rank)}</span>
+										<span class="rank-badge rank-{h.rank}">{#if h.rank && h.rank <= 3}<Icon name="medal" size={13} /> {/if}{rankText(h.rank)}</span>
 									</td>
 									<td class="tourney-cell">
 										<div class="tourney-name">
@@ -698,9 +696,9 @@
 									</td>
 									<td class="pts-col">
 										<div class="ph-breakdown">
-											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{$fmtPts(h.placement_pts)}</span>{/if}
-											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{$fmtPts(h.participation_pts)}</span>
-											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{$fmtPts(h.score_pts)}</span>{/if}
+											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}><Icon name="medal" size={12} />+{$fmtPts(h.placement_pts)}</span>{/if}
+											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}><Icon name="user" size={12} />+{$fmtPts(h.participation_pts)}</span>
+											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}><Icon name="zap" size={12} />+{$fmtPts(h.score_pts)}</span>{/if}
 										</div>
 									</td>
 									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong></td>
@@ -744,11 +742,11 @@
 
 	.total-pts-badge { display: flex; flex-direction: column; align-items: center; padding: 0.8rem 1.5rem; background: linear-gradient(135deg, rgba(251,191,36,0.15), rgba(245,158,11,0.08)); border: 1px solid rgba(251,191,36,0.3); border-radius: var(--radius-lg); }
 	.pts-number { font-size: 2rem; font-weight: 900; color: #fbbf24; line-height: 1; font-family: var(--font-title); }
-	.pts-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin-top: 0.2rem; font-family: var(--font-main); }
+	.pts-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); margin-top: 0.2rem; font-family: var(--font-main); }
 
 	.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 	.profile-card { padding: 1.5rem; border-radius: var(--radius-lg); }
-	.card-title { font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; color: var(--text-main); font-family: var(--font-title); }
+	.card-title { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 800; margin-bottom: 0.75rem; color: var(--text-main); font-family: var(--font-title); }
 
 	/* grid items and the field may shrink: at 320 px the card was wider than the screen */
 	.profile-grid > :global(*) { min-width: 0; }
@@ -778,7 +776,7 @@
 	.points-history { padding: 1.5rem; border-radius: var(--radius-lg); }
 	.history-table-wrap { overflow-x: auto; }
 	.history-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-	.history-table thead th { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 2px solid var(--glass-border); }
+	.history-table thead th { font-size: 0.75rem; font-weight: 800; color: var(--text-dim); padding: 0.5rem 0.75rem; text-align: left; border-bottom: 2px solid var(--glass-border); }
 	.history-table .pts-col { text-align: center; color: var(--text-dim); font-size: 0.8rem; }
 	.history-table .total-col { color: #fbbf24; font-weight: 800; }
 	.history-row { transition: background 0.15s; }
@@ -790,10 +788,10 @@
 
 	.tourney-cell { min-width: 180px; }
 	.tourney-name { font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; }
-	.tourney-game { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
+	.tourney-game { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.15rem; }
 	.tourney-team { font-size: 0.7rem; color: var(--accent); margin-top: 0.1rem; }
 
-	.live-badge { font-size: 0.75rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
+	.live-badge { font-size: 0.75rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); white-space: nowrap; }
 	@keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 	.btn-goto { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent); padding: 0.3rem 0.6rem; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.8rem; transition: all 0.15s; }
@@ -801,7 +799,7 @@
 
 	/* Points history breakdown chips */
 	.ph-breakdown { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; }
-	.ph-bp { font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: help; white-space: nowrap; }
+	.ph-bp { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px; cursor: help; white-space: nowrap; }
 	.ph-bp-place { color: #fbbf24; background: rgba(251,191,36,0.1); }
 	.ph-bp-score { color: #818cf8; background: rgba(129,140,248,0.1); }
 	.ph-bp-parti { color: var(--text-muted); background: var(--surface-sunken); }
@@ -843,8 +841,6 @@
 	.crop-modal-title {
 		font-size: 1.25rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		font-family: var(--font-title);
 		color: var(--text-main);
 		margin: 0;
@@ -882,9 +878,7 @@
 	.control-group label {
 		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
 		color: var(--text-dim);
-		letter-spacing: 0.05em;
 		font-family: var(--font-main);
 	}
 	.control-group input[type="range"] {
@@ -1040,7 +1034,7 @@
 	.hcard-pts { font-size: 0.85rem; color: #fbbf24; flex-shrink: 0; }
 	.hcard-bottom { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--glass-border); }
 	.hcard-breakdown { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-	.btn-goto-mobile { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); border-radius: var(--radius-md); padding: 0.25rem 0.6rem; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+	.btn-goto-mobile { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); border-radius: var(--radius-md); padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
 	@media (max-width: 900px) {
 		.profile-page { gap: 0.5rem; }

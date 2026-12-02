@@ -17,7 +17,7 @@
 	import { fitPane } from '$lib/mobileViewport';
 
 	import Icon from '$lib/components/Icon.svelte';
-	import { monogram } from '$lib/monogram';
+	import { monogram, coverStyle } from '$lib/monogram';
 	import { goto } from '$app/navigation';
 
 
@@ -705,7 +705,7 @@
 					{#each myActiveMatches as m}
 						<div class="match-card glass" class:match-ready={m.is_ready}>
 							<div class="match-card-top">
-								<span class="mym-thumb" class:monogram={!m.game_image} style={m.game_image ? `background-image: url(${m.game_image})` : ''} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
+								<span class="mym-thumb" class:monogram={!m.game_image} style={coverStyle(m.game_image, m.game_name)} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
 								<div class="mc-versus">
 									<span class="vs-label">{$t('mobile_match_versus')}</span>
 									<span class="opponent-name">{m.opponent_name}</span>
@@ -991,7 +991,7 @@
 					<ul class="mym-list">
 						{#each myMatchesSorted as m (m.match_key)}
 							<li class="mym-row" class:ready={m.is_ready}>
-								<span class="mym-thumb" class:monogram={!m.game_image} style={m.game_image ? `background-image: url(${m.game_image})` : ''} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
+								<span class="mym-thumb" class:monogram={!m.game_image} style={coverStyle(m.game_image, m.game_name)} aria-hidden="true">{#if !m.game_image}<span class="mono-letters">{monogram(m.game_name)}</span>{/if}</span>
 								<div class="mym-main">
 									<div class="mym-versus">
 										<span class="mym-vs">{$t('mobile_match_versus')}</span>

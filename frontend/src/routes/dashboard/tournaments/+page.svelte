@@ -14,7 +14,7 @@
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
 	import TournamentAdminActions from './components/TournamentAdminActions.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { monogram } from '$lib/monogram';
+	import { monogram, coverStyle } from '$lib/monogram';
 	import { matchServers, watchMatchServers, serverOfMatch } from '$lib/matchServers';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
@@ -971,7 +971,7 @@
 						{#if gameMap[tourney.game_id]?.image_url}
 							<span class="drawer-item-thumb" style="background-image: url({mediaThumb(gameMap[tourney.game_id].image_url, 96)})"></span>
 						{:else}
-							<span class="drawer-item-thumb monogram" aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
+							<span class="drawer-item-thumb monogram" style={coverStyle('', gameMap[tourney.game_id]?.name)} aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
 						{/if}
 						<div class="drawer-item-info">
 							<span class="drawer-item-name">{tourney.name}</span>
@@ -1005,7 +1005,7 @@
 			{#each tournaments as tourney}
 				{@const thumbUrl = gameMap[tourney.game_id]?.image_url ? mediaThumb(gameMap[tourney.game_id].image_url, 160) : ''}
 				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)}>
-					<span class="t-item-thumb" class:monogram={!thumbUrl} style={thumbUrl ? `background-image: url(${thumbUrl})` : ''} aria-hidden="true">
+					<span class="t-item-thumb" class:monogram={!thumbUrl} style={coverStyle(thumbUrl, gameMap[tourney.game_id]?.name)} aria-hidden="true">
 						{#if !thumbUrl}<span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span>{/if}
 					</span>
 					<div class="t-item-info">
@@ -1573,7 +1573,7 @@
 	.admin-btn.hidden-on { color: var(--warning); border-color: var(--warning); }
 	.t-item-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-item.active .t-item-name { color: var(--accent); }
-	.t-item-meta { font-size: 0.71rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.t-item-meta { font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-status-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; white-space: nowrap; line-height: 1.25; }
 	.t-status-badge.open { color: var(--accent); }
 	.t-status-badge.running { color: var(--success); }

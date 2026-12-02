@@ -155,6 +155,8 @@ Profondeur par **étagement des tons mats et trois niveaux de bordures** (repos 
 - **Modales** : `0 24px 64px rgba(0,0,0,0.72)` sombre / `0 24px 64px rgba(15,23,42,0.24)` clair.
 
 ### Named Rules
+**La Règle du Résultat Lisible.** Ce qui s'efface (joueur éliminé, match terminé) passe en gris, jamais en opacité : un score reste toujours à contraste plein.
+
 **La Règle des Trois Bordures.** Repos discret (`--glass-border`), survol net (`--border-strong`), focus/actif coloré (`--accent` + anneau `2px --focus-ring`). Un état se lit au fond, au texte ou à une bordure complète de `1px`, jamais à un trait épais sur un seul côté.
 
 ## Shapes
@@ -176,7 +178,7 @@ Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`-
 - **Background:** opaque mat `#1b263b` en sombre, `#ffffff` en clair ; sous-blocs internes creusés (`#111a2e` / `#f8fafc`).
 - **Shadow Strategy:** aucune ombre sur les cartes ; ombre réservée aux modales et popovers.
 - **Border:** `1px` `--glass-border` + filet haut `--glass-border-highlight`.
-- **Jaquette absente:** les initiales du jeu (`monogram()` + classe `.monogram`) en Bricolage 800, bleu sur fond bleu très léger, jamais un carré vide.
+- **Jaquette absente:** les initiales du jeu (`monogram()` + classe `.monogram`, teinte du jeu par `coverStyle()`) en Bricolage 800, dans une teinte propre au jeu (jamais rouge, ambre ni violet), jamais un carré vide.
 - **Chiffres d'en-tête:** les chiffres de l'événement (Événement, Joueurs, Tournois) sont du texte séparé par des filets, pas des boîtes : rien de non cliquable ne doit ressembler à un bouton.
 
 ### Inputs / Fields
@@ -189,7 +191,7 @@ Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`-
 - **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu. Barre du haut : trois boutons, le reste dans « Plus ».
 
 ### Plan de salle
-Sur chaque place : le numéro, le pseudo en grand (coupé avec « … » s'il déborde, en entier dans l'infobulle et la fiche) et, sur une seconde ligne, l'équipe derrière une petite pastille de sa couleur (`teamColor()`). Au projecteur, sous un avatar, l'équipe devient une étiquette courte. La place d'un joueur s'écrit « Poste B1 » avec l'icône épingle, jamais un emoji.
+Le plan s'ouvre centré sur la place du joueur à une échelle lisible. Quand toute la salle est à l'écran et qu'un nom passerait sous 11px, chaque place ne montre que son numéro en grand et la pastille de son équipe. Sinon, sur chaque place : le numéro, le pseudo en grand (coupé avec « … » s'il déborde, en entier dans l'infobulle et la fiche) et, sur une seconde ligne, l'équipe derrière une petite pastille de sa couleur (`teamColor()`). Au projecteur, sous un avatar, l'équipe devient une étiquette courte. La place d'un joueur s'écrit « Poste B1 » avec l'icône épingle, jamais un emoji.
 
 ### La Fiole (Signature)
 Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité ; version chargement avec liquide qui bouillonne et bulles qui montent ; version connexion (`login-fiole`, 84px, contour 3px) entourée de la seule lueur bleue de l'appli.

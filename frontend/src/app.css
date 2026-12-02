@@ -602,21 +602,22 @@ select option {
   border-radius: 0% !important;
 }
 
-/* Game without a cover: its initials in the theme's blue instead of an empty square (see lib/monogram.js).
+/* Game without a cover: its initials in the game's own hue instead of an empty square (see lib/monogram.js).
    Sizes come from the element it is put on; the letters follow its height. */
 .monogram {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent) !important;
+  --mono-c: hsl(var(--mono-h, 217) 70% 55%);
+  background: color-mix(in srgb, var(--mono-c) 13%, var(--bg-secondary)) !important;
+  border: 1px solid color-mix(in srgb, var(--mono-c) 30%, transparent) !important;
   font-family: var(--font-title);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   container-type: size;
 }
-.monogram > .mono-letters { font-size: clamp(0.75rem, 42cqh, 2rem); color: color-mix(in srgb, var(--accent) 70%, var(--text-main)); }
+.monogram > .mono-letters { font-size: clamp(0.75rem, 42cqh, 2rem); color: color-mix(in srgb, var(--mono-c) 72%, var(--text-main)); }
 
 /* Shared Loading Screen & Alambic Logo Styles */
 .logo-alambic {
@@ -637,7 +638,6 @@ select option {
   height: 60%;
   background: var(--accent);
   opacity: 0.6;
-  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .loading-logo {

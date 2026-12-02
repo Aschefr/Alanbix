@@ -1713,8 +1713,6 @@
 	.chat-title {
 		font-size: 0.85rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
 	}
 
 	.chat-disabled-badge {
@@ -1833,11 +1831,9 @@
 		background: rgba(239, 68, 68, 0.4);
 	}
 	.divider-badge {
-		font-size: 0.72rem;
+		font-size: 0.75rem;
 		font-weight: 800;
 		color: #ef4444;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		background: rgba(239, 68, 68, 0.12);
 		padding: 0.15rem 0.5rem;
 		border-radius: var(--radius-md);
@@ -2627,10 +2623,8 @@
 		gap: 0.4rem;
 	}
 	.pinned-badge-tag {
-		font-size: 0.72rem;
+		font-size: 0.75rem;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		color: #f59e0b;
 	}
 	.pinned-author-name {
