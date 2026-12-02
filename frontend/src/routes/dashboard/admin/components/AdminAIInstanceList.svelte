@@ -164,7 +164,7 @@
 	.inst-ping { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: #10b981; font-weight: 700; padding: 0.1rem 0.35rem; background: rgba(16,185,129,0.1); border-radius: 4px; }
 	.inst-actions { display: flex; align-items: center; gap: 0.3rem; }
 	.inst-btn-mini { background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: 6px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.75rem; transition: all 0.15s; }
-	.inst-btn-mini:hover { background: rgba(59,130,246,0.15); border-color: var(--accent); }
+	.inst-btn-mini:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); border-color: var(--accent); }
 	.inst-btn-mini.danger:hover { background: rgba(239,68,68,0.2); border-color: var(--danger); }
 	.inst-warn { display: flex; gap: 0.4rem; align-items: flex-start; margin: -0.1rem 0 0.4rem; padding: 0 0.8rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-dim); overflow-wrap: anywhere; }
 	.inst-warn :global(svg) { flex-shrink: 0; margin-top: 0.12rem; color: var(--accent); }

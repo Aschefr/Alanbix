@@ -102,7 +102,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - **Violet Distillat** (#a855f7) : mise en avant uniquement (messages qui te mentionnent, surlignage, boutons de chat d'équipe qui pulsent). Fond `--highlight-bg` translucide.
 
 ### Tertiary
-- **Ambre Admin** (`--zone` : #fbbf24 sombre / #b45309 clair) : repère de zone uniquement. Il marque l'espace d'administration et tout ce qui y dit « où je suis » : lien « Administration » du menu, icône du titre, mention « Organisateurs », soulignement de l'onglet actif, section active des Réglages. Il n'est jamais un bouton plein ni un lien d'action : dans l'administration, les actions restent bleues. Aussi les avertissements et les coéquipiers sur le plan de salle.
+- **Ambre Admin** (#fbbf24 sombre / #b45309 clair) : la couleur de l'atelier des organisateurs. Dans l'administration (et la configuration guidée), `.section-admin` en fait l'accent entier : boutons pleins, liens, interrupteurs, choix sélectionnés, anneau de focus, onglet et page actifs, ainsi que les repères de zone (lien du menu, icône du titre, « Organisateurs »). Un bouton ambre plein porte un texte encre (`--on-accent` #1c1407, 11:1) en sombre, blanc en clair. Le reste de l'appli reste bleu, le logo aussi. Aussi les avertissements et les coéquipiers sur le plan de salle.
 
 ### Neutral
 - **Ardoise Nuit** (#0f172a) : fond de page sombre ; texte principal en clair.
@@ -112,7 +112,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - États : **Vert Victoire** (#22c55e / #16a34a), **Rouge Alerte** (#ef4444 / #dc2626).
 
 ### Named Rules
-**La Règle du Liquide Unique.** Le bleu est la seule couleur d'action. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil ; l'ambre situe (où je suis), le bleu agit (ce que je fais).
+**La Règle du Liquide Unique.** Une seule couleur d'action par espace : le bleu côté joueurs, l'ambre dans l'administration. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil. En administration, les avertissements passent à l'orange (#fb923c sombre / #c2410c clair) pour qu'« attention » ne se lise jamais « agir », et les états gardent leurs couleurs du côté joueurs (« Ouvert » en bleu).
 
 **La Règle de la Lueur Unique.** Une seule chose luit dans l'appli : la fiole de l'écran de connexion. Panneaux, boutons, badges et textes sont mats.
 
@@ -187,7 +187,7 @@ Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`-
 
 ### Navigation
 - **Bureau:** icône au trait + libellé Onest sur barre ancrée `--sidebar-bg`, élément actif sur fond bleu léger, texte bleu ; Administration en ambre, séparée par un trait.
-- **Onglets:** texte simple, l'actif souligné de `2px` par-dessous (bleu dans l'appli, ambre `--zone` en administration ; seul trait épais permis, il est horizontal).
+- **Onglets:** texte simple, l'actif souligné de `2px` par-dessous (bleu dans l'appli, ambre en administration ; seul trait épais permis, il est horizontal).
 - **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu. Barre du haut : trois boutons, le reste dans « Plus ».
 
 ### Plan de salle
@@ -209,5 +209,5 @@ Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité ; versio
 - **Don't** abandonner la fiole/alambic ni le thème sombre : ce sont des engagements d'identité.
 - **Don't** utiliser le violet comme couleur d'action ; il reste réservé à la mise en avant.
 - **Don't** remettre de verre fumé, de halo derrière les panneaux, de trait coloré épais sur un côté, de pastille sous 12px ni de libellé en capitales espacées.
-- **Don't** colorer en ambre un bouton, un lien ou un interrupteur : l'ambre situe (onglet ou section active de l'administration), il n'agit pas.
+- **Don't** mélanger bleu et ambre dans un même espace : bleu côté joueurs, ambre dans l'administration ; jamais de texte blanc sur l'ambre vif.
 - **Don't** introduire une police chargée depuis internet : l'appli doit fonctionner hors ligne.

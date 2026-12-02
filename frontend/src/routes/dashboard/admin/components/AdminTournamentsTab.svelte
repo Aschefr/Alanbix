@@ -524,7 +524,7 @@
 	.btn-compact { padding: 0.4rem 0.8rem; font-size: 0.8125rem; }
 	.delete-text { margin: 0; font-size: 0.9375rem; color: var(--text-main); line-height: 1.5; }
 	.admin-item-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
-	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
+	.admin-item-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
 	.game-mini-thumb { width: 50px; height: 50px; border-radius: var(--radius-md); background-size: cover; background-position: center; border: 1px solid var(--glass-border); flex-shrink: 0; }
 	.thumb-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-md); }
@@ -538,7 +538,9 @@
 	.item-actions { display: flex; flex-direction: row; gap: 0.4rem; align-items: center; flex-shrink: 0; }
 	/* the state reads as coloured text, like the tournament list on the players' side */
 	.status-pill-sm { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; font-weight: 700; }
-	.status-pill-sm.open { color: var(--accent); }
+	/* states keep the players' side colours: "open" stays blue, amber here means an action */
+	.status-pill-sm.open { color: #60a5fa; }
+	:global([data-theme="light"]) .status-pill-sm.open { color: #1d4ed8; }
 	.status-pill-sm.running { color: var(--success); }
 	.status-pill-sm.done, .status-pill-sm.closed { color: var(--text-dim); }
 	.status-pill-sm.hidden-pill { color: var(--warning); }
@@ -564,7 +566,7 @@
 		.game-mini-thumb { width: 44px; height: 44px; }
 		.item-name { font-size: 0.9rem; }
 	}
-	.btn-icon-edit:hover { background: rgba(59, 130, 246, 0.2); color: var(--accent); border-color: var(--accent); }
+	.btn-icon-edit:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); border-color: var(--accent); }
 	.btn-icon-danger { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: var(--radius-md); transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 	.btn-icon-danger:hover { background: rgba(239, 68, 68, 0.2); color: var(--danger); border-color: var(--danger); }
 	.confirm-delete-row { display: flex; align-items: center; gap: 0.4rem; background: rgba(239,68,68,0.05); padding: 0.3rem 0.5rem; border-radius: var(--radius-md); border: 1px dashed rgba(239,68,68,0.2); }
@@ -582,7 +584,7 @@
 	.game-card-actions { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; gap: 0.3rem; opacity: 0; transition: opacity 0.2s; }
 	.game-card:hover .game-card-actions, .game-card-actions.is-confirming { opacity: 1 !important; pointer-events: auto !important; }
 	.game-action-btn { width: 28px; height: 28px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.5); color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
-	.game-action-btn.edit:hover { background: rgba(59,130,246,0.4); border-color: var(--accent); }
+	.game-action-btn.edit:hover { background: color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent); }
 	.game-action-btn.delete:hover { background: rgba(239,68,68,0.4); border-color: var(--danger); }
 	.game-action-btn.confirm { background: rgba(239,68,68,0.5); border-color: var(--danger); }
 	.game-action-btn.cancel { background: rgba(100,116,139,0.4); }
@@ -596,7 +598,7 @@
 	.danger-warning-box ul { margin: 0.8rem 0; padding-left: 1.5rem; }
 	.danger-warning-box li { color: var(--text-main); font-size: 0.875rem; margin-bottom: 0.3rem; }
 	.status-badge { font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 4px; text-transform: uppercase; margin-left: 0.3rem; }
-	.status-badge.open { background: rgba(59,130,246,0.15); color: #3b82f6; }
+	.status-badge.open { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
 	.status-badge.running { background: rgba(16,185,129,0.15); color: #10b981; }
 	.status-badge.done { background: rgba(139,92,246,0.15); color: #8b5cf6; }
 	.status-badge.closed { background: rgba(107,114,128,0.15); color: #9ca3af; }

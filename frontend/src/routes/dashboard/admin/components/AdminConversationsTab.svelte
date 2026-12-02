@@ -528,15 +528,15 @@
 	.link-btn:hover { text-decoration: underline; }
 	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
 	.admin-item-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
-	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
+	.admin-item-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
-	.editing-expanded { border-color: var(--accent) !important; background: rgba(59,130,246,0.03) !important; }
+	.editing-expanded { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 3%, transparent) !important; }
 	.item-info { flex-grow: 1; }
 	.item-name { font-weight: 700; font-size: 1rem; }
 	.item-meta { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem; }
 	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: var(--radius-md); }
 	.status-pill-sm.open { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
-	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
+	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; }
 	.empty-icon { font-size: 2.5rem; opacity: 0.5; }
 	.empty-list p { color: var(--text-dim); font-weight: 600; margin: 0; }

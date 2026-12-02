@@ -281,7 +281,7 @@
 	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: var(--popover-shadow); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
 	.toast.success { border-color: rgba(34, 197, 94, 0.45); color: var(--success); }
 	.toast.error { border-color: rgba(239, 68, 68, 0.45); color: var(--danger); }
-	.toast.info { border-color: rgba(59, 130, 246, 0.45); color: var(--accent); }
+	.toast.info { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
 	.toast-icon { font-size: 1rem; }
 	.toast-msg { flex-grow: 1; }
 

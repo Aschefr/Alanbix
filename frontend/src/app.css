@@ -177,16 +177,40 @@
   --map-badge-hover: rgba(29, 78, 216, 0.18);
 }
 
-/* Administration pages: actions stay blue like everywhere else; amber only marks the area (page icon,
-   "Organisateurs" mention, sidebar link), never a filled button or an active tab */
+/* Administration pages: the organisers' workshop has its own action colour, amber, instead of the app's blue:
+   filled buttons, links, toggles, chosen options, the focus ring, the active tab and page. Filled amber buttons
+   take dark ink text (white on #fbbf24 is ~2:1). Warnings turn orange so "watch out" never reads as "act". */
 .section-admin {
   --zone: #fbbf24;
   --zone-soft: rgba(251, 191, 36, 0.14);
+  --accent: #fbbf24;
+  --accent-solid: #fbbf24;
+  --accent-soft: rgba(251, 191, 36, 0.14);
+  --accent-glow: rgba(251, 191, 36, 0.30);
+  --focus-ring: rgba(251, 191, 36, 0.35);
+  --on-accent: #1c1407;
+  --warning: #fb923c;
 }
 
 [data-theme="light"] .section-admin {
   --zone: #b45309;
   --zone-soft: rgba(180, 83, 9, 0.09);
+  --accent: #b45309;
+  --accent-solid: #b45309;
+  --accent-soft: rgba(180, 83, 9, 0.09);
+  --accent-glow: rgba(180, 83, 9, 0.24);
+  --focus-ring: rgba(180, 83, 9, 0.28);
+  --on-accent: #ffffff;
+  --warning: #c2410c;
+}
+
+/* the brand mark stays blue everywhere */
+.section-admin .logo-alambic, .section-admin .mobile-app-title {
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.32);
+}
+[data-theme="light"] .section-admin .logo-alambic, [data-theme="light"] .section-admin .mobile-app-title {
+  --accent: #2563eb;
 }
 
 
@@ -289,7 +313,7 @@ h1, h2, h3, h4, h5, h6 {
 /* Buttons — flat LANCommander-inspired finish: crisp 4px radius, top lit edge, no neon glow or jump */
 .btn-primary {
   background: var(--accent-solid);
-  color: white;
+  color: var(--on-accent, white);
   border: 1px solid rgba(255, 255, 255, 0.10);
   padding: 0.55rem 1.15rem;
   border-radius: var(--radius-md);
@@ -588,7 +612,7 @@ select option {
 
 /* Fix "color: white" elements that become invisible in light mode */
 [data-theme="light"] .btn-primary, [data-theme="light"] .btn-success {
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 /* Global Avatar Shape Classes */
