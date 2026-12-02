@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Improvements
+- **Guided server setup: an optional LANCommander step**: between "Games and tournaments" and the assistant, the setup now offers the LANCommander block of Settings › Services (address, link check, webhook, linked games, match servers), with a short explanation. Skipping it changes nothing; an organiser with no LANCommander server never needed it. A server set up before keeps its progress: the new step simply shows as not done.
+- **Player welcome: "Get your PC ready"**: on a LAN linked to LANCommander, the last step of the welcome shows a card that leads to the "Get ready" page and its Alanbix Pilote download, before the guided tour.
+- **The guided tour, translated and complete**: its texts were written in French inside the code, so English and Spanish players read them in French. They now follow the player's language, with line icons instead of emojis. The tour also shows the "Get ready" entry (only when the LAN is linked to LANCommander) and the Info page, skips an entry the screen does not show, and points at the bottom or top bar on a phone, where its bubble now stays on screen.
+
 ## [1.48.0] - 2026-12-02
 
 ### ✨ Improvements
