@@ -295,7 +295,7 @@ $LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPP
 $S = [hashtable]::Synchronized(@{
     AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
     LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
-    Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; NeedCode = $false; Ask = $null; ReportToken = $null
+    Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; NeedCode = $false; Ask = $null; ReportToken = $null; Setup = $null
     ScriptFile = $(if ($env:ALANBIX_PILOTE_FILE) { $env:ALANBIX_PILOTE_FILE } else { $ScriptFile }); MainPid = $PID
     Simulation = [bool]$Simulation; NetworkServer = $NetworkServer; NetworkAnswer = $NetworkAnswer; NetworkPreset = $NetworkAnswer
     NetworkPlan = $null; NetworkDir = $null; NetworkRequests = 0; NetworkLog = @()
@@ -577,13 +577,17 @@ $Work = {
     $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })   # what the cleaning panel can offer, even if the rest fails
 
     # ---- 1. the code against the player's session
-    Set-Step 'pair' 'running' $S.T.pair_running
-    try { $setup = Send-Json "$($S.AlanbixUrl)/lancommander/setup" @{ code = $S.Code } }
-    catch {
-        $status = 0; try { $status = [int]$_.Exception.Response.StatusCode } catch {}
-        if ($status -eq 404 -or $status -eq 429) { Set-Step 'pair' 'failed' $S.T.pair_failed_code; $S.NeedCode = $true }
-        else { Set-Step 'pair' 'failed' ($S.T.pair_failed_net -f $_.Exception.Message) }
-        $S.Finished = 'failed'; return
+    $setup = $S.Setup   # "Try again" after a later step failed: the code is used up, its answer still holds
+    if (-not $setup) {
+        Set-Step 'pair' 'running' $S.T.pair_running
+        try { $setup = Send-Json "$($S.AlanbixUrl)/lancommander/setup" @{ code = $S.Code } }
+        catch {
+            $status = 0; try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+            if ($status -eq 404 -or $status -eq 429) { Set-Step 'pair' 'failed' $S.T.pair_failed_code; $S.NeedCode = $true }
+            else { Set-Step 'pair' 'failed' ($S.T.pair_failed_net -f $_.Exception.Message) }
+            $S.Finished = 'failed'; return
+        }
+        $S.Setup = $setup
     }
     $S.ReportToken = $setup.report_token
     Set-Step 'pair' 'done' ($S.T.pair_done -f $setup.username)

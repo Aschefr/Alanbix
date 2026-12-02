@@ -143,6 +143,7 @@ class Pilote:
             self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'simulation', 'network-state.json')
         self.keep = [name for name in ARGS.network_keep.split('|') if name]
         self.installed = []
+        self.setup = None          # what Alanbix answered to the code, kept for "Try again": a code only works once
         self.reset()
 
     def reset(self):
@@ -503,19 +504,22 @@ class Pilote:
 
     def work_setup(self):
         # ---- 1. the code against the player's session
-        self.step('pair', 'running', T['pair_running'])
-        try:
-            setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
-        except urllib.error.HTTPError as error:
-            if error.code in (404, 429):
-                self.step('pair', 'failed', T['pair_failed_code'])
-                self.need_code = True
-            else:
-                self.step('pair', 'failed', T['pair_failed_net'].format(error))
-            return self.finish('failed')
-        except (OSError, ValueError) as error:
-            self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
-            return self.finish('failed')
+        setup = self.setup   # "Try again" after a later step failed: the code is used up, its answer still holds
+        if not setup:
+            self.step('pair', 'running', T['pair_running'])
+            try:
+                setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
+            except urllib.error.HTTPError as error:
+                if error.code in (404, 429):
+                    self.step('pair', 'failed', T['pair_failed_code'])
+                    self.need_code = True
+                else:
+                    self.step('pair', 'failed', T['pair_failed_net'].format(error))
+                return self.finish('failed')
+            except (OSError, ValueError) as error:
+                self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
+                return self.finish('failed')
+            self.setup = setup
         self.report_token = setup['report_token']
         self.step('pair', 'done', T['pair_done'].format(setup['username']))
 
@@ -864,6 +868,7 @@ def run_terminal(app):
 CSS = b"""
 window.pilote { background-color: #0E1220; }
 .pilote label { color: #E8EBF5; }
+.pilote headerbar { background-image: none; background-color: #0E1220; border: none; box-shadow: none; min-height: 36px; }
 .pilote .card { background-color: #161B2C; border: 1px solid #242B42; border-radius: 13px; padding: 6px 16px; }
 .pilote .panel { background-color: #161B2C; border: 1px solid #5B7CFF; border-radius: 13px; padding: 13px 16px; }
 .pilote .details { background-color: #12172A; border: 1px solid #242B42; border-radius: 10px; padding: 9px 12px; }
@@ -887,6 +892,8 @@ window.pilote { background-color: #0E1220; }
 .pilote button.primary label { color: #FFFFFF; }
 .pilote button.link { background-color: transparent; border: none; padding: 0; }
 .pilote button.link label { color: #7C97FF; font-size: 12px; font-weight: 600; }
+.pilote headerbar button { background-color: transparent; border: none; border-radius: 6px; padding: 4px; min-width: 22px; min-height: 22px; }
+.pilote headerbar button:hover { background-color: #1C2236; opacity: 1; }
 .pilote checkbutton label { color: #C3C9DB; font-size: 12.5px; }
 .pilote checkbutton check { background-image: none; background-color: #0E1220; border: 1px solid #4A5375; border-radius: 4px; min-width: 16px; min-height: 16px;
                     padding: 0; margin-right: 6px; color: #FFFFFF; }

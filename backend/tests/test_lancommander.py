@@ -398,6 +398,8 @@ def test_pilote_for_linux_is_a_script_python_reads_with_the_same_texts(client, d
     compile(content, "Alanbix-Pilote.sh", "exec")   # valid Python as handed out
     # the launcher starts no game without xrandr and says nothing: the script looks for it and says so
     assert "shutil.which('xrandr')" in content and "launcher_needs_xrandr" in content
+    # a code only works once: "Try again" after a later step failed goes on from the answer it already has
+    assert "setup = self.setup" in content and "self.setup = setup" in content
     code = content.split("CODE = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
 
