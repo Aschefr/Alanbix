@@ -2116,7 +2116,7 @@
 		cursor: pointer;
 		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 		z-index: 10;
-		animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+		animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 	@keyframes popIn {
 		from { transform: scale(0.8) translateY(10px); opacity: 0; }

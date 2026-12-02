@@ -164,7 +164,7 @@
 		flex-direction: column;
 		overflow: hidden;
 		box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 35px var(--accent-soft);
-		animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+		animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 		font-family: var(--font-main);
 	}
 	@keyframes scaleUp {

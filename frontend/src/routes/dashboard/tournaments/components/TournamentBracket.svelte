@@ -1135,12 +1135,12 @@
 	.rr-match {
 		display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.6rem;
 		padding: 0.5rem 0.7rem; margin-bottom: 0.3rem; background: var(--surface-sunken);
-		border-radius: var(--radius-md); border: 1px solid transparent; border-left: 3px solid transparent; font-size: 0.875rem;
+		border-radius: var(--radius-md); border: 1px solid transparent; font-size: 0.875rem;
 	}
 	/* win buttons sit right next to the player they credit */
 	.rr-match.bool-row .rr-p:first-child { justify-content: flex-end; text-align: right; }
 	.rr-match.bool-row .rr-p:last-child { justify-content: flex-start; text-align: left; }
-	.rr-match.mine { background: var(--highlight-bg); border-left-color: var(--highlight-border); }
+	.rr-match.mine { background: var(--highlight-bg); border-color: var(--highlight-border); }
 	.rr-match.admin-tap { cursor: pointer; }
 	.rr-match.admin-tap:hover, .rr-match.editing { border-color: var(--accent); }
 	.rr-p { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
@@ -1175,7 +1175,7 @@
 	/* Double Elim */
 	.de-label { padding: 0.4rem 0.8rem; font-weight: 800; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: 0.5rem; }
 	.de-label.lb { color: #f59e0b; border-bottom-color: #f59e0b; margin-top: 1.5rem; }
-	.lb-section { border-left: 2px solid rgba(245,158,11,0.2); padding-left: 0.5rem; }
+	.lb-section { padding-left: 0.5rem; }
 	.lb-hdr { color: #f59e0b !important; }
 	.lb-match { border-color: rgba(245,158,11,0.15) !important; }
 

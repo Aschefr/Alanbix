@@ -134,16 +134,17 @@
 	.results-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.results-section h3 { font-size: 0.9rem; margin-bottom: 0.75rem; }
 	.results-table { display: flex; flex-direction: column; gap: 2px; }
-	.res-header, .res-row { display: grid; grid-template-columns: 40px 1fr repeat(3, 55px) 60px; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.7rem; border-radius: 4px; }
-	.res-header { font-weight: 800; color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.5px; }
+	.res-header, .res-row { display: grid; grid-template-columns: 40px 1fr repeat(3, 55px) 60px; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.8125rem; border-radius: 4px; }
+	.res-header { font-weight: 700; color: var(--text-muted); font-size: 0.75rem; }
 	.res-row { background: var(--surface-sunken); }
-	.res-row.gold { background: rgba(255,215,0,0.08); border-left: 3px solid #ffd700; }
-	.res-row.silver { background: rgba(192,192,192,0.06); border-left: 3px solid #c0c0c0; }
-	.res-row.bronze { background: rgba(205,127,50,0.06); border-left: 3px solid #cd7f32; }
+	/* the podium reads from a light tint of its medal, not from a side stripe */
+	.res-row.gold { background: color-mix(in srgb, var(--medal-gold, #eab308) 10%, var(--surface-sunken)); }
+	.res-row.silver { background: color-mix(in srgb, #94a3b8 10%, var(--surface-sunken)); }
+	.res-row.bronze { background: color-mix(in srgb, #cd7f32 10%, var(--surface-sunken)); }
 	.res-rank { font-weight: 800; text-align: center; }
 	.res-name { font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.res-pts { text-align: center; color: var(--text-muted); }
-	.res-total { text-align: center; font-weight: 800; color: var(--accent); font-size: 0.75rem; }
+	.res-total { text-align: center; font-weight: 800; color: var(--text-main); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 
 	/* Live Standings */
 	.live-standings { padding: 1.2rem; border-radius: var(--radius-lg); border: 1px solid rgba(59,130,246,0.15); }
@@ -155,7 +156,7 @@
 	.ls-list { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; max-height: 400px; overflow-y: auto; }
 	.ls-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-md); transition: background 0.15s; }
 	.ls-row:hover { background: var(--hover-tint); }
-	.ls-row.ls-top { border-left: 2px solid var(--accent); background: rgba(59,130,246,0.04); }
+	.ls-row.ls-top { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 	.ls-rank { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border-radius: 6px; background: var(--surface-raised); color: var(--text-dim); }
 	.ls-rank.gold { background: rgba(255,215,0,0.15); color: #ffd700; }
 	.ls-rank.silver { background: rgba(192,192,192,0.15); color: #c0c0c0; }

@@ -359,7 +359,7 @@
 				{#if !isFolded(collapsedPlayers, group.username)}
 					<div class="user-group-items" style="display:flex; flex-direction:column; gap:0.4rem; padding-left:0.5rem; border-left:1px dashed rgba(255,255,255,0.08); margin-left:0.5rem; margin-bottom:0.3rem;">
 						{#each group.conversations as c}
-							<div class="admin-item-card glass-hover {adminActiveConvId === c.id ? 'editing-expanded' : ''}" style="cursor:pointer;flex-direction:column;align-items:stretch;border-left: 4px solid {c.has_new_messages ? '#22c55e' : (c.admin_override ? '#a855f7' : 'rgba(255,255,255,0.05)')}; padding:0.5rem 0.7rem;" on:click={() => selectAdminConv(c.id)}>
+							<div class="admin-item-card glass-hover {adminActiveConvId === c.id ? 'editing-expanded' : ''}" class:conv-new={c.has_new_messages} class:conv-override={!c.has_new_messages && c.admin_override} style="cursor:pointer;flex-direction:column;align-items:stretch;padding:0.5rem 0.7rem;" on:click={() => selectAdminConv(c.id)}>
 								<div class="card-top-row" style="display:flex;justify-content:space-between;align-items:center">
 									<div class="item-info" style="width:100%">
 										<div class="flex-row items-center gap-2" style="flex-wrap:wrap">
@@ -514,7 +514,7 @@
 				<p class="text-dim" style="text-align:center;padding:1rem 0">{$t('ai_admin_calls_empty')}</p>
 			{:else}
 				{#each adminCalls as call}
-					<div class="admin-item-card" style="flex-direction:column;align-items:flex-start;gap:0.5rem;border-left:3px solid #f97316">
+					<div class="admin-item-card note-warning" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
 						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
 							<span style="font-weight:600;color:#f97316">📣 {call.username}</span>
 							<span class="text-dim" style="font-size:0.75rem">{new Date(call.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
@@ -552,7 +552,7 @@
 				<p class="text-dim" style="text-align:center;padding:1rem 0">{$t('ai_rag_suggestions_empty')}</p>
 			{:else}
 				{#each ragSuggestions as s}
-					<div class="admin-item-card" style="flex-direction:column;align-items:flex-start;gap:0.5rem;border-left:3px solid var(--accent)">
+					<div class="admin-item-card note-accent" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
 						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
 							<span style="font-weight:600">{s.username} — <em style="color:var(--accent)">{s.category}</em></span>
 							<span class="text-dim" style="font-size:0.75rem">{new Date(s.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
@@ -572,6 +572,11 @@
 </div>
 
 <style>
+	/* conversation states: a full coloured outline, not a side stripe */
+	.admin-item-card.conv-new { border-color: color-mix(in srgb, var(--success) 55%, transparent); }
+	.admin-item-card.conv-override { border-color: color-mix(in srgb, #a855f7 55%, transparent); }
+	.admin-item-card.note-warning { border-color: color-mix(in srgb, var(--warning) 50%, transparent); }
+	.admin-item-card.note-accent { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 	.admin-grid { display: grid; grid-template-columns: minmax(380px, 1fr) 2fr; gap: 2rem; }
 	@media (max-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
 	.list { padding: 2rem; display: flex; flex-direction: column; }

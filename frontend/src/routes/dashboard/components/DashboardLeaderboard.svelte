@@ -134,13 +134,13 @@
 		border-radius: var(--radius-md);
 		margin-bottom: 0.3rem;
 		transition: background 0.15s;
-		border-left: 3px solid transparent;
+		border: 1px solid transparent;
 	}
 	.lb-row:hover {
 		background: var(--hover-tint);
 	}
 	.lb-row.top-3 {
-		border-left-color: var(--accent);
+		border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 		background: var(--accent-soft);
 	}
 	.lb-rank {

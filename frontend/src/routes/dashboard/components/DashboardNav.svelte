@@ -113,9 +113,8 @@
 	.nav-item.active {
 		background: var(--accent-soft);
 		color: var(--accent);
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
-	.nav-item.admin.active { background: rgba(251, 191, 36, 0.14); color: #fbbf24; box-shadow: inset 3px 0 0 #fbbf24; }
+	.nav-item.admin.active { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
 
 	.nav-item.admin {
 		color: #fbbf24;
@@ -124,7 +123,6 @@
 	.nav-item.admin:hover {
 		background: rgba(251, 191, 36, 0.1);
 		color: #fbbf24;
-		box-shadow: inset 3px 0 0 #fbbf24;
 	}
 
 	:global([data-theme="light"]) .nav-item.admin,
