@@ -168,8 +168,11 @@
 {#if authorized}
 <div class="admin-view">
 	<header class="flex-row justify-between items-center">
-		<h1 class="title-premium page-title-icon"><Icon name="gear" size={22} /> {$t('admin_title')}</h1>
-		<div class="tabs glass" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
+		<div class="admin-heading">
+			<h1 class="title-premium page-title-icon"><span class="zone-icon"><Icon name="gear" size={22} /></span> {$t('admin_title')}</h1>
+			<span class="zone-label"><Icon name="shield-check" size={14} /> {$t('admin_zone_label')}</span>
+		</div>
+		<div class="tabs" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
 			<button class={activeTab === 'regie' ? 'active' : ''} on:click={() => activeTab = 'regie'}>
 				{$t('admin_tab_regie')}
 				{#if regiePending > 0}<span class="regie-badge">{regiePending}</span>{/if}
@@ -180,12 +183,11 @@
 			<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
 				{$t('admin_tab_chats')}
 				{#if adminUnreadConvsCount > 0}
-					<span class="tab-unread-badge" style="background:#22c55e;color:white;padding:0.1rem 0.4rem;border-radius:var(--radius-sm);font-size: 0.75rem;font-weight:bold;margin-left:0.4rem">{adminUnreadConvsCount}</span>
+					<span class="tab-unread-badge">{adminUnreadConvsCount}</span>
 				{/if}
 			</button>
 			<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
 			<button class={activeTab === 'diagnostics' ? 'active' : ''} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
-			<button class="desktop-only" on:click={() => window.location.href = '/dashboard/admin/languages'}><Icon name="globe" size={15} /> {$t('admin_tab_languages')}</button>
 		</div>
 	</header>
 
@@ -240,10 +242,16 @@
 <style>
 	.admin-view { display: flex; flex-direction: column; gap: 1.5rem; }
 	.admin-view > header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-	.tabs { display: flex; width: fit-content; max-width: 100%; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); flex-wrap: nowrap; overflow-x: auto; gap: 0.2rem; }
-	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.42rem 0.72rem; border: 1px solid transparent; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: var(--radius-md); transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; font-size: 0.8125rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
-	.tabs button:hover:not(.active) { color: var(--text-main); background: var(--hover-tint); }
-	.tabs button.active { background: var(--accent-solid); color: white; border-color: rgba(255, 255, 255, 0.10); box-shadow: var(--btn-inset); font-weight: 700; }
+	.admin-heading { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+	.zone-icon { display: inline-flex; color: var(--zone); }
+	.zone-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--zone); }
+	/* first level of the administration: plain tabs, the active one underlined in the action blue */
+	.tabs { display: flex; width: 100%; max-width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--glass-border); border-radius: 0; background: none; flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; scrollbar-width: none; }
+	.tabs::-webkit-scrollbar { display: none; }
+	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; padding: 0 0.75rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s ease, box-shadow 0.15s ease; font-size: 0.875rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
+	.tabs button:hover:not(.active) { color: var(--text-main); }
+	.tabs button.active { color: var(--text-main); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 700; }
+	.tab-unread-badge { margin-left: 0.15rem; min-width: 1.25rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: var(--success); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
 
 	/* Toast System */
 	.toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column; gap: 0.75rem; pointer-events: none; }
@@ -278,15 +286,15 @@
 		.setup-banner-icon { display: none; }
 		.setup-banner-actions { width: 100%; justify-content: flex-end; }
 	}
-	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.7rem; font-weight: 700; margin-left: 0.3rem; }
+	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; margin-left: 0.3rem; }
 	/* Phone: title above, tabs as one horizontally scrollable strip */
 	@media (max-width: 900px) {
 		.admin-view { gap: 0.75rem; }
 		.admin-view > header { flex-direction: column; align-items: stretch; gap: 0.5rem; }
 		.admin-view h1 { font-size: 1.35rem; margin: 0; }
-		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0.2rem; }
+		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 		.tabs::-webkit-scrollbar { display: none; }
-		.tabs button { flex-shrink: 0; white-space: nowrap; padding: 0.5rem 0.85rem; }
+		.tabs button { flex-shrink: 0; white-space: nowrap; padding: 0 0.7rem; }
 		/* the translation editor is for computers only */
 		.tabs button.desktop-only { display: none; }
 		/* the edges that hide other tabs fade out */
