@@ -72,7 +72,7 @@ To associate an image and rules with tournaments, administrators manage a local 
 
 ## 🎛️ Settings
 
-The **Settings** tab has one list of sections, on the left on a computer and as a scrolling bar at the top on a phone, in three blocks set apart by a thin line: the event's settings (**Event**, **Tournaments**, **Chat & moderation**, **Services**, **Languages**, the translation editor on a computer), the **AI assistant** with its sections under it (Servers, Model, Behaviour, Prompts, Knowledge), then the **Danger zone**. The visible section is highlighted while scrolling. Changes are saved automatically, and each option is explained in place.
+The **Settings** tab is made of pages: one per entry of the list, on the left on a computer. They come in four blocks set apart by a thin line: what is adjusted during the LAN (**Event**, with the LAN's name and language, **Tournaments**, **Chat & moderation**), the **AI assistant** and its pages (Servers, Model, Behaviour, Prompts, Knowledge), what is set once before (**Services**, **Translations**, on a computer) and the **Danger zone**. Under each page, "Next page" leads to the next one; the page's address (`?section=…`) can be shared. On a phone the list comes first, with each page's current value, then the page opens with "‹ Settings" to go back. Changes are saved automatically, and each option is explained in place.
 
 * **LAN Renaming**: The change is saved via `PUT /admin/config/event_name` and updates in real time on every participant's dashboard through the WebSocket.
 
@@ -109,7 +109,7 @@ To feed the memory of the local AI assistant (RAG):
 * **Where**: **Administration › Settings › AI assistant › Knowledge**. Each entry is stored in the `knowledge_base` table.
 * **Adding an entry**: the text is indexed at once for keyword search, and for meaning search if an embedding model responds. See [the AI assistant](ai-assistant.md).
 * **Managing entries**: edit and delete entry by entry, search status banner and **Re-index the entries** button.
-* **Suggestions**: when the assistant cannot find an answer, it can suggest an entry, which an administrator approves or rejects in the **AI Chats** tab.
+* **Suggestions**: when the assistant cannot find an answer, it can suggest an entry, which an administrator approves or rejects in the **AI Chats** tab. Help calls are answered in the **Control room**; the AI Chats tab points there.
 
 ![Knowledge base](../../../screenshots/en/admin_knowledge.png)
 
