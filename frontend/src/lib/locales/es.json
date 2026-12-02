@@ -2291,5 +2291,16 @@
   "lc_check_servers_info_forbidden": "Servidores de partida: no se usan. Para que Alanbix inicie los servidores de LANCommander, dé allí el rol Administrator a la cuenta «{account}».",
   "lc_check_servers_info_none": "Servidores de partida: ningún servidor de LANCommander está asociado a un juego vinculado.",
   "lc_check_join_ok": "Botón «Unirse a la partida»: cada juego con servidores tiene su acción Join.",
-  "lc_check_join_warn": "Botón «Unirse a la partida»: no hay acción de tipo Join que use {ServerHost} para {games}. Añádala al juego en LANCommander."
+  "lc_check_join_warn": "Botón «Unirse a la partida»: no hay acción de tipo Join que use {ServerHost} para {games}. Añádala al juego en LANCommander.",
+  "match_servers_address": "Dar una dirección",
+  "match_servers_address_label": "Dirección del servidor, con su puerto",
+  "match_servers_address_placeholder": "192.168.1.50:27015",
+  "match_servers_address_ok": "Validar",
+  "match_servers_manual": "Dirección dada a mano",
+  "match_servers_remove": "Quitar esta dirección de la partida",
+  "match_servers_remove_confirm": "Quitar la dirección",
+  "match_servers_waiting_other": "Partidas listas de juegos sin servidor LANCommander ({count})",
+  "match_servers_waiting_other_hint": "Para un servidor que LANCommander no gestiona: dé su dirección a la partida, sus jugadores la reciben con el botón «Unirse a la partida».",
+  "lancommander_error_bad_address": "Escriba la dirección como nombre-o-ip:puerto, por ejemplo 192.168.1.50:27015.",
+  "match_server_at": "Su partida se juega en esta dirección"
 }

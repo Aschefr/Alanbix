@@ -1,18 +1,21 @@
 <script>
-	// Régie, only when LANCommander has game servers for the linked games: which server runs which match,
-	// and the ready matches that wait for one (backend GET /lancommander/servers). Draws nothing otherwise.
+	// Régie: which LANCommander server runs which match, and the ready matches that wait for one (backend
+	// GET /lancommander/servers). A match can also be given an address typed by hand. Draws nothing while no
+	// linked game has a server nor a ready match.
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
 	import { api } from '$lib/api';
 	import { wsMessageStore } from '$lib/ws';
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
+	import AdminMatchWaitingRow from './AdminMatchWaitingRow.svelte';
 
 	let board = null; // { enabled, error, games, waiting }
 	let busy = '';    // what is being asked: a server id, or "w-<tournament>-<s>-<r>-<m>"
 	let confirmStop = null; // match server id whose stop waits for a second click
 	let problem = '';
 	let reloadTimer = null;
+	let lastAddress = {}; // game id -> the last address typed for it, offered again
 	// What changes the servers or the matches waiting for one: a score, a free-for-all round, a knockout phase
 	const RELOAD_ON = ['lancommander_servers_updated', 'lancommander_updated', 'config_updated', 'score_updated', 'ffa_advanced', 'ffa_rolled_back', 'knockout_started'];
 
@@ -30,7 +33,9 @@
 	onDestroy(() => { unsub(); clearTimeout(reloadTimer); });
 
 	$: games = (board?.games || []).filter(g => g.servers.length > 0);
-	$: waiting = board?.waiting || [];
+	$: waiting = (board?.waiting || []).filter(w => w.has_servers);
+	// Ready matches of linked games LANCommander has no server for: only an address can be given
+	$: waitingOther = (board?.waiting || []).filter(w => !w.has_servers);
 	// Matches whose server LANCommander no longer lists, or all of them while it does not answer
 	$: others = board?.others || [];
 	$: servers = games.flatMap(g => g.servers.map(s => ({ ...s, game: g.name })));
@@ -51,7 +56,12 @@
 		busy = '';
 		await load();
 	}
-	const give = (w) => act(`w-${w.tournament_id}-${w.s}-${w.r}-${w.m}`, () => api.post('/lancommander/match-servers', { tournament_id: w.tournament_id, s: w.s, r: w.r, m: w.m }));
+	const keyOf = (w) => `w-${w.tournament_id}-${w.s}-${w.r}-${w.m}`;
+	const give = (w) => act(keyOf(w), () => api.post('/lancommander/match-servers', { tournament_id: w.tournament_id, s: w.s, r: w.r, m: w.m }));
+	const giveAddress = (w, address) => act(keyOf(w), async () => {
+		await api.post('/lancommander/match-servers', { tournament_id: w.tournament_id, s: w.s, r: w.r, m: w.m, address });
+		lastAddress = { ...lastAddress, [w.game_id]: address };
+	});
 	const stop = (s) => act(s.id, () => api.delete(`/lancommander/match-servers/${s.match.id}`));
 	const stopOther = (o) => act(`o-${o.id}`, () => api.delete(`/lancommander/match-servers/${o.id}`));
 	const resend = (s) => act(s.id, () => api.post(`/lancommander/match-servers/${s.match.id}/commands`, {}));
@@ -66,11 +76,13 @@
 	const ICON = { running: 'play', starting: 'hourglass', failed: 'alert-triangle', free: 'check-circle', manual: 'lock' };
 </script>
 
-{#if board?.enabled && (servers.length > 0 || others.length > 0 || problem)}
+{#if board?.enabled && (servers.length > 0 || others.length > 0 || waitingOther.length > 0 || problem)}
 	<section class="ms glass">
 		<header>
 			<h2><Icon name="server" size={16} /> {$t('match_servers_title')}</h2>
-			<span class="ms-count">{$t('match_servers_in_use', { used: inUse, total: servers.length + others.length })}</span>
+			{#if servers.length + others.length > 0}
+				<span class="ms-count">{$t('match_servers_in_use', { used: inUse, total: servers.length + others.length })}</span>
+			{/if}
 		</header>
 		{#if problem || board.error}
 			<p class="ms-problem" role="status"><Icon name="x-circle" size={15} /> {problem || failure(board.error)}</p>
@@ -116,16 +128,16 @@
 				<li class="ms-item state-{o.status}">
 					<span class="ms-icon"><Icon name={ICON[o.status] || 'alert-triangle'} size={16} /></span>
 					<div class="ms-main">
-						<span class="ms-name">{o.name} <span class="ms-meta">· {o.port ? `${o.host}:${o.port}` : o.host}</span></span>
+						<span class="ms-name">{o.manual ? $t('match_servers_manual') : o.name} <span class="ms-meta">· {o.port ? `${o.host}:${o.port}` : o.host}</span></span>
 						<span class="ms-detail">{o.tournament} · {o.label}</span>
 					</div>
 					<div class="ms-actions">
 						{#if confirmStop === o.id}
-							<button type="button" class="btn-danger-sm" disabled={busy === `o-${o.id}`} on:click={() => stopOther(o)}>{$t('match_servers_stop_confirm')}</button>
+							<button type="button" class="btn-danger-sm" disabled={busy === `o-${o.id}`} on:click={() => stopOther(o)}>{$t(o.manual ? 'match_servers_remove_confirm' : 'match_servers_stop_confirm')}</button>
 							<button type="button" class="btn-secondary ms-btn" on:click={() => confirmStop = null}>{$t('common_cancel')}</button>
 						{:else}
-							<button type="button" class="ms-icon-btn" disabled={busy === `o-${o.id}`} on:click={() => confirmStop = o.id} title={$t('match_servers_stop')} aria-label={$t('match_servers_stop')}>
-								<Icon name="stop" size={15} />
+							<button type="button" class="ms-icon-btn" disabled={busy === `o-${o.id}`} on:click={() => confirmStop = o.id} title={$t(o.manual ? 'match_servers_remove' : 'match_servers_stop')} aria-label={$t(o.manual ? 'match_servers_remove' : 'match_servers_stop')}>
+								<Icon name={o.manual ? 'x' : 'stop'} size={15} />
 							</button>
 						{/if}
 					</div>
@@ -135,20 +147,23 @@
 		{#if waiting.length > 0}
 			<h3 class="ms-sub">{$t('match_servers_waiting', { count: waiting.length })}</h3>
 			<ul class="ms-list">
-				{#each waiting as w (`${w.tournament_id}-${w.s}-${w.r}-${w.m}`)}
-					{@const key = `w-${w.tournament_id}-${w.s}-${w.r}-${w.m}`}
-					<li class="ms-item">
-						<span class="ms-icon"><Icon name="swords" size={16} /></span>
-						<div class="ms-main">
-							<span class="ms-name">{w.label}</span>
-							<span class="ms-detail">{w.tournament}</span>
-						</div>
-						<button type="button" class="btn-primary ms-btn" disabled={busy === key || free(w.game_id) === 0} title={free(w.game_id) === 0 ? $t('lancommander_error_no_server') : ''} on:click={() => give(w)}>
-							<Icon name="play" size={13} /> {busy === key ? $t('match_servers_giving') : $t('match_servers_give')}
-						</button>
-					</li>
+				{#each waiting as w (keyOf(w))}
+					<AdminMatchWaitingRow match={w} busy={busy === keyOf(w)} canLaunch free={free(w.game_id)} suggested={lastAddress[w.game_id] || ''}
+						on:give={() => give(w)} on:address={(e) => giveAddress(w, e.detail)} />
 				{/each}
 			</ul>
+		{/if}
+		{#if waitingOther.length > 0}
+			<details class="ms-other">
+				<summary>{$t('match_servers_waiting_other', { count: waitingOther.length })}</summary>
+				<p class="ms-hint">{$t('match_servers_waiting_other_hint')}</p>
+				<ul class="ms-list">
+					{#each waitingOther as w (keyOf(w))}
+						<AdminMatchWaitingRow match={w} busy={busy === keyOf(w)} suggested={lastAddress[w.game_id] || ''}
+							on:address={(e) => giveAddress(w, e.detail)} />
+					{/each}
+				</ul>
+			</details>
 		{/if}
 	</section>
 {/if}
@@ -159,6 +174,9 @@
 	.ms h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
 	.ms-count { font-size: 0.78rem; font-weight: 700; color: var(--text-dim); background: var(--hover-tint); border-radius: 999px; padding: 0.1rem 0.55rem; }
 	.ms-sub { margin: 0.2rem 0 0; font-size: 0.82rem; font-weight: 700; color: var(--text-dim); }
+	.ms-other summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--text-dim); }
+	.ms-other[open] summary { margin-bottom: 0.4rem; }
+	.ms-hint { margin: 0 0 0.5rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; }
 	.ms-problem { margin: 0; display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--danger); }
 	.ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; max-height: 420px; overflow-y: auto; }
 	.ms-item { display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--glass-bg); min-width: 0; flex-wrap: wrap; }

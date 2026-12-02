@@ -162,6 +162,16 @@ Le bloc **Serveurs de match** apparaît dès qu'un jeu relié a un serveur. Il m
 * « réglages du match non reçus » : le serveur tourne et peut être rejoint, mais sa console n'a pas pris les commandes. Le bouton de renvoi les envoie de nouveau ;
 * l'adresse montrée aux joueurs est celle saisie dans la fiche du serveur (Host et Port). Sans Host, c'est l'adresse du serveur LANCommander.
 
+### Une adresse donnée à la main
+
+Tous les serveurs ne passent pas par LANCommander : une machine de la salle qui héberge la partie, un serveur lancé ailleurs. Dans le bloc **Serveurs de match**, chaque match prêt a un bouton **Donner une adresse** (une icône de lien à côté de « Lancer un serveur »). Écrivez l'adresse et le port, par exemple `192.168.1.50:27015`, puis validez.
+
+* Les joueurs du match reçoivent l'adresse, la notification et le bouton **Rejoindre le match**, comme pour un serveur de LANCommander.
+* Alanbix ne démarre rien, n'envoie aucune commande et n'arrête rien : il retient l'adresse jusqu'à la saisie du score. La croix la retire avant.
+* Les matchs prêts d'un jeu relié qui n'a aucun serveur dans LANCommander sont rangés sous une ligne repliée, « Matchs prêts des jeux sans serveur LANCommander » : le bloc apparaît donc aussi pour eux.
+* L'adresse est un nom ou une adresse IPv4 suivie de son port. Elle est écrite dans le lien remis au lanceur : Alanbix refuse tout autre caractère.
+* La dernière adresse saisie pour un jeu est proposée pour le match suivant, tant que la page reste ouverte.
+
 ### Côté joueur
 
 Sous son match prêt, le joueur voit « Votre match se joue sur… », l'adresse du serveur, et le bouton **Rejoindre le match**. Le bouton lance le jeu par le lanceur LANCommander de son PC, directement sur le serveur. Sur un téléphone, seule l'adresse est affichée. Le joueur reçoit aussi une notification « Serveur prêt ».
@@ -284,7 +294,7 @@ Montez ce dossier dans un volume, à côté de `/app/Data`. Si les clés sont d�
 | « LANCommander a refusé la demande » | Les inscriptions sont ouvertes dans LANCommander, sans validation par un administrateur. |
 | Les jeux restent « À installer » alors qu'ils sont installés | Le webhook : adresse, secret, les trois événements, et le journal de LANCommander. |
 | Le lanceur redemande l'adresse du serveur | Il a été installé autrement que par Alanbix Pilote, dans un autre dossier. Relancez Alanbix Pilote. |
-| Le bloc « Serveurs de match » n'apparaît pas dans la Régie | Dans LANCommander, le serveur est rattaché au jeu relié ; dans les réglages d'Alanbix, le compte d'Alanbix est bien administrateur de LANCommander. |
+| Le bloc « Serveurs de match » n'apparaît pas dans la Régie | Il apparaît quand un jeu relié a un serveur dans LANCommander, ou un match prêt à jouer. Pour les serveurs : dans LANCommander, le serveur est rattaché au jeu relié ; dans les réglages d'Alanbix, le compte d'Alanbix est bien administrateur de LANCommander. |
 | « Rejoindre le match » ouvre le lanceur sans lancer le jeu | Le jeu est installé sur ce PC, et il a dans LANCommander une action de type Join avec `{ServerHost}` et `{ServerPort}`. |
 | Sous Linux, un clic sur un lien vers le lanceur ne fait rien | Un navigateur installé en snap ou en flatpak (le Firefox d'Ubuntu) passe par le « portail » du bureau pour ouvrir un autre programme. Installez `xdg-desktop-portal` et son complément pour votre bureau (`xdg-desktop-portal-gtk` par exemple), puis relancez le navigateur. Les bureaux complets l'ont d'origine. |
 | Alanbix Pilote échoue à l'étape « Lanceur de jeux » sans Internet | Le lanceur n'est pas stocké sur le serveur LANCommander (voir « Ce qu'il faut »). |

@@ -2291,5 +2291,16 @@
   "lc_check_servers_info_forbidden": "Match servers: not in use. For Alanbix to run LANCommander's servers, give the Administrator role to the account \"{account}\" there.",
   "lc_check_servers_info_none": "Match servers: no LANCommander server is attached to a linked game.",
   "lc_check_join_ok": "\"Join the match\" button: each game with servers has its Join action.",
-  "lc_check_join_warn": "\"Join the match\" button: no action of type Join using {ServerHost} for {games}. Add it to the game in LANCommander."
+  "lc_check_join_warn": "\"Join the match\" button: no action of type Join using {ServerHost} for {games}. Add it to the game in LANCommander.",
+  "match_servers_address": "Give an address",
+  "match_servers_address_label": "Server address, with its port",
+  "match_servers_address_placeholder": "192.168.1.50:27015",
+  "match_servers_address_ok": "Confirm",
+  "match_servers_manual": "Address given by hand",
+  "match_servers_remove": "Take this address off the match",
+  "match_servers_remove_confirm": "Remove the address",
+  "match_servers_waiting_other": "Ready matches of games without a LANCommander server ({count})",
+  "match_servers_waiting_other_hint": "For a server LANCommander does not run: give its address to the match, its players get it with the \"Join the match\" button.",
+  "lancommander_error_bad_address": "Write the address as name-or-ip:port, for example 192.168.1.50:27015.",
+  "match_server_at": "Your match is played at this address"
 }

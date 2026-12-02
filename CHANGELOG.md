@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Improvements
+- **An address given by hand for a match (LANCommander)**: a match whose server LANCommander does not run (a machine of the room hosting the game, a server started elsewhere) can be given its address from the "Match servers" block of Live control. Its players get the address, the notification and the "Join the match" button as for a LANCommander server; Alanbix starts and stops nothing, and forgets the address once the score is in. The ready matches of a linked game without any LANCommander server are listed under a folded line of the same block. The address is a name or an IPv4 address with its port, nothing else, since it goes into the link handed to the launcher.
+
 ## [1.47.0] - 2026-12-02
 
 ### ✨ Improvements

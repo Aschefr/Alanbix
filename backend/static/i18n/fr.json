@@ -2292,5 +2292,16 @@
   "lc_check_servers_info_forbidden": "Serveurs de match : non utilisés. Pour qu'Alanbix lance les serveurs de LANCommander, donnez-y le rôle Administrator au compte « {account} ».",
   "lc_check_servers_info_none": "Serveurs de match : aucun serveur de LANCommander n'est rattaché à un jeu relié.",
   "lc_check_join_ok": "Bouton « Rejoindre le match » : chaque jeu qui a des serveurs a son action Join.",
-  "lc_check_join_warn": "Bouton « Rejoindre le match » : pas d'action de type Join utilisant {ServerHost} pour {games}. Ajoutez-la au jeu dans LANCommander."
+  "lc_check_join_warn": "Bouton « Rejoindre le match » : pas d'action de type Join utilisant {ServerHost} pour {games}. Ajoutez-la au jeu dans LANCommander.",
+  "match_servers_address": "Donner une adresse",
+  "match_servers_address_label": "Adresse du serveur, avec son port",
+  "match_servers_address_placeholder": "192.168.1.50:27015",
+  "match_servers_address_ok": "Valider",
+  "match_servers_manual": "Adresse donnée à la main",
+  "match_servers_remove": "Retirer cette adresse du match",
+  "match_servers_remove_confirm": "Retirer l'adresse",
+  "match_servers_waiting_other": "Matchs prêts des jeux sans serveur LANCommander ({count})",
+  "match_servers_waiting_other_hint": "Pour un serveur que LANCommander ne gère pas : donnez son adresse au match, ses joueurs la reçoivent avec le bouton « Rejoindre le match ».",
+  "lancommander_error_bad_address": "Écrivez l'adresse sous la forme nom-ou-ip:port, par exemple 192.168.1.50:27015.",
+  "match_server_at": "Votre match se joue à cette adresse"
 }
