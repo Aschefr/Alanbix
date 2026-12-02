@@ -1058,7 +1058,10 @@
 	}
 	.player-row.winner { background: rgba(34,197,94,0.15); color: #4ade80; }
 	.player-row.winner .score-input, .player-row.winner .score-display { color: #4ade80; }
-	.player-row.loser { opacity: 0.45; }
+	/* the loser recedes through a quieter row and a grey name, never through opacity: the score stays readable */
+	.player-row.loser { background: var(--surface-sunken); }
+	.player-row.loser .player-name { color: var(--text-dim); font-weight: 500; }
+	.player-row.loser .score-display { color: var(--text-main); }
 	.bracket-match.match-done { border-color: rgba(34,197,94,0.3); }
 	.bracket-match.player-highlight { border-color: rgba(56,189,248,0.7); box-shadow: 0 0 12px rgba(56,189,248,0.4), inset 0 0 8px rgba(56,189,248,0.05); transform: scale(1.03); z-index: 10; }
 	.player-name { flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.85rem; }
