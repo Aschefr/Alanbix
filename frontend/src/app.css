@@ -1011,7 +1011,7 @@ button, a, [role="button"] {
 @media (max-width: 900px) {
   :root {
     --mobile-nav-h: 44px;
-    --mobile-top-h: 40px;
+    --mobile-top-h: calc(52px + var(--safe-top, 0px)); /* 44 px buttons + the status bar of a notched phone */
     --radius-sm: 2px;
     --radius-md: 3px;
     --radius-lg: 4px;
