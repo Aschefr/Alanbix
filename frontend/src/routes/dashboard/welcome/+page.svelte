@@ -348,7 +348,7 @@
 	
 	.step-panel h2 { margin-bottom: 0.5rem; font-size: 1.5rem; font-weight: 800; }
 	.input-lg { width: 100%; padding: 1rem; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md); color: var(--input-color); font-size: 1.1rem; margin-bottom: 1.5rem; }
-	.input-lg:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+	.input-lg:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-ring); }
 	
 	.existing-teams-wrap { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
 	.existing-teams-label { font-size: 0.8rem; color: var(--text-dim); }
@@ -359,7 +359,7 @@
 		color: var(--text-dim); cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.3rem;
 	}
 	.btn-team-select:hover { border-color: var(--accent); color: var(--text-main); }
-	.btn-team-select.active { background: var(--accent); border-color: var(--accent); color: white; }
+	.btn-team-select.active { background: var(--accent-solid); border-color: var(--accent-solid); color: white; box-shadow: var(--btn-inset); }
 
 	.wizard-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
 	.btn-large { padding: 1rem 2rem; font-size: 1.1rem; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
@@ -397,6 +397,11 @@
 
 	/* Tutorial step removed static grid styles */
 
+	@media (max-width: 640px) {
+		.welcome-wizard { padding: 1rem; min-height: auto; }
+		.wizard-content { padding: 1.25rem; }
+		.map-container { height: 320px; }
+	}
 	@media (min-width: 768px) {
 		.wizard-content { padding: 3rem; }
 	}

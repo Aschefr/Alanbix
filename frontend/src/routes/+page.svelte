@@ -250,35 +250,24 @@
 		max-width: 400px;
 		padding: 2.5rem;
 		text-align: center;
-		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-		transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+		border: 1px solid var(--border-strong);
+		box-shadow: var(--modal-shadow);
+		transition: border-color 0.2s ease, background 0.2s ease;
 	}
 
 	/* ═══ Register Mode Visual Transition ═══ */
 	.login-card.register-mode {
-		border-color: rgba(34, 197, 94, 0.35);
-		box-shadow:
-			0 25px 50px -12px rgba(0, 0, 0, 0.5),
-			0 0 30px rgba(34, 197, 94, 0.12),
-			inset 0 1px 0 rgba(34, 197, 94, 0.15);
-		background: linear-gradient(
-			180deg,
-			rgba(34, 197, 94, 0.06) 0%,
-			var(--glass-bg) 100%
-		);
+		border-color: var(--success);
+		border-top: 3px solid var(--success);
+		background: var(--bg-secondary);
+		box-shadow: var(--modal-shadow);
 	}
 
 	:global([data-theme="light"]) .login-card.register-mode {
-		border-color: rgba(22, 163, 74, 0.4);
-		box-shadow:
-			0 25px 50px -12px rgba(0, 0, 0, 0.1),
-			0 0 30px rgba(22, 163, 74, 0.15),
-			inset 0 1px 0 rgba(22, 163, 74, 0.2);
-		background: linear-gradient(
-			180deg,
-			rgba(22, 163, 74, 0.08) 0%,
-			var(--glass-bg) 100%
-		);
+		border-color: var(--success);
+		border-top: 3px solid var(--success);
+		background: var(--bg-secondary);
+		box-shadow: var(--modal-shadow);
 	}
 
 	h1 {
@@ -445,13 +434,14 @@
 	.btn-primary {
 		width: 100%;
 		padding: 0.75rem;
-		background: var(--accent);
+		background: var(--accent-solid);
 		color: white;
 		border: none;
-		border-radius: 4px;
+		border-radius: var(--radius-md);
 		font-weight: 600;
 		cursor: pointer;
-		transition: transform 0.1s, background-color 0.3s, box-shadow 0.3s;
+		box-shadow: var(--btn-inset);
+		transition: transform 0.1s, background-color 0.15s;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -459,7 +449,7 @@
 	}
 
 	.btn-primary:hover {
-		background-color: #2563eb;
+		background-color: var(--accent-hover);
 	}
 
 	.btn-primary:active {

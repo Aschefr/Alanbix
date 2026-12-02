@@ -186,9 +186,9 @@
 	.team-b { background: #0d9488; }
 
 	.teams-head { margin-top: 0.4rem; padding-top: 0.7rem; border-top: 1px solid var(--glass-border); align-items: center; }
-	.mode { display: inline-flex; padding: 0.2rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-raised); }
-	.mode button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.3rem 0.65rem; border-radius: 6px; cursor: pointer; }
-	.mode button.active { background: var(--accent-solid); color: white; }
+	.mode { display: inline-flex; padding: 0.2rem; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: var(--surface-raised); }
+	.mode button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.3rem 0.65rem; border-radius: var(--radius-md); cursor: pointer; }
+	.mode button.active { background: var(--accent-solid); color: white; box-shadow: var(--btn-inset); }
 	.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 	.team { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.65rem 0.8rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-raised); transition: border-color 0.2s; }
 	.team.lead { border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border)); }

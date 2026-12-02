@@ -16,6 +16,7 @@
 	let panelX = 0;
 	let panelY = 0;
 	let panelHeight = 220;
+	let hasPositioned = false;
 
 	$: panelWidth = Math.min(320, windowWidth - MARGIN * 2);
 	$: currentStep = steps[stepIndex];
@@ -23,6 +24,7 @@
 
 	const unsubActive = tutorialActive.subscribe(v => {
 		active = v;
+		if (!active) hasPositioned = false;
 		if (active) setTimeout(begin, 400); // the menu may still be loading its LANCommander entry
 	});
 	const unsubStep = tutorialStepIndex.subscribe(v => {
@@ -73,6 +75,7 @@
 		}
 		panelX = Math.min(Math.max(MARGIN, x), windowWidth - panelWidth - MARGIN);
 		panelY = Math.min(Math.max(MARGIN, y), windowHeight - panelHeight - MARGIN);
+		if (!hasPositioned) requestAnimationFrame(() => { hasPositioned = true; });
 	}
 
 	function onResize() {
@@ -100,19 +103,19 @@
 			<mask id="cutout">
 				<rect x="0" y="0" width="100%" height="100%" fill="white" />
 				{#if targetRect}
-					<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="8" fill="black" />
+					<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="4" fill="black" />
 				{/if}
 			</mask>
 		</defs>
 		<rect x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,0.85)" mask="url(#cutout)" />
 		{#if targetRect}
-			<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="8"
+			<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="4"
 				fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4" class="highlight-border" />
 		{/if}
 	</svg>
 
 	<!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-	<div class="tutorial-panel glass animate-in" role="dialog" aria-labelledby="tutorial-title"
+	<div class="tutorial-panel glass animate-in" class:positioned={hasPositioned} role="dialog" aria-labelledby="tutorial-title"
 		style="left: {panelX}px; top: {panelY}px; width: {panelWidth}px;"
 		bind:offsetHeight={panelHeight} on:click|stopPropagation>
 		<div class="panel-header">
@@ -148,11 +151,13 @@
 		padding: 1.25rem;
 		border-radius: var(--radius-lg);
 		background: var(--bg-secondary);
-		box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+		box-shadow: var(--modal-shadow);
 		border: 1px solid var(--accent);
-		transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 		z-index: 10000;
 		cursor: default;
+	}
+	.tutorial-panel.positioned {
+		transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), top 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 	}
 	.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 	.panel-header h3 { margin: 0; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1.05rem; color: var(--text-main); }
@@ -160,6 +165,18 @@
 	.step-count { flex-shrink: 0; font-size: 0.8rem; color: var(--accent); font-weight: bold; background: var(--accent-soft); padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
 	.tutorial-panel p { margin: 0 0 1.25rem 0; font-size: 0.9rem; color: var(--text-dim); line-height: 1.5; }
 	.panel-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+	.panel-actions .btn-link {
+		background: transparent;
+		border: 1px solid transparent;
+		color: var(--text-dim);
+		padding: 0.35rem 0.6rem;
+		border-radius: var(--radius-md);
+		font-size: 0.85rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+	}
+	.panel-actions .btn-link:hover { color: var(--text-main); background: var(--hover-tint); border-color: var(--glass-border); }
 	.nav-buttons { display: flex; gap: 0.5rem; }
 	.btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.3rem; }
 </style>
