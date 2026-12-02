@@ -24,6 +24,8 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 
 ## 🔗 Linking Alanbix to LANCommander
 
+![LANCommander link settings](../../../screenshots/en/lancommander_settings.png)
+
 In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block:
 
 1. Enter the server address.
@@ -68,6 +70,10 @@ A green tick: it is in place. A triangle: it works, but something will get in so
 
 ## 🧑‍💻 For the player: the "Getting ready" page
 
+![Getting ready page](../../../screenshots/en/lancommander_preparation.png)
+
+![Getting ready on a phone](../../../screenshots/en/mobile_lancommander_preparation.png)
+
 The **Get ready** page shows three blocks:
 
 * **My tournaments**: the number of games to get ready. Only the open or running tournaments the player is in count, alone or in a team.
@@ -83,6 +89,8 @@ These links work as soon as Alanbix Pilote is done, even if the launcher has nev
 ---
 
 ## 🎚️ For the organisers: "Players getting ready"
+
+![Live control: players getting ready and match servers](../../../screenshots/en/lancommander_regie.png)
 
 In **Administration**, **Live control** tab, the **Players getting ready** block shows as soon as the link is on. It lists the players who are in an open or running tournament whose game is linked to LANCommander, those who need an organiser first:
 
@@ -174,11 +182,15 @@ Not every server goes through LANCommander: a machine in the room hosting the ga
 
 ### For the player
 
+![Join the match button on the home page](../../../screenshots/en/lancommander_join.png)
+
 Under their ready match, the player sees "Your match is played on…", the address of the server, and the **Join the match** button. The button starts the game through the LANCommander launcher of their PC, straight on the server. On a phone, only the address is shown. The player also gets a "Server ready" notification.
 
 A tournament's page shows, above the bracket, the servers of its current matches: everyone sees which match is played where, and the players of a match find the **Join the match** button there too.
 
 On the **Projector**, the "Matches to play" view shows the matches being called, with the name and address of the server for those that have one.
+
+![Projector: matches to play](../../../screenshots/en/spectator_matches.png)
 
 The AI assistant knows as well: on a LAN linked to LANCommander, it knows the games go through the Get ready page, how many the player has installed, and which server their match is played on. A player can ask it "where is my match played?".
 
