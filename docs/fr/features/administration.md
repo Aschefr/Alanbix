@@ -72,7 +72,7 @@ Pour associer une image et un règlement aux tournois, les administrateurs gère
 
 ## 🎛️ Réglages
 
-L'onglet **Réglages** a une seule liste de sections, à gauche sur ordinateur et en barre défilante en haut sur téléphone : **Événement**, **Tournois**, **Chat & modération**, **Assistant IA** (qui déplie Serveurs, Modèle, Comportement, Consignes, Connaissances), **Services**, **Langues** (l'éditeur de traductions, sur ordinateur) et **Zone dangereuse**. La section visible est surlignée pendant le défilement. Les modifications sont enregistrées automatiquement, et chaque option est expliquée sur place.
+L'onglet **Réglages** a une seule liste de sections, à gauche sur ordinateur et en barre défilante en haut sur téléphone, en trois blocs séparés par un filet : les réglages de l'événement (**Événement**, **Tournois**, **Chat & modération**, **Services**, **Langues**, l'éditeur de traductions sur ordinateur), l'**Assistant IA** avec ses sections dessous (Serveurs, Modèle, Comportement, Consignes, Connaissances), puis la **Zone dangereuse**. La section visible est surlignée pendant le défilement. Les modifications sont enregistrées automatiquement, et chaque option est expliquée sur place.
 
 * **Renommage de la LAN** : Le changement est sauvegardé via `PUT /admin/config/event_name` et se met à jour en temps réel sur les dashboards de tous les participants grâce au WebSocket.
 

@@ -72,7 +72,7 @@ To associate an image and rules with tournaments, administrators manage a local 
 
 ## 🎛️ Settings
 
-The **Settings** tab has one list of sections, on the left on a computer and as a scrolling bar at the top on a phone: **Event**, **Tournaments**, **Chat & moderation**, **AI assistant** (which unfolds Servers, Model, Behaviour, Prompts, Knowledge), **Services**, **Languages** (the translation editor, on a computer) and **Danger zone**. The visible section is highlighted while scrolling. Changes are saved automatically, and each option is explained in place.
+The **Settings** tab has one list of sections, on the left on a computer and as a scrolling bar at the top on a phone, in three blocks set apart by a thin line: the event's settings (**Event**, **Tournaments**, **Chat & moderation**, **Services**, **Languages**, the translation editor on a computer), the **AI assistant** with its sections under it (Servers, Model, Behaviour, Prompts, Knowledge), then the **Danger zone**. The visible section is highlighted while scrolling. Changes are saved automatically, and each option is explained in place.
 
 * **LAN Renaming**: The change is saved via `PUT /admin/config/event_name` and updates in real time on every participant's dashboard through the WebSocket.
 
