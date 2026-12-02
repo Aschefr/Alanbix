@@ -1,0 +1,45 @@
+:gamestart:tdm_stormkeep:0.1796233462.551512
+:join:1:1:bot:[BOT]Shadow
+:team:1:-1:4
+:team:1:14:2
+:join:2:2:bot:[BOT]Dominator
+:team:2:-1:4
+:team:2:5:2
+:join:3:3:bot:[BOT]Thunderstorm
+:team:3:-1:4
+:team:3:14:2
+:join:4:4:bot:[BOT]Resurrection
+:team:4:-1:4
+:team:4:5:2
+:scores:tdm_stormkeep:76
+:labels:player:score!!,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,kills,deaths<,teamkills<,suicides<,dmg,dmgtaken<,rounds_pl,elo,,,,,,,,,
+:player:see-labels:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,422.710266,232.019943,0,-2,0,0,0,0,0,0,0,0,0:73:14:1:[BOT]Shadow
+:player:see-labels:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4,0,1,132,495.405792,0,-2,0,0,0,0,0,0,0,0,0:73:5:2:[BOT]Dominator
+:player:see-labels:4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,460.500336,32,0,-2,0,0,0,0,0,0,0,0,0:73:14:3:[BOT]Thunderstorm
+:player:see-labels:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,132.019943,487.804810,0,-2,0,0,0,0,0,0,0,0,0:73:5:4:[BOT]Resurrection
+:labels:teamscores:score!!,
+:teamscores:see-labels::1
+:teamscores:see-labels::2
+:teamscores:see-labels::3
+:teamscores:see-labels::4
+:teamscores:see-labels:0,0:5
+:teamscores:see-labels::6
+:teamscores:see-labels::7
+:teamscores:see-labels::8
+:teamscores:see-labels::9
+:teamscores:see-labels::10
+:teamscores:see-labels::11
+:teamscores:see-labels::12
+:teamscores:see-labels::13
+:teamscores:see-labels:4,0:14
+:teamscores:see-labels::15
+:end
+:gameover
+BLUE team wins the match
+[BOT]Shadow wins
+[BOT]Thunderstorm wins
+:gamestart:tdm_runningmanctf:0.1796233638.746126
+:join:1:1:bot:[BOT]Hellfire
+:team:1:-1:4
+:team:1:5:2
+:join:2:2:bot:[BOT]Delirium

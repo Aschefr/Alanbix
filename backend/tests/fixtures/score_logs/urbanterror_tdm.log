@@ -1,0 +1,30 @@
+InitGame: \g_gametype\3\timelimit\1\fraglimit\0\sv_allowdownload\0\g_matchmode\0\sv_maxclients\12\sv_floodprotect\0\capturelimit\0\sv_hostname\New Unnamed Server\g_followstrict\0\g_swaproles\0\g_roundtime\2\g_hotpotato\1\g_waverespawns\1\g_redwave\15\g_bluewave\15\g_respawndelay\8\g_suddendeath\1\g_maxrounds\0\g_friendlyfire\1\g_allowvote\0\g_armbands\1\g_funstuff\1\g_instagib\0\version\ioQ3 1.35 urt 4.3.4 linux-x86_64 Jun  7 2018\protocol\68\mapname\ut4_abbey\sv_privateClients\0\sv_minRate\0\sv_maxRate\0\sv_minPing\0\sv_maxPing\0\sv_clientsPerIp\3\gamename\q3urt43\g_maxGameClients\0\g_needpass\0\g_enableDust\0\g_enableBreath\0\g_antilagvis\0\g_survivor\0\g_enablePrecip\0\g_deadchat\2\g_walljumps\3\g_stamina\0\g_skins\1\g_stratTime\0\auth\0\auth_status\init\g_modversion\4.3.4
+ClientConnect: 0
+ClientUserinfoChanged: 0 n\Boa\t\3\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\255\a2\255
+ClientBegin: 0
+ClientConnect: 1
+ClientUserinfoChanged: 1 n\Cobra\t\3\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\255\a2\255
+ClientBegin: 1
+ClientConnect: 2
+ClientUserinfoChanged: 2 n\Raven\t\3\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\255\a2\255
+ClientBegin: 2
+ClientConnect: 3
+ClientUserinfoChanged: 3 n\Tiger\t\3\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\255\a2\255
+ClientBegin: 3
+ClientUserinfoChanged: 2 n\Raven\t\2\r\2\tl\0\f0\\f1\\f2\\a0\0\a1\0\a2\255
+ClientBegin: 2
+ClientUserinfoChanged: 3 n\Tiger\t\2\r\2\tl\0\f0\\f1\\f2\\a0\0\a1\0\a2\255
+ClientBegin: 3
+ClientUserinfoChanged: 0 n\Boa\t\1\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\0\a2\0
+ClientBegin: 0
+ClientUserinfoChanged: 1 n\Cobra\t\1\r\2\tl\0\f0\\f1\\f2\\a0\255\a1\0\a2\0
+ClientBegin: 1
+Kill: 1 3 19: Cobra killed Tiger by UT_MOD_LR300
+Kill: 2 0 23: Raven killed Boa by UT_MOD_BLED
+Kill: 1 2 19: Cobra killed Raven by UT_MOD_LR300
+Exit: Timelimit hit.
+red:2  blue:1
+score: 2  ping: 0  client: 1 Cobra
+score: 1  ping: 0  client: 2 Raven
+score: 0  ping: 0  client: 0 Boa
+score: 0  ping: 0  client: 3 Tiger
