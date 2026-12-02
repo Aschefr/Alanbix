@@ -1155,7 +1155,10 @@ def run_window(app):
             app.ask = None
             chooser = Gtk.FileChooserDialog(title=T['folder_question'], transient_for=window, action=Gtk.FileChooserAction.SELECT_FOLDER)
             chooser.add_buttons(T['btn_cancel'], Gtk.ResponseType.CANCEL, T['btn_choose'], Gtk.ResponseType.ACCEPT)
-            chooser.set_default_size(min(900, screen.width - 80), min(560, screen.height - 140))
+            # GTK gives this dialog a size of its own (1096 x 822 on a PC that never opened one), whatever the
+            # default size asked: on a 1366 x 768 screen its buttons were below the screen. Resized as it shows.
+            size = (min(900, screen.width - 80), min(560, screen.height - 140))
+            chooser.connect('map', lambda dialog: dialog.resize(*size))
             chooser.set_current_folder(os.path.expanduser('~'))
             picked = chooser.get_filename() if chooser.run() == Gtk.ResponseType.ACCEPT else None
             chooser.destroy()
