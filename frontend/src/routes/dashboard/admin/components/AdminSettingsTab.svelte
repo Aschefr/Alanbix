@@ -17,12 +17,23 @@
 	import AdminAIInstanceList from './AdminAIInstanceList.svelte';
 	import AdminKnowledgeBase from './AdminKnowledgeBase.svelte';
 	import PromptEditorModal from './PromptEditorModal.svelte';
+	import AdminLanLanguage from './AdminLanLanguage.svelte';
+	import AdminTranslations from './AdminTranslations.svelte';
+	import AdminSettingsNav from './AdminSettingsNav.svelte';
+	import { SETTINGS_PAGES, nextSettingsPage } from './settingsPages';
 
 	export let toast = (msg, type) => {};
-	export let settingsSubTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_subtab')) || 'general';
+	// The page shown (an id of SETTINGS_PAGES). On a phone, `section` is null while the list of pages is shown.
+	export let section = 'gs-event';
 	export let onDataReset = () => {};
-
-	$: if (typeof localStorage !== 'undefined') localStorage.setItem('admin_subtab', settingsSubTab);
+	$: isGeneral = ['gs-event', 'gs-tournaments', 'gs-chat', 'gs-services', 'gs-danger'].includes(section);
+	$: isAi = (section || '').startsWith('gi-');
+	$: nextPage = nextSettingsPage(section);
+	$: pageLabel = (id) => $t(SETTINGS_PAGES.find(x => x.id === id)?.label || '');
+	function openPage(id) {
+		section = id;
+		if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+	}
 
 	let wsUnsub = null;
 
@@ -118,107 +129,6 @@
 	let nukeConfirm = { tournaments: false, players: false, games: false, images: false, notifications: false, awards: false, room: false };
 	let nuking = { tournaments: false, players: false, games: false, images: false, notifications: false, awards: false, room: false };
 
-	// Jump bar of the General tab: one entry per section, the visible one is highlighted
-	let activeSection = 'gs-event';
-	let holdUntil = 0; // after a click on the bar, the clicked section stays highlighted while the page glides there
-	$: gSections = [
-		{ id: 'gs-event', icon: 'stadium', label: $t('admin_settings_section_event') },
-		{ id: 'gs-tournaments', icon: 'trophy', label: $t('admin_settings_section_tournaments') },
-		{ id: 'gs-chat', icon: 'chat', label: $t('admin_settings_section_chat') },
-		{ id: 'gs-services', icon: 'server', label: $t('admin_settings_section_services') },
-		{ id: 'gs-danger', icon: 'alert-triangle', label: $t('admin_settings_danger_zone') }
-	];
-	$: iSections = [
-		{ id: 'gi-servers', icon: 'server', label: $t('admin_ai_nav_servers') },
-		{ id: 'gi-model', icon: 'settings', label: $t('admin_ai_nav_model') },
-		{ id: 'gi-behaviour', icon: 'shield-check', label: $t('admin_ai_nav_behaviour') },
-		{ id: 'gi-prompts', icon: 'pencil', label: $t('admin_ai_nav_prompts') },
-		{ id: 'gi-knowledge', icon: 'book-open', label: $t('admin_ai_nav_knowledge') }
-	];
-	// One section list for the whole settings page, in three blocks set apart by a thin line: the event's
-	// settings (with the translation editor), the AI assistant with its own sections listed under it, and the
-	// danger zone last.
-	$: navItems = [
-		...gSections.slice(0, 4).map(s => ({ ...s, mode: 'general' })),
-		{ id: 'languages', icon: 'globe', label: $t('admin_tab_languages'), href: '/dashboard/admin/languages' },
-		{ id: 'sep-ai', sep: true },
-		{ id: 'ai', icon: 'bot', label: $t('admin_settings_nav_ai'), mode: 'ia', group: true },
-		...iSections.map(s => ({ ...s, mode: 'ia', sub: true })),
-		{ id: 'sep-danger', sep: true },
-		{ ...gSections[4], mode: 'general', danger: true }
-	];
-	function navActive(it, sub, section) {
-		if (it.group) return sub === 'ia';
-		return (sub || 'general') === it.mode && section === it.id;
-	}
-	async function goTo(it) {
-		const target = it.group ? 'gi-servers' : it.id;
-		if ((settingsSubTab || 'general') !== it.mode) {
-			settingsSubTab = it.mode;
-			activeSection = target;
-			await tick();
-		}
-		jumpTo(target);
-	}
-	// keep the highlighted chip fully visible in the jump bar (the bar scrolls sideways on a phone)
-	function centerChip(id) {
-		if (typeof document === 'undefined') return;
-		setTimeout(() => {
-			const bar = document.querySelector('.settings-view .gnav');
-			const chip = bar && bar.querySelector('.gnav-chip.active');
-			if (!bar || !chip || bar.scrollWidth <= bar.clientWidth) return;
-			bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
-		}, 0);
-	}
-	$: centerChip(activeSection);
-
-	function jumpTo(id) {
-		const el = document.getElementById(id);
-		if (!el) return;
-		if (el.tagName === 'DETAILS') el.open = true;
-		activeSection = id;
-		holdUntil = performance.now() + 900;
-		el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-	}
-	// The active section is the last one whose top has passed under the jump bar; at the very bottom of the page,
-	// the last one (the folded danger zone), since it can never reach the top.
-	function spySections(node) {
-		let raf = 0;
-		// the element that actually scrolls: the content area on a computer, the page on a phone
-		function scroller() {
-			let el = node.parentElement;
-			while (el && el !== document.body) {
-				const oy = getComputedStyle(el).overflowY;
-				if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) return el;
-				el = el.parentElement;
-			}
-			return document.scrollingElement || document.documentElement;
-		}
-		function update() {
-			if (raf) return;
-			raf = requestAnimationFrame(() => {
-				raf = 0;
-				if (performance.now() < holdUntil) return;
-				const els = [...document.querySelectorAll('.settings-view [data-gsection]')];
-				if (!els.length) return;
-				const sc = scroller();
-				// a bar across the top (phone) hides what is under it; a list on the side (computer) does not
-				const vertical = getComputedStyle(node).flexDirection === 'column';
-				const page = sc === document.scrollingElement || sc === document.documentElement;
-				const line = vertical
-					? Math.max(0, page ? 0 : sc.getBoundingClientRect().top) + 96
-					: node.getBoundingClientRect().bottom + 24;
-				let current = els[0].id;
-				for (const el of els) if (el.getBoundingClientRect().top <= line) current = el.id;
-				if (sc.scrollHeight > sc.clientHeight + 8 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6) current = els[els.length - 1].id;
-				activeSection = current;
-			});
-		}
-		document.addEventListener('scroll', update, true);
-		window.addEventListener('resize', update);
-		update();
-		return { destroy() { document.removeEventListener('scroll', update, true); window.removeEventListener('resize', update); if (raf) cancelAnimationFrame(raf); } };
-	}
 	function hostOf(url) {
 		try { return new URL(url).host; } catch (e) { return (url || '').replace(/^https?:[/][/]/, '').split('/')[0]; }
 	}
@@ -610,29 +520,21 @@
 </script>
 
 <div class="settings-view">
-	<!-- Second level: one list of sections, on the side on a computer, a bar across the top on a phone -->
-	<nav class="gnav" aria-label={$t('admin_settings_nav_label')} use:spySections>
-		{#each navItems as it (it.id)}
-			{#if it.sep}
-				<span class="gnav-sep" aria-hidden="true"></span>
-			{:else if it.href}
-				<a class="gnav-chip desktop-only" href={it.href}><Icon name={it.icon} size={14} /><span>{it.label}</span></a>
-			{:else}
-				<button type="button" class="gnav-chip" class:sub={it.sub} class:group={it.group} class:danger={it.danger} class:active={navActive(it, settingsSubTab, activeSection)} aria-current={navActive(it, settingsSubTab, activeSection) ? 'true' : undefined} on:click={() => goTo(it)}>
-					<Icon name={it.icon} size={14} /><span>{it.label}</span>
-				</button>
-			{/if}
-		{/each}
-	</nav>
-	<div class="settings-main">
+	<!-- Second level: one page per entry, the list on the side on a computer; on a phone, the list first, then the page -->
+	<AdminSettingsNav bind:section {eventName} {defaultPts} {iaConfig} {instanceStatuses} {knowledgeDocs} />
+	<div class="settings-main" class:phone-hidden={!section}>
+	{#if section}
+	<button type="button" class="back-to-list" on:click={() => (section = null)}><Icon name="chevron-left" size={18} /> {$t('admin_tab_settings')}</button>
+	{/if}
 
 	<!-- GENERAL SETTINGS -->
-	{#if !settingsSubTab || settingsSubTab === 'general'}
+	{#if isGeneral}
 	<div class="general-top">
 		<p class="autosave-note">{$t('admin_settings_autosave_note')}</p>
 		<a class="setup-link" href="/dashboard/setup"><Icon name="play" size={14} /> {$t('setup_relaunch')}</a>
 	</div>
 	<div class="stab-content">
+		{#if section === 'gs-event'}
 		<h2 class="admin-section-title" id="gs-event" data-gsection>
 			<span class="ss-icon"><Icon name="stadium" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_event')}</span>
@@ -692,6 +594,10 @@
 			</div>
 		</div>
 
+		<AdminLanLanguage {toast} onTranslate={() => openPage('translations')} />
+		{/if}
+
+		{#if section === 'gs-tournaments'}
 		<h2 class="admin-section-title" id="gs-tournaments" data-gsection>
 			<span class="ss-icon"><Icon name="trophy" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_tournaments')}</span>
@@ -716,6 +622,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gs-chat'}
 		<h2 class="admin-section-title" id="gs-chat" data-gsection>
 			<span class="ss-icon"><Icon name="chat" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_chat')}</span>
@@ -859,6 +768,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gs-services'}
 		<h2 class="admin-section-title" id="gs-services" data-gsection>
 			<span class="ss-icon"><Icon name="server" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_services')}</span>
@@ -890,7 +802,10 @@
 			</div>
 		</div>
 
-		<details class="sc danger-zone sc-full" id="gs-danger" data-gsection>
+		{/if}
+
+		{#if section === 'gs-danger'}
+		<details class="sc danger-zone sc-full" id="gs-danger" data-gsection open>
 			<summary class="sc-head">
 				<div class="sc-icon"><Icon name="alert-triangle" size={16} /></div>
 				<div class="dz-text">
@@ -1109,16 +1024,18 @@
 				</div>
 			</div>
 		</details>
+		{/if}
 	</div>
 
 	<!-- AI ASSISTANT SETTINGS -->
-	{:else if settingsSubTab === 'ia'}
+	{:else if isAi}
 		<div class="stab-content">
 		{#if !iaConfig.ollama_instances?.some(i => i.enabled) && !(iaConfig.ollama_host && iaConfig.model)}
 			<p class="ai-server-notice" role="status"><Icon name="alert-triangle" size={15} /> {$t('admin_ai_no_server')}</p>
 		{:else if instanceStatuses.length > 0 && !instanceStatuses.some(s => s.enabled && s.online)}
 			<p class="ai-server-notice" role="status"><Icon name="alert-triangle" size={15} /> {$t('admin_ai_server_offline')}</p>
 		{/if}
+		{#if section === 'gi-servers'}
 		<h2 class="admin-section-title" id="gi-servers" data-gsection>
 			<span class="ss-icon"><Icon name="server" size={16} /></span>
 			<span class="ss-title">{$t('admin_ai_sec_servers')}</span>
@@ -1158,6 +1075,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-model'}
 		<h2 class="admin-section-title" id="gi-model" data-gsection>
 			<span class="ss-icon"><Icon name="settings" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_model_cfg')}</span>
@@ -1177,6 +1097,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-behaviour'}
 		<h2 class="admin-section-title" id="gi-behaviour" data-gsection>
 			<span class="ss-icon"><Icon name="shield-check" size={16} /></span>
 			<span class="ss-title">{$t('admin_ai_sec_behaviour')}</span>
@@ -1187,6 +1110,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-prompts'}
 		<h2 class="admin-section-title" id="gi-prompts" data-gsection>
 			<span class="ss-icon"><Icon name="pencil" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_prompts')}</span>
@@ -1238,6 +1164,9 @@
 			</div>
 		</div>
 
+		{/if}
+
+		{#if section === 'gi-knowledge'}
 		<h2 class="admin-section-title" id="gi-knowledge" data-gsection>
 			<span class="ss-icon"><Icon name="book-open" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_rag')}</span>
@@ -1257,7 +1186,16 @@
 				<AdminKnowledgeBase bind:docs={knowledgeDocs} {toast} />
 			</div>
 		</div>
+		{/if}
 	</div>
+	{:else if section === 'translations'}
+		<p class="translations-phone">{$t('admin_translations_desktop_only')}</p>
+		<div class="translations-desk"><AdminTranslations {toast} /></div>
+	{/if}
+	{#if section && nextPage}
+		<div class="page-next">
+			<button type="button" on:click={() => openPage(nextPage)}>{$t('admin_settings_next_page', { page: pageLabel(nextPage) })} <Icon name="chevron-right" size={16} /></button>
+		</div>
 	{/if}
 	</div>
 </div>
@@ -1269,6 +1207,20 @@
 <style>
 	.settings-view { display: flex; flex-direction: column; gap: 0; padding-bottom: 3rem; }
 	.settings-main { min-width: 0; container-type: inline-size; }
+	.back-to-list { display: none; }
+	.translations-phone { display: none; margin: 0; padding: 1rem; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); color: var(--text-dim); font-size: 0.9375rem; }
+	.page-next { display: flex; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--glass-border); }
+	.page-next button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.25rem; border: none; background: none; color: var(--accent); font: 600 0.875rem var(--font-main); cursor: pointer; }
+	.page-next button:hover { text-decoration: underline; }
+	/* the danger zone is a page of its own: always open, its summary no longer folds it */
+	#gs-danger > summary { pointer-events: none; }
+	@media (max-width: 900px) {
+		/* phone: the list of pages first; a page replaces it, with a way back */
+		.settings-main.phone-hidden { display: none; }
+		.translations-phone { display: block; }
+		.translations-desk { display: none; }
+		.back-to-list { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; margin: 0 0 0.25rem; padding: 0; border: none; background: none; color: var(--accent); font: 600 0.9375rem var(--font-main); cursor: pointer; }
+	}
 	@media (min-width: 1100px) {
 		.settings-view { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1.75rem; align-items: start; }
 	}
@@ -1560,27 +1512,6 @@
 	.setup-link { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); text-decoration: none; }
 	.setup-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	/* General tab: jump bar, section headers, compact groups */
-	.gnav { position: sticky; top: -1rem; z-index: 30; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); display: flex; gap: 0.4rem; margin: 0 0 1rem; padding: 0.45rem 0.5rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--glass-border); overflow-x: auto; scrollbar-width: none; }
-	.gnav::-webkit-scrollbar { display: none; }
-	.gnav-chip { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; padding: 0.4rem 0.8rem; border-radius: var(--radius-md); border: 1px solid transparent; background: none; color: var(--text-dim); font-family: var(--font-main); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
-	.gnav-chip:hover { color: var(--text-main); background: var(--hover-tint); }
-	/* the section you are in, in the administration's amber like the active tab (actions stay blue) */
-	.gnav-chip.active { color: var(--zone); background: var(--zone-soft); border-color: color-mix(in srgb, var(--zone) 40%, transparent); }
-	.gnav-sep { flex: 0 0 1px; align-self: stretch; margin: 0.3rem 0.2rem; background: var(--glass-border); }
-	/* the assistant's heading only tells which block you are in; its open section carries the highlight */
-	.gnav-chip.group { color: var(--text-main); }
-	.gnav-chip.group.active { color: var(--zone); background: none; border-color: transparent; }
-	.gnav-chip.sub { font-weight: 500; }
-	a.gnav-chip { text-decoration: none; }
-	@media (min-width: 1100px) {
-		/* on a computer the list stands on the left, still in view while the page scrolls */
-		.gnav { flex-direction: column; top: 0; gap: 0.15rem; margin: 0; padding: 0; overflow: visible; background: none; border: none; box-shadow: none; border-radius: 0; }
-		.gnav-chip { width: 100%; min-height: 36px; padding: 0.4rem 0.65rem; font-size: 0.875rem; white-space: normal; text-align: left; }
-		.gnav-chip.sub { padding-left: 2rem; font-size: 0.8125rem; min-height: 32px; }
-		.gnav-sep { flex: 0 0 1px; width: 100%; margin: 0.6rem 0; }
-	}
-	@media (max-width: 900px) { .gnav-chip.desktop-only { display: none; } }
-	.gnav-chip.danger.active { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 	.admin-section-title { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; scroll-margin-top: 4.5rem; font-family: var(--font-title); font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 1rem 0 -0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--glass-border); }
 	.admin-section-title:first-child { margin-top: 0; }
 	.ss-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
@@ -1589,7 +1520,6 @@
 	.ss-dot { margin-left: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
 	.ss-dot.on { background: var(--success); opacity: 1; box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); }
 	#gs-danger { scroll-margin-top: 4.5rem; }
-	@media (max-width: 900px) { .admin-section-title, #gs-danger { scroll-margin-top: 7.2rem; } }
 
 	/* the two team-scoring options sit side by side as compact choices */
 	.scoring-toggle .score-opt { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7rem; row-gap: 0; align-items: center; text-align: left; padding: 0.55rem 0.9rem; }
@@ -1623,7 +1553,7 @@
 	.danger-zone[open] .dz-chevron { transform: rotate(180deg); }
 	.nuke-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 	.nuke-card { padding: 0.55rem 0.8rem; flex-wrap: wrap; }
-	@media (max-width: 900px) { .nuke-grid { grid-template-columns: minmax(0, 1fr); } .gnav { top: var(--mobile-top-h, 42px); } }
+	@media (max-width: 900px) { .nuke-grid { grid-template-columns: minmax(0, 1fr); } }
 	/* AI tab: model fields in two columns, behaviour options as compact rows */
 	.ai-model-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.5rem; }
 	@media (max-width: 900px) { .ai-model-body { grid-template-columns: minmax(0, 1fr); } }
