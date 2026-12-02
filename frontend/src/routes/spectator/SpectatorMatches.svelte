@@ -27,7 +27,8 @@
 <style>
 	.sm { display: flex; flex-direction: column; gap: 0.8rem; }
 	.sm-row { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.8rem; background: var(--hover-tint, rgba(255,255,255,0.03)); border-radius: 14px; border: 1px solid var(--glass-border, rgba(255,255,255,0.05)); min-width: 0; }
-	.sm-row.served { border-left: 3px solid var(--accent); background: var(--accent-soft); }
+	/* A match that has its server: the whole outline takes the accent, as in the organisers' block */
+	.sm-row.served { border-color: var(--accent); background: var(--accent-soft); }
 	.sm-icon { display: flex; flex-shrink: 0; color: var(--text-muted); }
 	.sm-row.served .sm-icon { color: var(--spec-accent-text, var(--accent)); }
 	.sm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
