@@ -110,18 +110,28 @@ def run(command, timeout=120):
         return 1, str(error)
 
 
-def run_as_root(command):
-    """For the one change that needs it (ufw). sudo when it asks nothing, else the desktop's own prompt."""
+class Refused(RuntimeError):
+    """The player did not give the administrator rights: prompt closed, wrong password."""
+
+
+def run_as_root(command, fine=(0,)):
+    """For the changes that need it (a firewall). sudo when it asks nothing, else the desktop's own prompt.
+    Gives the command's exit code back, one of `fine`."""
+    asked = None
     if os.geteuid() != 0:
         if run(['sudo', '-n', 'true'])[0] == 0:
             command = ['sudo', '-n'] + command
         elif shutil.which('pkexec'):
-            command = ['pkexec'] + command
+            command, asked = ['pkexec'] + command, 'pkexec'
         else:
-            command = ['sudo'] + command
+            command, asked = ['sudo'] + command, 'sudo'
     code, output = run(command, timeout=300)
-    if code != 0:
-        raise RuntimeError(output or 'administrator rights refused')
+    if code in fine:
+        return code
+    # pkexec: 126 = its prompt was closed, 127 = not authorised; sudo says so under its own name
+    if (asked == 'pkexec' and code in (126, 127)) or (asked == 'sudo' and output.startswith('sudo:')):
+        raise Refused(output)
+    raise RuntimeError(output or 'administrator rights refused')
 
 
 def reachable(host, port, seconds=1.5):
@@ -143,6 +153,7 @@ class Pilote:
             self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'simulation', 'network-state.json')
         self.keep = [name for name in ARGS.network_keep.split('|') if name]
         self.installed = []
+        self.setup = None          # what Alanbix answered to the code, kept for "Try again": a code only works once
         self.reset()
 
     def reset(self):
@@ -299,10 +310,13 @@ class Pilote:
                 enabled = re.search(r'(?m)^\s*ENABLED\s*=\s*yes', f.read()) is not None
         except OSError:
             enabled = False
-        ufw = subnet if enabled and shutil.which('ufw') else ''
+        # Not asked twice: what an earlier run opened is in its saved state. The firewall's own settings are not
+        # read here: reading them may ask for the administrator's password, before the player agreed to anything.
+        state = self.read_state() or {}
+        ufw = subnet if enabled and shutil.which('ufw') and state.get('ufw') != subnet else ''
         firewalld = ''
         if subnet and shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active':
-            if subnet not in run(['firewall-cmd', '--zone=trusted', '--list-sources'])[1].split():
+            if subnet not in (state.get('firewalld'), state.get('firewalld_seen')):
                 firewalld = subnet
         if not others and not static and not ufw and not firewalld:
             return {'ready': True}
@@ -335,11 +349,16 @@ class Pilote:
             state['ufw'] = plan['ufw']
             self.write_state(state)
         if plan['firewalld']:
-            # its "trusted" zone, now and after a restart; one command, so one question for the rights
-            self.change(T['log_firewalld_allow'].format(plan['firewalld']),
-                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
-                                     'firewall-cmd -q --zone=trusted --add-source={0}'.format(plan['firewalld'])], root=True)
-            state['firewalld'] = plan['firewalld']
+            # Its "trusted" zone, now and after a restart: one command, so one question for the rights. It looks
+            # first, with those rights: a source the player had set themself (exit 9) stays theirs, and the
+            # cleaning will not take it away.
+            script = ('firewall-cmd -q --permanent --zone=trusted --query-source={0} && exit 9; '
+                      'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
+                      'firewall-cmd -q --zone=trusted --add-source={0}').format(plan['firewalld'])
+            if ARGS.simulation or run_as_root(['sh', '-c', script], fine=(0, 9)) == 0:
+                self.log = self.log + [T['log_firewalld_allow'].format(plan['firewalld'])]
+                state['firewalld'] = plan['firewalld']
+            state['firewalld_seen'] = plan['firewalld']
             self.write_state(state)
 
     def undo_network(self):
@@ -503,19 +522,22 @@ class Pilote:
 
     def work_setup(self):
         # ---- 1. the code against the player's session
-        self.step('pair', 'running', T['pair_running'])
-        try:
-            setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
-        except urllib.error.HTTPError as error:
-            if error.code in (404, 429):
-                self.step('pair', 'failed', T['pair_failed_code'])
-                self.need_code = True
-            else:
-                self.step('pair', 'failed', T['pair_failed_net'].format(error))
-            return self.finish('failed')
-        except (OSError, ValueError) as error:
-            self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
-            return self.finish('failed')
+        setup = self.setup   # "Try again" after a later step failed: the code is used up, its answer still holds
+        if not setup:
+            self.step('pair', 'running', T['pair_running'])
+            try:
+                setup = http_json(ALANBIX_URL.rstrip('/') + '/lancommander/setup', {'code': self.code})
+            except urllib.error.HTTPError as error:
+                if error.code in (404, 429):
+                    self.step('pair', 'failed', T['pair_failed_code'])
+                    self.need_code = True
+                else:
+                    self.step('pair', 'failed', T['pair_failed_net'].format(error))
+                return self.finish('failed')
+            except (OSError, ValueError) as error:
+                self.step('pair', 'failed', T['pair_failed_net'].format(getattr(error, 'reason', error)))
+                return self.finish('failed')
+            self.setup = setup
         self.report_token = setup['report_token']
         self.step('pair', 'done', T['pair_done'].format(setup['username']))
 
@@ -551,6 +573,9 @@ class Pilote:
                         time.sleep(1)
                     self.step('network', 'done', T['net_done'])
                     self.report('network', 'done')
+        except Refused:
+            self.step('network', 'failed', T['net_rights_refused'])
+            self.report('network', 'failed', 'rights refused')
         except Exception as error:
             self.step('network', 'failed', str(error))
             self.report('network', 'failed', str(error))
@@ -768,9 +793,9 @@ class Pilote:
         if plan['static']:
             lines.append(T['net_plan_dhcp'].format(plan['static']))
         if plan['ufw']:
-            lines.append(T['net_plan_ufw'].format(plan['ufw']) + ' ' + T['net_plan_root'])
+            lines.append(T['net_plan_ufw'].format(plan['ufw']) + '. ' + T['net_plan_root'])
         if plan['firewalld']:
-            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + ' ' + T['net_plan_root'])
+            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + '. ' + T['net_plan_root'])
         return lines
 
     def default_games_dir(self):
@@ -864,6 +889,7 @@ def run_terminal(app):
 CSS = b"""
 window.pilote { background-color: #0E1220; }
 .pilote label { color: #E8EBF5; }
+.pilote headerbar { background-image: none; background-color: #0E1220; border: none; box-shadow: none; min-height: 36px; }
 .pilote .card { background-color: #161B2C; border: 1px solid #242B42; border-radius: 13px; padding: 6px 16px; }
 .pilote .panel { background-color: #161B2C; border: 1px solid #5B7CFF; border-radius: 13px; padding: 13px 16px; }
 .pilote .details { background-color: #12172A; border: 1px solid #242B42; border-radius: 10px; padding: 9px 12px; }
@@ -887,6 +913,8 @@ window.pilote { background-color: #0E1220; }
 .pilote button.primary label { color: #FFFFFF; }
 .pilote button.link { background-color: transparent; border: none; padding: 0; }
 .pilote button.link label { color: #7C97FF; font-size: 12px; font-weight: 600; }
+.pilote headerbar button { background-color: transparent; border: none; border-radius: 6px; padding: 4px; min-width: 22px; min-height: 22px; }
+.pilote headerbar button:hover { background-color: #1C2236; opacity: 1; }
 .pilote checkbutton label { color: #C3C9DB; font-size: 12.5px; }
 .pilote checkbutton check { background-image: none; background-color: #0E1220; border: 1px solid #4A5375; border-radius: 4px; min-width: 16px; min-height: 16px;
                     padding: 0; margin-right: 6px; color: #FFFFFF; }
@@ -1155,7 +1183,10 @@ def run_window(app):
             app.ask = None
             chooser = Gtk.FileChooserDialog(title=T['folder_question'], transient_for=window, action=Gtk.FileChooserAction.SELECT_FOLDER)
             chooser.add_buttons(T['btn_cancel'], Gtk.ResponseType.CANCEL, T['btn_choose'], Gtk.ResponseType.ACCEPT)
-            chooser.set_default_size(min(900, screen.width - 80), min(560, screen.height - 140))
+            # GTK gives this dialog a size of its own (1096 x 822 on a PC that never opened one), whatever the
+            # default size asked: on a 1366 x 768 screen its buttons were below the screen. Resized as it shows.
+            size = (min(900, screen.width - 80), min(560, screen.height - 140))
+            chooser.connect('map', lambda dialog: dialog.resize(*size))
             chooser.set_current_folder(os.path.expanduser('~'))
             picked = chooser.get_filename() if chooser.run() == Gtk.ResponseType.ACCEPT else None
             chooser.destroy()
