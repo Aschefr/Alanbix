@@ -59,8 +59,11 @@ def match_servers(db: Session = Depends(database.get_db), user: models.User = De
     tournaments = db.query(models.Tournament) if user.is_admin else visible_tournaments(db)
     games = {t.id: (t.game.lancommander_id if t.game else None) for t in tournaments.filter(
         models.Tournament.id.in_([row.tournament_id for row in rows])).all()} if rows else {}
+    # A failure's wording and LANCommander's own ids are the organisers' business
+    hidden = () if user.is_admin else ("detail", "server_id")
     return {"enabled": True,
-            "servers": [{**servers.view(row), "lancommander_id": games[row.tournament_id]}
+            "servers": [{**{k: v for k, v in servers.view(row).items() if k not in hidden},
+                         "lancommander_id": games[row.tournament_id]}
                         for row in rows if row.tournament_id in games]}
 
 
@@ -74,7 +77,8 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
         return {"enabled": False}
     games = db.query(models.Game).filter(models.Game.lancommander_id.isnot(None)).order_by(models.Game.name).all()
     # account: Alanbix's own on LANCommander, the one to make an administrator there
-    result = {"enabled": True, "error": None, "games": [], "waiting": [],
+    # others: matches whose server is not in LANCommander's list (it went away, or LANCommander does not answer)
+    result = {"enabled": True, "error": None, "games": [], "waiting": [], "others": [],
               "account": (config.get("service") or {}).get("username") or lc.SERVICE_USERNAME}
     pool, states = [], {}
     try:
@@ -96,6 +100,9 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
                           if s["id"] in rows else None),
             } for s in mine],
         })
+    listed = {s["id"] for s in pool}
+    result["others"] = [{**servers.view(row), "tournament": tournaments.get(row.tournament_id, "")}
+                        for row in rows.values() if row.lc_server_id not in listed]
     with_servers = {g["id"] for g in result["games"] if g["servers"]}
     for item in servers.waiting_matches(db):
         tournament, match = item["tournament"], item["match"]
@@ -141,10 +148,11 @@ async def give_server(data: dict, db: Session = Depends(database.get_db),
     if existing:
         return servers.view(existing)   # asked twice: the same server, and the players are not told again
     try:
-        row = await servers.launch(db, config, tournament, match, str(data.get("server_id") or "") or None)
+        row, given = await servers.launch(db, config, tournament, match, str(data.get("server_id") or "") or None)
     except servers.ServerError as exc:
         raise _failure(exc)
-    await _announce(db, row)
+    if given:
+        await _announce(db, row)
     await _changed()
     return servers.view(row)
 
@@ -161,7 +169,11 @@ async def take_server_back(row_id: int, db: Session = Depends(database.get_db),
                            admin: models.User = Depends(auth.get_current_admin)):
     """Stops the server of a match and frees it."""
     config = _enabled_config(db)
-    await servers.release(db, config, _row(db, row_id))
+    try:
+        await servers.release(db, config, _row(db, row_id).id)
+    except servers.ServerError as exc:
+        await _changed()   # the row now says the stop failed
+        raise _failure(exc)
     await _changed()
     return {"ok": True}
 
@@ -171,9 +183,8 @@ async def send_commands_again(row_id: int, db: Session = Depends(database.get_db
                               admin: models.User = Depends(auth.get_current_admin)):
     """Sends the game's commands to the match's server once more (a server that was not up yet, new commands)."""
     config = _enabled_config(db)
-    row = _row(db, row_id)
     try:
-        await servers.resend_commands(db, config, row)
+        row = await servers.resend_commands(db, config, _row(db, row_id).id)
     except servers.ServerError as exc:
         raise _failure(exc)
     await _changed()

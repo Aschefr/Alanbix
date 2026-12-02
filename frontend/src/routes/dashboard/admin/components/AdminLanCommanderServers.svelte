@@ -35,8 +35,11 @@
 		try {
 			const saved = await api.put(`/lancommander/games/${game.id}/servers`, data);
 			board.games = games.map(g => g.id === game.id ? { ...g, ...saved } : g);
-			drafts[game.id] = saved.commands;
-			if ('commands' in data) toast(get(t)('admin_lancommander_saved'), 'success');
+			// Only what was saved: flipping the switch must not wipe commands still being typed
+			if ('commands' in data) {
+				drafts[game.id] = saved.commands;
+				toast(get(t)('admin_lancommander_saved'), 'success');
+			}
 		} catch {
 			toast(get(t)('admin_error_save'), 'error');
 		} finally {

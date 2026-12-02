@@ -13,6 +13,8 @@
 	let confirmStop = null; // match server id whose stop waits for a second click
 	let problem = '';
 	let reloadTimer = null;
+	// What changes the servers or the matches waiting for one: a score, a free-for-all round, a knockout phase
+	const RELOAD_ON = ['lancommander_servers_updated', 'lancommander_updated', 'config_updated', 'score_updated', 'ffa_advanced', 'ffa_rolled_back', 'knockout_started'];
 
 	async function load() {
 		try { board = await api.get('/lancommander/servers'); } catch { board = null; }
@@ -23,14 +25,16 @@
 	}
 	onMount(load);
 	const unsub = wsMessageStore.subscribe(msg => {
-		if (msg?.type === 'lancommander_servers_updated' || msg?.type === 'lancommander_updated' || msg?.type === 'config_updated' || msg?.type?.startsWith('tournament')) loadSoon();
+		if (RELOAD_ON.includes(msg?.type) || msg?.type?.startsWith('tournament')) loadSoon();
 	});
 	onDestroy(() => { unsub(); clearTimeout(reloadTimer); });
 
 	$: games = (board?.games || []).filter(g => g.servers.length > 0);
 	$: waiting = board?.waiting || [];
+	// Matches whose server LANCommander no longer lists, or all of them while it does not answer
+	$: others = board?.others || [];
 	$: servers = games.flatMap(g => g.servers.map(s => ({ ...s, game: g.name })));
-	$: inUse = servers.filter(s => s.match).length;
+	$: inUse = servers.filter(s => s.match).length + others.length;
 	$: free = (gameId) => (board?.games || []).find(g => g.id === gameId)?.servers.filter(s => !s.match && s.state === 'stopped').length || 0;
 
 	function failure(err) {
@@ -49,6 +53,7 @@
 	}
 	const give = (w) => act(`w-${w.tournament_id}-${w.s}-${w.r}-${w.m}`, () => api.post('/lancommander/match-servers', { tournament_id: w.tournament_id, s: w.s, r: w.r, m: w.m }));
 	const stop = (s) => act(s.id, () => api.delete(`/lancommander/match-servers/${s.match.id}`));
+	const stopOther = (o) => act(`o-${o.id}`, () => api.delete(`/lancommander/match-servers/${o.id}`));
 	const resend = (s) => act(s.id, () => api.post(`/lancommander/match-servers/${s.match.id}/commands`, {}));
 
 	// What a server is doing, in one word
@@ -57,18 +62,18 @@
 		return s.state === 'stopped' ? 'free' : 'manual'; // started by someone in LANCommander: left alone
 	}
 	// Alanbix's own words for a failure: the state already says it; anything else is LANCommander's message
-	const OWN_WORDS = ['stopped', 'not running', 'error', 'interrupted'];
+	const OWN_WORDS = ['stopped', 'not running', 'error', 'interrupted', 'stop failed'];
 	const ICON = { running: 'play', starting: 'hourglass', failed: 'alert-triangle', free: 'check-circle', manual: 'lock' };
 </script>
 
-{#if board?.enabled && (servers.length > 0 || (board.error && waiting.length > 0))}
+{#if board?.enabled && (servers.length > 0 || others.length > 0 || problem)}
 	<section class="ms glass">
 		<header>
 			<h2><Icon name="server" size={16} /> {$t('match_servers_title')}</h2>
-			<span class="ms-count">{$t('match_servers_in_use', { used: inUse, total: servers.length })}</span>
+			<span class="ms-count">{$t('match_servers_in_use', { used: inUse, total: servers.length + others.length })}</span>
 		</header>
-		{#if problem}
-			<p class="ms-problem" role="status"><Icon name="x-circle" size={15} /> {problem}</p>
+		{#if problem || board.error}
+			<p class="ms-problem" role="status"><Icon name="x-circle" size={15} /> {problem || failure(board.error)}</p>
 		{/if}
 		<ul class="ms-list">
 			{#each servers as s (s.id)}
@@ -105,6 +110,25 @@
 							{/if}
 						</div>
 					{/if}
+				</li>
+			{/each}
+			{#each others as o (o.id)}
+				<li class="ms-item state-{o.status}">
+					<span class="ms-icon"><Icon name={ICON[o.status] || 'alert-triangle'} size={16} /></span>
+					<div class="ms-main">
+						<span class="ms-name">{o.name} <span class="ms-meta">· {o.port ? `${o.host}:${o.port}` : o.host}</span></span>
+						<span class="ms-detail">{o.tournament} · {o.label}</span>
+					</div>
+					<div class="ms-actions">
+						{#if confirmStop === o.id}
+							<button type="button" class="btn-danger-sm" disabled={busy === `o-${o.id}`} on:click={() => stopOther(o)}>{$t('match_servers_stop_confirm')}</button>
+							<button type="button" class="btn-secondary ms-btn" on:click={() => confirmStop = null}>{$t('common_cancel')}</button>
+						{:else}
+							<button type="button" class="ms-icon-btn" disabled={busy === `o-${o.id}`} on:click={() => confirmStop = o.id} title={$t('match_servers_stop')} aria-label={$t('match_servers_stop')}>
+								<Icon name="stop" size={15} />
+							</button>
+						{/if}
+					</div>
 				</li>
 			{/each}
 		</ul>

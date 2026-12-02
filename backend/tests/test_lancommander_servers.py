@@ -36,6 +36,7 @@ class FakeWithServers(FakeLanCommander):
         self.calls = []
         self.launchers = {"Windows": 200, "Linux": 200}   # what the launcher download answers, per system
         self.actions = {}           # game id -> its actions
+        self.broken_stop = False    # LANCommander fails to stop a server
 
     def _session(self, username):
         response = super()._session(username)
@@ -65,6 +66,8 @@ class FakeWithServers(FakeLanCommander):
             self.states[server_id] = 4
             return httpx.Response(200)
         if action == "Stop":
+            if self.broken_stop:
+                return httpx.Response(500, json={"message": "could not stop"})
             self.states[server_id] = 1
             return httpx.Response(200)
         if action == "Command":
@@ -81,6 +84,7 @@ def server(monkeypatch):
     fake = FakeWithServers()
     monkeypatch.setattr(lc, "_client", fake.client)
     monkeypatch.setattr(servers, "COMMAND_PAUSE", 0)
+    monkeypatch.setattr(servers, "_auto_pause_until", 0.0)
     lc_router._pairing_codes.clear()
     return fake
 
@@ -409,3 +413,147 @@ def test_a_hidden_tournament_gets_no_server_and_shows_none_to_players(client, db
     assert len(client.get("/lancommander/match-servers").json()["servers"]) == 1
     _as(_player(db_session, "Player5"))
     assert client.get("/lancommander/match-servers").json()["servers"] == []
+
+
+# ------------------------------------------------------------------ found by an independent review
+def _ffa_cup(db, scores):
+    game = models.Game(name="Alpha Arena", lancommander_id=GAME_A)
+    db.add(game)
+    db.commit()
+    ids = [_player(db, f"Player{i}").id for i in range(1, 5)]
+    cup = models.Tournament(name="Melee", status="RUNNING", game_id=game.id, config={"bracket_type": "ffa"},
+                            bracket=[{"id": {"s": 1, "r": 1, "m": 1}, "p": ids, "score": scores}])
+    db.add(cup)
+    db.commit()
+    return cup
+
+
+def test_a_free_for_all_with_a_zero_is_over_and_frees_its_server(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _ffa_cup(db_session, [None, None, None, None])
+    assert _give(client, cup, 1).json()["label"] == "Player1, Player2, Player3, Player4"
+    _score(db_session, cup, 1, [12, 7, None, 3])
+    assert asyncio.run(servers.reconcile(db_session))["changed"] is False     # one score still to come
+    _score(db_session, cup, 1, [12, 7, 0, 3])                                 # a 0: someone who did not show up
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    assert db_session.query(models.LanCommanderMatchServer).count() == 0 and server.states[SERVER_1] == 1
+    assert client.get("/lancommander/servers").json()["waiting"] == []        # and it does not ask for a server again
+
+
+def test_a_free_for_all_round_the_organisers_moved_on_from_is_over(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _ffa_cup(db_session, [5, None, None, None])
+    _give(client, cup, 1)
+    ids = [_player(db_session, f"Player{i}").id for i in (1, 2)]
+    cup.bracket = [dict(m) for m in cup.bracket] + [{"id": {"s": 1, "r": 2, "m": 1}, "p": ids + [_player(db_session, "Player3").id], "score": [None, None, None]}]
+    flag_modified(cup, "bracket")
+    db_session.commit()
+    asyncio.run(servers.reconcile(db_session))
+    rows = db_session.query(models.LanCommanderMatchServer).all()
+    assert [(row.round, row.number) for row in rows] == []                    # round 1 freed; round 2 waits for an organiser
+    assert [(w["r"], w["m"]) for w in client.get("/lancommander/servers").json()["waiting"]] == [(2, 1)]
+
+
+def test_a_server_that_would_not_stop_keeps_its_row_until_it_does(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    given = _give(client, cup, 1).json()
+    server.broken_stop = True
+    res = client.delete(f"/lancommander/match-servers/{given['id']}")
+    assert res.status_code == 502 and res.json()["detail"]["code"] == "lancommander_unreachable"
+    row = db_session.query(models.LanCommanderMatchServer).one()
+    assert (row.status, row.detail) == ("failed", "stop failed") and server.states[SERVER_1] == 4
+    # still taken: another match does not get a server that runs for nobody
+    assert _give(client, cup, 2).json()["name"] == "Arena 2"
+
+    # the score comes in while LANCommander still fails: tried again at each round, without noise
+    _score(db_session, cup, 1, [2, 0])
+    assert asyncio.run(servers.reconcile(db_session))["changed"] is False
+    server.broken_stop = False
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    assert [r.lc_server_id for r in db_session.query(models.LanCommanderMatchServer).all()] == [SERVER_2]
+    assert server.states[SERVER_1] == 1
+
+
+def test_by_itself_a_player_is_not_called_to_two_servers_at_once(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    game = models.Game(name="Alpha Arena", lancommander_id=GAME_A, lancommander_auto_server=True)
+    db_session.add(game)
+    db_session.commit()
+    a, b, c, d = (_player(db_session, f"Player{i}").id for i in range(1, 5))
+    # a championship: every match has its opponents from the start
+    rounds = [[(a, b), (c, d)], [(a, c), (b, d)], [(a, d), (b, c)]]
+    bracket = [{"id": {"s": 1, "r": r + 1, "m": m + 1}, "p": list(pair), "score": [None, None]}
+               for r, pairs in enumerate(rounds) for m, pair in enumerate(pairs)]
+    cup = models.Tournament(name="League", status="RUNNING", game_id=game.id, config={"bracket_type": "round_robin"}, bracket=bracket)
+    db_session.add(cup)
+    db_session.commit()
+    server.servers.append({"id": "5e000000-0000-4000-8000-000000000003", "name": "Arena 3", "host": "", "port": 27017, "gameId": GAME_A})
+    server.states["5e000000-0000-4000-8000-000000000003"] = 1
+
+    launched = asyncio.run(servers.reconcile(db_session))["launched"]
+    assert [row.label for row in launched] == ["Player1 vs Player2", "Player3 vs Player4"]   # the third server stays free
+    assert asyncio.run(servers.reconcile(db_session))["launched"] == []
+    # Player1 and Player2 are done: the only round 2 match with nobody busy is not there yet
+    _score(db_session, cup, 1, [1, 0])
+    assert [row.label for row in asyncio.run(servers.reconcile(db_session))["launched"]] == []
+    _score(db_session, cup, 2, [1, 0])
+    assert [row.label for row in asyncio.run(servers.reconcile(db_session))["launched"]] == ["Player1 vs Player3", "Player2 vs Player4"]
+
+
+def test_players_do_not_get_the_organisers_details(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    client.put(f"/lancommander/games/{cup.game_id}/servers", json={"commands": "maxplayers {players}"})
+    server.deaf = 99
+    _give(client, cup, 1)
+    assert "no console yet" in client.get("/lancommander/match-servers").json()["servers"][0]["detail"]
+    _as(_player(db_session, "Player1"))
+    mine = client.get("/lancommander/match-servers").json()["servers"][0]
+    assert "detail" not in mine and "server_id" not in mine and mine["host"] == "lan-server.test"
+
+
+def test_the_board_still_shows_its_matches_when_lancommander_fails(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    _give(client, cup, 1)
+    server.down = True
+    board = client.get("/lancommander/servers").json()
+    assert board["error"]["code"] == "lancommander_unreachable"
+    assert [(o["label"], o["tournament"]) for o in board["others"]] == [("Player1 vs Player2", "Cup")]
+    server.down = False
+    assert client.get("/lancommander/servers").json()["others"] == []
+
+
+def test_the_assistant_says_nothing_of_a_hidden_tournaments_server(client, db_session, server):
+    from app.ia_prompt import live_context_block
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    _give(client, cup, 1)
+    player = _player(db_session, "Player1")
+    assert "Arena 1" in live_context_block(db_session, models, player, "en")
+    cup.is_hidden = True
+    db_session.commit()
+    assert "Arena 1" not in live_context_block(db_session, models, player, "en")
+
+
+def test_without_the_role_the_loop_does_not_sign_in_every_ten_seconds(client, db_session, server):
+    _enable(client)
+    cup = _running_cup(db_session)
+    client.put(f"/lancommander/games/{cup.game_id}/servers", json={"auto_server": True})
+    asyncio.run(servers.reconcile(db_session))
+    logins = server.logins
+    for _ in range(3):
+        asyncio.run(servers.reconcile(db_session))
+    assert server.logins == logins
+
+
+def test_names_reach_a_console_without_signs_it_reads_as_everybody_or_a_number(client, db_session, server):
+    assert servers.render_commands("kick {team1}", {"team1": "@a #3 Bob"}) == ["kick a 3 Bob"]
