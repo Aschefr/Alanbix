@@ -7,7 +7,12 @@ services:
     restart: unless-stopped
     ports:
       - "41481:41481"
+      # Recherche automatique du serveur par l'application mobile (réponse UDP)
+      - "42424:42424/udp"
     environment:
+      # Adresse de cette machine sur le LAN, annoncée aux applications qui cherchent le serveur.
+      # Dans un conteneur, Alanbix ne voit que sa propre adresse interne (172.x) : indiquez la vraie ici.
+      - ALANBIX_LAN_IP=${ALANBIX_LAN_IP:-}
       - OLLAMA_HOST=${OLLAMA_HOST:-http://host.docker.internal:11434}
       - CORS_ORIGINS=${CORS_ORIGINS:-}
     volumes:
