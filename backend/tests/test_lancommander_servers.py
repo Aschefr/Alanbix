@@ -37,6 +37,7 @@ class FakeWithServers(FakeLanCommander):
         self.launchers = {"Windows": 200, "Linux": 200}   # what the launcher download answers, per system
         self.actions = {}           # game id -> its actions
         self.broken_stop = False    # LANCommander fails to stop a server
+        self.silent_commands = False  # a command call that never returns (an RCON console kept waiting)
 
     def _session(self, username):
         response = super()._session(username)
@@ -71,6 +72,8 @@ class FakeWithServers(FakeLanCommander):
             self.states[server_id] = 1
             return httpx.Response(200)
         if action == "Command":
+            if self.silent_commands:
+                raise httpx.ReadTimeout("timed out")
             if self.states[server_id] != 4 or self.deaf > 0:
                 self.deaf -= 1
                 return httpx.Response(200, json={"sent": False, "response": None, "error": "no console yet"})
@@ -260,6 +263,23 @@ def test_a_console_that_is_not_up_yet_is_tried_again_and_a_failure_is_said(clien
     server.deaf = 0
     again = client.post(f"/lancommander/match-servers/{second['id']}/commands").json()
     assert again["detail"] == "" and server.commands[SERVER_2] == ["maxplayers 2"]
+
+
+def test_a_command_lancommander_never_answers_leaves_the_server_running(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    client.put(f"/lancommander/games/{cup.game_id}/servers", json={"commands": "hostname {match}\nmaxplayers {players}"})
+    server.silent_commands = True
+    given = _give(client, cup, 1).json()
+    # the server was started and can be joined: only its settings did not get through, and it is said
+    assert given["status"] == "running" and "no answer" in given["detail"]
+    assert server.states[SERVER_1] == 4
+    # asked once: the wait for an answer is not paid again for each try and each command
+    assert server.calls.count(f"POST /api/Server/{SERVER_1}/Command") == 1
+    server.silent_commands = False
+    again = client.post(f"/lancommander/match-servers/{given['id']}/commands").json()
+    assert again["detail"] == "" and len(server.commands[SERVER_1]) == 2
 
 
 def test_taking_a_server_back_stops_it_and_frees_it(client, db_session, server):
