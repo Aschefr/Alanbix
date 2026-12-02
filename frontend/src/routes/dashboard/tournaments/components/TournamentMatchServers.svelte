@@ -5,6 +5,7 @@
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import { matchServers, watchMatchServers, joinLink } from '$lib/matchServers';
+	import MatchScoreProposal from '$lib/components/MatchScoreProposal.svelte';
 
 	export let selected = null;      // the tournament shown
 	export let currentUser = null;
@@ -45,6 +46,10 @@
 				{#if link}
 					<a class="btn-primary tms-join" href={link} title={$t('match_server_join_hint')}><Icon name="play" size={12} /> {$t('match_server_join')}</a>
 				{/if}
+				<!-- The score read on the server: for the match's players, and for an organiser -->
+				{#if s.proposal && (s.mine || currentUser?.is_admin)}
+					<div class="tms-proposal"><MatchScoreProposal server={s} organiser={!!currentUser?.is_admin} /></div>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -60,6 +65,7 @@
 	.tms-join :global(.icon) { color: inherit; }
 	.tms-match { font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
 	.tms-server { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+	.tms-proposal { flex: 1 1 100%; min-width: 0; }
 	.tms-join { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: var(--radius-md); font-size: 0.78rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 	@media (max-width: 900px) {
 		.tms { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 0 0.5rem; }

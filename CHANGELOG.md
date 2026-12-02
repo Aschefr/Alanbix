@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Improvements
+- **The proposed score on the tournament page too**: the score read on a match's server (LANCommander) now also shows above the bracket, under the match's server, for the match's players and for the organisers, with the same agreement buttons as on the home page.
+- **Mute for 1 h**: the chat review notification's button reads "Mute 1 h" instead of "Mute 60 min".
+
+### 🐛 Fixes
+- **Phones: closing and reopening a tournament ask first**: in the phone "Administration" sheet, "Close & award" and "Reopen" acted on the first tap, while the computer asked once more. They now ask in place ("Award the points?", "Take back the awarded points?"), like "Finish" and "Reset". The sheet's actions moved to a component of their own (`TournamentAdminActions.svelte`).
+- **A line icon on the reset arrow of win/loss matches**: the bracket's reset button used an emoji; it now uses the app's undo icon.
+
 ## [1.49.0] - 2026-12-02
 
 ### ✨ Improvements

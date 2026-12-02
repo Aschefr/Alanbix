@@ -728,7 +728,7 @@
 															<div class="bool-badge-container">
 																<span class="bool-badge {(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? '✅' : (s0 === s1 ? '🤝' : '❌')}</span>
 																{#if isAdmin}
-																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')}>↩️</button>
+																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																{/if}
 															</div>
 														{:else}
@@ -758,7 +758,7 @@
 															<div class="bool-badge-container">
 																<span class="bool-badge {(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? '✅' : (s0 === s1 ? '🤝' : '❌')}</span>
 																{#if isAdmin}
-																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')}>↩️</button>
+																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																{/if}
 															</div>
 														{:else}
@@ -815,7 +815,7 @@
 																<div class="bool-badge-container">
 																	<span class="bool-badge {(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')}</span>
 																	{#if isAdmin}
-																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')}>↩️</button>
+																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																	{/if}
 																</div>
 															{:else}<span class="score-display">—</span>{/if}
@@ -843,7 +843,7 @@
 																<div class="bool-badge-container">
 																	<span class="bool-badge {(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')}</span>
 																	{#if isAdmin}
-																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')}>↩️</button>
+																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																	{/if}
 																</div>
 															{:else}<span class="score-display">—</span>{/if}
@@ -1122,7 +1122,7 @@
 	.bool-btns-rr { display: flex; gap: 0.3rem; align-items: center; justify-content: center; }
 	.bool-badge-container { display: inline-flex; align-items: center; gap: 0.25rem; }
 	.bool-reset-btn {
-		background: transparent; border: none; cursor: pointer; font-size: 0.8rem;
+		background: transparent; border: none; cursor: pointer; font-size: 0.8rem; color: var(--text-dim);
 		padding: 0.1rem; border-radius: 4px; transition: all 0.15s; opacity: 0.5;
 		line-height: 1; display: inline-flex; align-items: center; justify-content: center;
 	}

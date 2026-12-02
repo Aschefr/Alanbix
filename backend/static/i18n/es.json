@@ -2353,5 +2353,6 @@
   "match_score_team_blue": "azul",
   "match_score_team_yellow": "amarillo",
   "match_score_team_pink": "rosa",
-  "match_score_team_none": "sin equipo"
+  "match_score_team_none": "sin equipo",
+  "chat_review_btn_mute_hour": "Silenciar 1 h"
 }
