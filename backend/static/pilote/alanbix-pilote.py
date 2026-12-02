@@ -110,18 +110,28 @@ def run(command, timeout=120):
         return 1, str(error)
 
 
-def run_as_root(command):
-    """For the one change that needs it (ufw). sudo when it asks nothing, else the desktop's own prompt."""
+class Refused(RuntimeError):
+    """The player did not give the administrator rights: prompt closed, wrong password."""
+
+
+def run_as_root(command, fine=(0,)):
+    """For the changes that need it (a firewall). sudo when it asks nothing, else the desktop's own prompt.
+    Gives the command's exit code back, one of `fine`."""
+    asked = None
     if os.geteuid() != 0:
         if run(['sudo', '-n', 'true'])[0] == 0:
             command = ['sudo', '-n'] + command
         elif shutil.which('pkexec'):
-            command = ['pkexec'] + command
+            command, asked = ['pkexec'] + command, 'pkexec'
         else:
-            command = ['sudo'] + command
+            command, asked = ['sudo'] + command, 'sudo'
     code, output = run(command, timeout=300)
-    if code != 0:
-        raise RuntimeError(output or 'administrator rights refused')
+    if code in fine:
+        return code
+    # pkexec: 126 = its prompt was closed, 127 = not authorised; sudo says so under its own name
+    if (asked == 'pkexec' and code in (126, 127)) or (asked == 'sudo' and output.startswith('sudo:')):
+        raise Refused(output)
+    raise RuntimeError(output or 'administrator rights refused')
 
 
 def reachable(host, port, seconds=1.5):
@@ -300,10 +310,13 @@ class Pilote:
                 enabled = re.search(r'(?m)^\s*ENABLED\s*=\s*yes', f.read()) is not None
         except OSError:
             enabled = False
-        ufw = subnet if enabled and shutil.which('ufw') else ''
+        # Not asked twice: what an earlier run opened is in its saved state. The firewall's own settings are not
+        # read here: reading them may ask for the administrator's password, before the player agreed to anything.
+        state = self.read_state() or {}
+        ufw = subnet if enabled and shutil.which('ufw') and state.get('ufw') != subnet else ''
         firewalld = ''
         if subnet and shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active':
-            if subnet not in run(['firewall-cmd', '--zone=trusted', '--list-sources'])[1].split():
+            if subnet not in (state.get('firewalld'), state.get('firewalld_seen')):
                 firewalld = subnet
         if not others and not static and not ufw and not firewalld:
             return {'ready': True}
@@ -336,11 +349,16 @@ class Pilote:
             state['ufw'] = plan['ufw']
             self.write_state(state)
         if plan['firewalld']:
-            # its "trusted" zone, now and after a restart; one command, so one question for the rights
-            self.change(T['log_firewalld_allow'].format(plan['firewalld']),
-                        ['sh', '-c', 'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
-                                     'firewall-cmd -q --zone=trusted --add-source={0}'.format(plan['firewalld'])], root=True)
-            state['firewalld'] = plan['firewalld']
+            # Its "trusted" zone, now and after a restart: one command, so one question for the rights. It looks
+            # first, with those rights: a source the player had set themself (exit 9) stays theirs, and the
+            # cleaning will not take it away.
+            script = ('firewall-cmd -q --permanent --zone=trusted --query-source={0} && exit 9; '
+                      'firewall-cmd -q --permanent --zone=trusted --add-source={0} && '
+                      'firewall-cmd -q --zone=trusted --add-source={0}').format(plan['firewalld'])
+            if ARGS.simulation or run_as_root(['sh', '-c', script], fine=(0, 9)) == 0:
+                self.log = self.log + [T['log_firewalld_allow'].format(plan['firewalld'])]
+                state['firewalld'] = plan['firewalld']
+            state['firewalld_seen'] = plan['firewalld']
             self.write_state(state)
 
     def undo_network(self):
@@ -555,6 +573,9 @@ class Pilote:
                         time.sleep(1)
                     self.step('network', 'done', T['net_done'])
                     self.report('network', 'done')
+        except Refused:
+            self.step('network', 'failed', T['net_rights_refused'])
+            self.report('network', 'failed', 'rights refused')
         except Exception as error:
             self.step('network', 'failed', str(error))
             self.report('network', 'failed', str(error))
@@ -772,9 +793,9 @@ class Pilote:
         if plan['static']:
             lines.append(T['net_plan_dhcp'].format(plan['static']))
         if plan['ufw']:
-            lines.append(T['net_plan_ufw'].format(plan['ufw']) + ' ' + T['net_plan_root'])
+            lines.append(T['net_plan_ufw'].format(plan['ufw']) + '. ' + T['net_plan_root'])
         if plan['firewalld']:
-            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + ' ' + T['net_plan_root'])
+            lines.append(T['net_plan_firewalld'].format(plan['firewalld']) + '. ' + T['net_plan_root'])
         return lines
 
     def default_games_dir(self):
