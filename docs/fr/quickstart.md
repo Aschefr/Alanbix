@@ -135,7 +135,7 @@ Allez dans **Administration › Réglages**. Les modifications y sont enregistr�
 * **Mode de Calcul d'Équipe** :
   * *Raw (Brut)* : Somme totale des points.
   * *Weighted (Pondéré)* : Somme divisée par la taille de l'équipe (évite de pénaliser les petites équipes).
-* **Consignes de l'assistant** (**Réglages › Intelligence Artificielle › Consignes**) : Personnalisez la personnalité de l'IA (ex: *"Tu es le commentateur officiel d'une LAN party fun"*).
+* **Consignes de l'assistant** (**Réglages › Assistant IA › Consignes**) : Personnalisez la personnalité de l'IA (ex: *"Tu es le commentateur officiel d'une LAN party fun"*).
 
 ---
 
@@ -145,7 +145,7 @@ Pour que les fonctionnalités soient exploitables, l'administrateur doit prépar
 
 1. **Ajout de Jeux** : Dans **Administration › Tournois & Jeux**, section **Bibliothèque**, cliquez sur **Ajouter un Jeu**. Utilisez la recherche SearXNG intégrée pour télécharger automatiquement les jaquettes de jeux directement sur votre serveur pour l'offline-first.
 2. **Dessin de la Salle** : Ouvrez la page **Plan Salle**, puis **Éditer** : ajoutez les tables (avec leurs sièges) et les éléments (porte, bar, toilettes, borne Wi-Fi…), déplacez-les, puis **Sauvegarder**. Les joueurs pourront ensuite cliquer sur ces sièges pour réserver leur emplacement physique dans la pièce.
-3. **Activation de l'IA** : Dans **Administration › Réglages › Intelligence Artificielle › Serveurs**, ajoutez l'URL de votre instance Ollama ou compatible OpenAI (ex : `http://192.168.1.100:11434` pour Ollama, ou `http://192.168.1.100:8080/v1` pour OpenAI/LocalAI), assignez-lui un modèle et vérifiez son statut.
+3. **Activation de l'IA** : Dans **Administration › Réglages › Assistant IA › Serveurs**, ajoutez l'URL de votre instance Ollama ou compatible OpenAI (ex : `http://192.168.1.100:11434` pour Ollama, ou `http://192.168.1.100:8080/v1` pour OpenAI/LocalAI), assignez-lui un modèle et vérifiez son statut.
 
 ---
 

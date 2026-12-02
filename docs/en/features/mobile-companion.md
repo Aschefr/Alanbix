@@ -16,7 +16,7 @@ On phones and tablets (`<= 900px`), the interface adapts automatically:
 - **The PC sidebar and the Projector are hidden** to keep the useful space. Administrators still reach the administration through its button in the top bar.
 - **Compact top bar**:
   - Logo and LAN event name.
-  - Shortcuts to the LAN info (📋), the room map (📍), the notification center (🔔) and the settings screen (⚙️).
+  - Three 44 px buttons: the room map, the notification center and **More**, a menu that gathers the LAN info, PC preparation (when the LAN is linked to LANCommander), the light or dark theme and the settings screen. Organisers also get the administration button.
 - **Fixed bottom navigation** with 5 touch tabs:
   1. `🏠 Home`: Quick tabs **"⚔️ My Matches"** (ready-to-play action cards, assigned opponent, link to the seat and score entry) and **"🌐 General Chat"**.
   2. `🏆 Tournaments`: Running or open tournaments with touch navigation in the brackets.
