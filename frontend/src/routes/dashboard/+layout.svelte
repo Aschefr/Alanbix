@@ -1407,7 +1407,7 @@
 		}
 
 		.mobile-event-name {
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 			color: var(--text-dim);
 			white-space: nowrap;
 			overflow: hidden;

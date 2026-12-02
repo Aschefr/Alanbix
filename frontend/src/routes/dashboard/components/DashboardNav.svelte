@@ -146,22 +146,14 @@
 		background: #dc2626; color: white;
 		font-variant-numeric: tabular-nums;
 		font-size: 0.75rem; font-weight: 700; text-align: center;
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
 	}
 	.notif-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
+		animation: notif-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 	}
-	@keyframes notif-pulse {
-		0%, 100% { opacity: 1; }
-		50% { opacity: 0.4; }
-	}
-	@keyframes notif-bounce {
-		0% { transform: translateY(-50%) scale(1); }
-		30% { transform: translateY(-50%) scale(1.35); }
-		50% { transform: translateY(-50%) scale(0.92); }
-		70% { transform: translateY(-50%) scale(1.15); }
-		100% { transform: translateY(-50%) scale(1); }
+	/* a new count arrives with one short settle, no bounce and no endless blinking */
+	@keyframes notif-pop {
+		from { opacity: 0.4; transform: translateY(-50%) scale(0.85); }
+		to { opacity: 1; transform: translateY(-50%) scale(1); }
 	}
 
 	/* PM badge (same pattern as notif) */
@@ -173,11 +165,9 @@
 		background: #7c3aed; color: white;
 		font-variant-numeric: tabular-nums;
 		font-size: 0.75rem; font-weight: 700; text-align: center;
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
 	}
 	.pm-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
+		animation: notif-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	/* AI response unread badge */
@@ -189,10 +179,8 @@
 		background: var(--accent-solid); color: white;
 		font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 		font-size: 0.64rem; font-weight: 700; text-align: center;
-		animation: notif-pulse 2s ease-in-out infinite;
-		will-change: opacity;
 	}
 	.ai-count-badge.bounce {
-		animation: notif-bounce 0.6s ease;
+		animation: notif-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 </style>

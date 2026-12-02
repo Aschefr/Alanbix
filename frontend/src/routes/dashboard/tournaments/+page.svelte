@@ -14,7 +14,8 @@
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
 	import TournamentAdminActions from './components/TournamentAdminActions.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { monogram } from '$lib/monogram';
+	import { monogram, coverStyle } from '$lib/monogram';
+	import { matchServers, watchMatchServers, serverOfMatch } from '$lib/matchServers';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
 	import { isEliminationType } from '$lib/dashboardMatches';
@@ -116,6 +117,7 @@
 	}
 
 	onMount(async () => {
+		watchMatchServers();
 		await loadAll();
 		const urlSelect = $page?.url?.searchParams?.get('select') || $page?.url?.searchParams?.get('id');
 		const savedSelect = typeof window !== 'undefined' ? localStorage.getItem('alanbix_selected_tournament') : null;
@@ -538,6 +540,13 @@
 			: (participants.find(p => p.user_id === pid)?.username || allUsers.find(u => u.id === pid)?.username || `#${pid}`);
 		return { isMe, nameOf };
 	}
+	// A score already read on the match's server (LANCommander) is accepted below the header; typing one by hand
+	// is then folded behind "Correct the score", so the player is not offered two ways at once.
+	let manualScoreKey = null;
+	$: proposedForMe = myNextMatch && !myNextMatch.ffa && selected
+		? serverOfMatch($matchServers, selected.id, myNextMatch.match?.id)?.proposal?.score || null
+		: null;
+	$: manualScoreOpen = !proposedForMe || manualScoreKey === myNextMatch?.key;
 	const matchKeyOf = (m) => `${selected.id}_${m.id?.s}_${m.id?.r}_${m.id?.m}`;
 	const roundLabelOf = (m) => selected.config?.bracket_type === 'round_robin' && m.id?.s < 100
 		? $t('spec_matchday_num', { num: m.id?.r || 1 })
@@ -962,7 +971,7 @@
 						{#if gameMap[tourney.game_id]?.image_url}
 							<span class="drawer-item-thumb" style="background-image: url({mediaThumb(gameMap[tourney.game_id].image_url, 96)})"></span>
 						{:else}
-							<span class="drawer-item-thumb monogram" aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
+							<span class="drawer-item-thumb monogram" style={coverStyle('', gameMap[tourney.game_id]?.name)} aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
 						{/if}
 						<div class="drawer-item-info">
 							<span class="drawer-item-name">{tourney.name}</span>
@@ -996,7 +1005,7 @@
 			{#each tournaments as tourney}
 				{@const thumbUrl = gameMap[tourney.game_id]?.image_url ? mediaThumb(gameMap[tourney.game_id].image_url, 160) : ''}
 				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)}>
-					<span class="t-item-thumb" class:monogram={!thumbUrl} style={thumbUrl ? `background-image: url(${thumbUrl})` : ''} aria-hidden="true">
+					<span class="t-item-thumb" class:monogram={!thumbUrl} style={coverStyle(thumbUrl, gameMap[tourney.game_id]?.name)} aria-hidden="true">
 						{#if !thumbUrl}<span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span>{/if}
 					</span>
 					<div class="t-item-info">
@@ -1048,7 +1057,11 @@
 							<span class="mm-round">{myNextMatch.round}</span>
 							<span class="mm-opponent">{#if !myNextMatch.ffa}<span class="mm-vs-label">{$t('mobile_match_versus')}</span> {/if}{myNextMatch.oppName}</span>
 						</div>
-						{#if selected.config?.boolean_mode && !myNextMatch.ffa}
+						{#if !manualScoreOpen}
+							<button class="btn-secondary mm-correct" on:click={() => (manualScoreKey = myNextMatch.key)}>
+								<Icon name="pencil" size={14} /> {$t('result_correct')}
+							</button>
+						{:else if selected.config?.boolean_mode && !myNextMatch.ffa}
 							<div class="mm-bool">
 								<button class="mm-pick win" disabled={submittingMyScore} on:click={() => submitMyOutcome('win')}><Icon name="trophy" size={14} /> {$t('mobile_score_win')}</button>
 								<button class="mm-pick" disabled={submittingMyScore} on:click={() => submitMyOutcome('loss')}><Icon name="x" size={14} /> {$t('mobile_score_loss')}</button>
@@ -1560,7 +1573,7 @@
 	.admin-btn.hidden-on { color: var(--warning); border-color: var(--warning); }
 	.t-item-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-item.active .t-item-name { color: var(--accent); }
-	.t-item-meta { font-size: 0.71rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.t-item-meta { font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-status-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; white-space: nowrap; line-height: 1.25; }
 	.t-status-badge.open { color: var(--accent); }
 	.t-status-badge.running { color: var(--success); }
@@ -1587,11 +1600,11 @@
 	.hero-rules-text :global(img) { max-width: 100%; }
 	.hero-rules-text :global(table) { border-collapse: collapse; }
 	.hero-rules-text :global(th), .hero-rules-text :global(td) { border: 1px solid var(--glass-border); padding: 0.15em 0.4em; }
-	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.2rem; }
-	.status-pill.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
-	.status-pill.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
-	.status-pill.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
-	.status-pill.closed { background: #065f46; color: #d1fae5; border: 1px solid #10b981; }
+	/* the tournament's state as coloured text, like the list and the home page */
+	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+	.status-pill.open { color: var(--accent); }
+	.status-pill.running { color: var(--success); }
+	.status-pill.done, .status-pill.closed { color: var(--text-dim); }
 
 	.detail-body { padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; flex-grow: 1; min-height: 0; }
 	.info-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.8rem; }
@@ -2058,6 +2071,7 @@
 	.mm-opponent { font-family: var(--font-title); font-size: 0.9375rem; font-weight: 700; color: var(--text-main); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.mm-vs-label { color: var(--text-dim); font-weight: 500; font-size: 0.8125rem; margin-right: 0.3em; }
 	.mm-score { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; }
+	.mm-correct { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; }
 	.mm-field { display: flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: var(--text-dim); }
 	.mm-field span { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.mm-field input { width: 56px !important; height: 36px; min-height: 0 !important; font-size: 1rem; font-weight: 700; text-align: center; border-radius: var(--radius-md); padding: 0; }

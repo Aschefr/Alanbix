@@ -2,7 +2,7 @@
 	// Unified desktop tournament header (Option 1): ~92px illustrated game banner + controls
 	import { createEventDispatcher } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { monogram } from '$lib/monogram';
+	import { monogram, coverStyle } from '$lib/monogram';
 	import { t } from '$lib/i18nStore';
 
 	export let selected;
@@ -42,7 +42,7 @@
 					<span
 						class="hdr-cover"
 						class:monogram={!gameImage}
-						style={gameImage ? `background-image: url(${gameImage})` : ''}
+						style={coverStyle(gameImage, gameName)}
 						aria-hidden="true"
 					>
 						{#if !gameImage}<span class="mono-letters">{monogram(gameName)}</span>{/if}

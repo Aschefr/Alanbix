@@ -1004,7 +1004,7 @@
 
 <style>
 	.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); margin: 0; }
+	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; color: var(--text-dim); margin: 0; }
 	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
 
 	/* Bracket Section */
@@ -1039,7 +1039,7 @@
 	.finale-header { font-size: 0.85rem !important; color: #fbbf24 !important; }
 	:global([data-theme="light"]) .finale-header { color: #92400e !important; }
 	.round-col { display: flex; flex-direction: column; gap: 0.75rem; }
-	.round-header { text-align: center; font-weight: 700; color: var(--accent); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; margin-bottom: 0.5rem; }
+	.round-header { text-align: center; font-weight: 700; color: var(--accent); font-size: 0.8rem; margin-bottom: 0.5rem; }
 	.matches-col { display: flex; flex-direction: column; justify-content: space-around; flex-grow: 1; gap: 1.5rem; position: relative; }
 	.bracket-match { width: 240px; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
 	.player-row { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.85rem; font-size: 0.85rem; background: var(--surface-sunken); color: var(--text-muted); cursor: default; }
@@ -1058,7 +1058,10 @@
 	}
 	.player-row.winner { background: rgba(34,197,94,0.15); color: #4ade80; }
 	.player-row.winner .score-input, .player-row.winner .score-display { color: #4ade80; }
-	.player-row.loser { opacity: 0.45; }
+	/* the loser recedes through a quieter row and a grey name, never through opacity: the score stays readable */
+	.player-row.loser { background: var(--surface-sunken); }
+	.player-row.loser .player-name { color: var(--text-dim); font-weight: 500; }
+	.player-row.loser .score-display { color: var(--text-main); }
 	.bracket-match.match-done { border-color: rgba(34,197,94,0.3); }
 	.bracket-match.player-highlight { border-color: rgba(56,189,248,0.7); box-shadow: 0 0 12px rgba(56,189,248,0.4), inset 0 0 8px rgba(56,189,248,0.05); transform: scale(1.03); z-index: 10; }
 	.player-name { flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.85rem; }
@@ -1173,7 +1176,7 @@
 	.bracket-floating-tools .tool-btn:hover { color: var(--accent); border-color: var(--accent); }
 
 	/* Double Elim */
-	.de-label { padding: 0.4rem 0.8rem; font-weight: 800; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: 0.5rem; }
+	.de-label { padding: 0.4rem 0.8rem; font-weight: 800; font-size: 0.75rem; color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: 0.5rem; }
 	.de-label.lb { color: #f59e0b; border-bottom-color: #f59e0b; margin-top: 1.5rem; }
 	.lb-section { padding-left: 0.5rem; }
 	.lb-hdr { color: #f59e0b !important; }

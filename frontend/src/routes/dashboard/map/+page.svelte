@@ -2,7 +2,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { t } from '$lib/i18nStore';
 	import { get } from 'svelte/store';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
 	import { page } from '$app/stores';
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -40,6 +40,11 @@
 
 	// Pan & Zoom
 	let vbX = 0, vbY = 0, vbW = 900, vbH = 600;
+	// On-screen size of one map unit. Below ~1, an 11-unit name would print under 11 px: the seats then show
+	// only their number and the team chip (the full name stays in the tooltip and the seat card).
+	let canvasW = 0, canvasH = 0;
+	$: mapScale = canvasW && canvasH ? Math.min(canvasW / vbW, canvasH / vbH) : 1;
+	$: overview = mapScale < 0.95;
 	let isPanning = false;
 	let panMoved = false;
 	let panStart = { x: 0, y: 0 };
@@ -97,7 +102,9 @@
 		// Handle ?highlight=SEAT_ID from bracket seat badges
 		const hlParam = $page.url.searchParams.get('highlight');
 		if (!hlParam) {
-			resetView();
+			// open on the player's own seat at a readable size; the whole room stays one tap away ("Recentrer")
+			await tick();
+			if (!focusMySeat()) resetView();
 		}
 		if (hlParam) {
 			const targetSeat = layout.seats.find(s => s.id === hlParam);
@@ -972,6 +979,18 @@
 		setTimeout(() => { if (highlightedSeat === targetSeatId) highlightedSeat = null; }, 4000);
 	}
 
+	// Readable view around the player's seat (names at least 11 px), without the highlight of "Center".
+	function focusMySeat() {
+		const mySeat = layout.seats.find(s => s.id === (selectedSeat || user?.seat_id));
+		if (!mySeat || !canvasW || !canvasH) return false;
+		const scale = 1.25;
+		vbW = canvasW / scale;
+		vbH = canvasH / scale;
+		vbX = mySeat.x + SEAT_SIZE / 2 - vbW / 2;
+		vbY = mySeat.y + SEAT_SIZE / 2 - vbH / 2;
+		return true;
+	}
+
 	function selectSeatInfo(seat) {
 		const occupant = getOccupant(seat.id);
 		const isMine = seat.id === (selectedSeat || user?.seat_id);
@@ -1178,7 +1197,7 @@
 		</div>
 	</div>
 
-	<div class="canvas-wrapper glass" on:contextmenu|preventDefault>
+	<div class="canvas-wrapper glass" bind:clientWidth={canvasW} bind:clientHeight={canvasH} on:contextmenu|preventDefault>
 		{#if editMode && selectedItem}
 			<div class="inspector" role="region" aria-label={$t('map_panel_title')}>
 				<div class="insp-head">
@@ -1219,6 +1238,7 @@
 			viewBox="{vbX} {vbY} {vbW} {vbH}" 
 			class="room-canvas {editMode ? 'edit-mode' : ''}"
 			class:panning={isPanning && panMoved}
+			class:overview
 			on:mousemove={(e) => { onPanMove(e); onMouseMove(e); }}
 			on:mouseup={onMouseUp}
 			on:mouseleave={onMouseUp}
@@ -1420,6 +1440,13 @@
 					{#if occupant}<title>{occupant.username}{occupant.team_name ? ` · ${occupant.team_name}` : ''}</title>{/if}
 					<rect x={seat.x} y={seat.y} width={SEAT_SIZE} height={SEAT_SIZE} rx="8" class="seat-rect"/>
 					<g clip-path="url(#clip-{seat.id})">
+						{#if overview && !editMode}
+							<!-- whole room on screen: the number as large as the tile allows, the team as a chip -->
+							<text x={scx} y={seat.y + (occupant?.team_name ? 30 : 33)} text-anchor="middle" class="seat-label seat-label-big">{seatNumber(seat.id)}</text>
+							{#if occupant?.team_name}
+								<circle cx={scx} cy={seat.y + 41} r="4" fill={teamColor(occupant.team_name)} class="seat-team-chip" />
+							{/if}
+						{:else}
 						<text x={scx} y={seat.y + 11} text-anchor="middle" class="seat-label">{seatNumber(seat.id)}</text>
 						{#if occupant}
 							{@const shown = clip(occupant.username, 10)}
@@ -1439,6 +1466,7 @@
 							{/if}
 						{:else}
 							<text x={scx} y={seat.y + 32} text-anchor="middle" class="seat-free">{$t("map_legend_free")}</text>
+						{/if}
 						{/if}
 					</g>
 
@@ -1738,6 +1766,8 @@
 	.seat-player { fill: var(--map-seat-player-fill); font-size: 11px; font-weight: 700; pointer-events: none; }
 	.seat-team { fill: var(--text-dim); font-size: 8.5px; font-weight: 600; pointer-events: none; }
 	.seat-team-chip { pointer-events: none; }
+	.seat-label-big { font-size: 18px; font-weight: 700; }
+	.seat-group.occupied .seat-label-big, .seat-group.teammate .seat-label-big { fill: var(--map-seat-player-fill); }
 	.seat-free { fill: var(--text-muted); font-size: 9px; pointer-events: none; }
 	.seat-group.mine .seat-player { fill: var(--map-seat-player-fill); }
 
