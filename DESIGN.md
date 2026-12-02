@@ -6,15 +6,19 @@ colors:
   alembic-blue-light-theme: "#2563eb"
   distillate-violet: "#a855f7"
   night-slate: "#0f172a"
-  panel-slate: "#1e293b"
-  raised-slate: "#334155"
+  sidebar-slate: "#131d33"
+  panel-slate: "#1b263b"
+  sunken-slate: "#111a2e"
+  raised-slate: "#27354f"
   frost-text: "#f8fafc"
   mist-text: "#94a3b8"
   daylight-bg: "#f1f5f9"
   daylight-panel: "#ffffff"
+  daylight-well: "#f8fafc"
   daylight-border: "#cbd5e1"
   ink-text: "#0f172a"
   victory-green: "#22c55e"
+  play-green: "#15803d"
   alert-red: "#ef4444"
   admin-amber: "#f59e0b"
 typography:
@@ -37,11 +41,11 @@ typography:
     fontWeight: 600
     letterSpacing: "0.05em"
 rounded:
-  sm: "4px"
-  md: "8px"
-  lg: "12px"
-  xl: "20px"
-  modal: "16px"
+  sm: "2px"
+  md: "4px"
+  lg: "6px"
+  xl: "6px"
+  modal: "6px"
 spacing:
   xs: "0.5rem"
   sm: "0.75rem"
@@ -49,20 +53,20 @@ spacing:
   lg: "1.5rem"
 components:
   button-primary:
-    backgroundColor: "{colors.alembic-blue}"
+    backgroundColor: "#2563eb"
     textColor: "#ffffff"
     rounded: "{rounded.md}"
-    padding: "0.75rem 1.5rem"
+    padding: "0.55rem 1.15rem"
   button-success:
-    backgroundColor: "{colors.victory-green}"
+    backgroundColor: "#15803d"
     textColor: "#ffffff"
     rounded: "{rounded.md}"
-    padding: "0.75rem 1.5rem"
+    padding: "0.55rem 1.15rem"
   glass-panel:
-    backgroundColor: "rgba(15, 23, 42, 0.65)"
+    backgroundColor: "#1b263b"
     rounded: "{rounded.lg}"
   input:
-    backgroundColor: "rgba(15, 23, 42, 0.5)"
+    backgroundColor: "#111a2e"
     textColor: "{colors.frost-text}"
     rounded: "{rounded.md}"
 ---
@@ -78,11 +82,11 @@ Alanbix est un alambic : du verre, un liquide bleu qui distille l'information, d
 L'application est un outil (mode Operate) : la lisibilité dans une salle sombre, sur PC, téléphone et projecteur, passe avant l'effet. Le thème sombre est le thème par défaut. Le thème clair reprend exactement les mêmes teintes (ardoise + bleu) en version lumineuse : c'est le même labo, de jour.
 
 **Key Characteristics:**
-- Fond ardoise nuit, panneaux de verre fumé avec un liseré clair en haut (reflet).
-- Un seul bleu d'action ; le violet est réservé à ce qui doit ressortir (mentions, mises en avant).
-- Titres en Bricolage Grotesque, texte en Onest, polices embarquées localement (fonctionne hors internet).
-- Emojis utilisés comme icônes de navigation et de statut (🏆 🔒 👑 🛡️ ⚔️).
-- Mobile (≤ 900px) : version compacte et plus « géométrique » (coins presque droits).
+- Fond ardoise nuit mat (`#0f172a`), barre latérale ancrée (`#131d33`), panneaux opaques (`#1b263b`) et champs creusés (`#111a2e`), inspirés de la sobriété de LANCommander v2.2.
+- Un seul bleu d'action (`#2563eb` / `#3b82f6`), vert Play (`#15803d`) réservé au lancement / validation directe (« Rejoindre le match ») ; le violet reste réservé à la mise en avant (mentions, surlignages).
+- Titres en Bricolage Grotesque, texte en Onest, chiffres/scores en `tabular-nums`, polices embarquées localement (fonctionne hors internet).
+- Icônes au trait (composant `Icon`) sur toute l'interface ; coins tendus (`2px` badges, `4px` boutons/champs, `6px` cartes et modales).
+- Mobile (≤ 900px) : version compacte et plate (rayons `2/3/4px`).
 
 ## Colors
 
@@ -127,50 +131,50 @@ Une seule échelle, en variables dans `app.css` ; chaque page s'y réfère au li
 
 ## Layout
 
-Bureau : barre latérale fixe à gauche (~200px, panneau de verre arrondi) avec logo, navigation emoji + libellé, lien Administration séparé, carte utilisateur et actions en bas ; contenu centré à droite. Bandeaux d'information pleine largeur en haut du contenu.
+Bureau : barre latérale fixe ancrée au bord gauche (`220px`, fond `--sidebar-bg`, séparée par un filet `1px`) avec logo, navigation icônes au trait + libellé, lien Administration ambre séparé, carte utilisateur et actions en bas ; contenu à droite. En Administration, les 8 onglets tiennent sur une seule ligne sur ordinateur.
 
-Mobile (≤ 900px) : barre du haut compacte (40px, logo + icônes d'action) et barre d'onglets en bas (44px : Accueil, Tournois, Messages, Assistant, Profil). Respect des zones sûres (`--safe-*`). Densité resserrée, coins presque droits.
+Mobile (≤ 900px) : barre du haut compacte (40px, logo + icônes d'action) et barre d'onglets en bas (44px : Accueil, Tournois, Messages, Assistant, Profil) en surfaces mates opaques. Respect des zones sûres (`--safe-*`). Densité resserrée, coins tendus (`2/3/4px`).
 
-Espacements : base 1rem, boutons 0.75rem × 1.5rem, conteneurs avec gap de 1rem.
+Espacements : base 1rem, boutons 0.55rem × 1.15rem, conteneurs avec gap de 1rem.
 
 ## Elevation & Depth
 
-Profondeur par **verre superposé** plutôt que par ombres fortes : surfaces translucides (`rgba(15,23,42,0.65)`), liseré supérieur plus clair qui simule un reflet, ombre ambiante douce et large. Les boutons d'action portent un halo coloré de leur propre teinte, qui s'intensifie au survol avec un léger soulèvement (-2px). Les fenêtres modales flottent au-dessus d'un voile flouté (blur 8px).
+Profondeur par **étagement des tons mats et trois niveaux de bordures** (repos `--glass-border`, survol `--border-strong`, actif `--accent`) plutôt que par glassmorphism ou halos néon. Les panneaux `.glass` et les champs creusés (`--surface-sunken`) ne portent aucune ombre portée. Les **fenêtres flottantes** (modales, menus, toasts) sont les seules surfaces à projeter une ombre marquée (`--modal-shadow` / `--popover-shadow`).
 
 ### Shadow Vocabulary
-- **Verre** (`0 10px 40px -10px rgba(0,0,0,0.5)` sombre / `0 4px 16px -2px rgba(15,23,42,0.08)` clair) : panneaux `.glass`.
-- **Halo d'action** (`0 4px 14px 0 var(--accent-glow)`, survol `0 6px 20px 0`) : boutons principaux et de succès.
-- **Modale** (`0 30px 70px rgba(0,0,0,0.45)`) : fenêtres globales.
+- **Cartes / Panneaux** : `none` (hiérarchie par contraste de ton `#0f172a → #1b263b` et filet `1px`).
+- **Boutons pleins** : liseré supérieur lumineux `--btn-inset` (`inset 0 1px 0 rgba(255,255,255,0.16)`), sans halo ni soulèvement au survol.
+- **Popovers / Toasts** : `0 12px 32px rgba(0,0,0,0.55)` sombre / `0 10px 28px rgba(15,23,42,0.14)` clair.
+- **Modales** : `0 24px 64px rgba(0,0,0,0.72)` sombre / `0 24px 64px rgba(15,23,42,0.24)` clair.
 
 ### Named Rules
-**La Règle du Reflet.** Un panneau de verre a toujours son liseré supérieur plus clair ; c'est ce qui le distingue d'une simple boîte.
+**La Règle des Trois Bordures.** Repos discret (`--glass-border`), survol net (`--border-strong`), focus/actif coloré (`--accent` + anneau `2px --focus-ring`).
 
 ## Shapes
 
-Coins doucement arrondis sur bureau (petit 4px, moyen 8px, panneau 12px, grand 20px, modale 16px), cercles pour les avatars (forme choisie par l'utilisateur : cercle, carré arrondi ou carré, propagée partout) et pastilles d'étapes. Sur mobile, les rayons tombent à 2/3/4px pour un rendu plat et géométrique. La fiole du logo a une forme propre (`50% 50% 50% 10%`, inclinée de -15°).
+Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`--radius-sm`), boutons/champs/onglets `4px` (`--radius-md`), cartes et modales `6px` (`--radius-lg`). Cercles (ou forme choisie par le joueur) pour les avatars. Sur mobile, les rayons passent à `2/3/4px`. La fiole du logo garde sa forme propre (`50% 50% 50% 10%`, inclinée de -15°).
 
 ## Components
 
 ### Buttons
-- **Shape:** coins moyens (8px).
-- **Primary:** fond Bleu Alambic, texte blanc, 600, padding 0.75rem × 1.5rem, halo bleu.
-- **Hover / Focus:** soulèvement de 2px, halo plus large, luminosité +10 % ; retour à plat à l'appui.
-- **Success / Danger:** même forme en vert ou rouge ; variantes danger compactes, rondes et contour.
-- **Secondary / Ghost:** fond translucide, texte discret (« Passer »).
+- **Shape:** coins `4px` (`--radius-md`).
+- **Primary:** fond `--accent-solid` (`#2563eb`), texte blanc, 600, liseré supérieur lumineux `--btn-inset`, bordure subtile `1px`.
+- **Hover / Active / Focus:** luminosité +10 % au survol, -6 % à l'appui (sans saut vertical), anneau de focus clavier `2px --focus-ring`.
+- **Success (Play) / Danger:** même géométrie en vert `#15803d` (ex. « Rejoindre le match ») ou rouge `#dc2626`.
+- **Secondary:** fond `--bg-tertiary`, bordure `--border-strong`, texte `--text-main`, survol bordure `--accent`.
 
 ### Cards / Containers
-- **Corner Style:** 12px (4px mobile).
-- **Background:** verre fumé en sombre, blanc en clair.
-- **Shadow Strategy:** voir Verre.
-- **Border:** 1px très discret + liseré supérieur clair.
-- **Internal Padding:** ~1.5–3rem selon la carte.
+- **Corner Style:** `6px` (`4px` mobile).
+- **Background:** opaque mat `#1b263b` en sombre, `#ffffff` en clair ; sous-blocs internes creusés (`#111a2e` / `#f8fafc`).
+- **Shadow Strategy:** aucune ombre sur les cartes ; ombre réservée aux modales et popovers.
+- **Border:** `1px` `--glass-border` + filet haut `--glass-border-highlight`.
 
 ### Inputs / Fields
-- **Style:** fond ardoise translucide (blanc en clair), bordure discrète, coins 8px, étiquette en majuscules au-dessus.
-- **Focus:** bordure bleue.
+- **Style:** champ creusé (`#111a2e` sombre / `#f8fafc` clair), bordure `--glass-border`, coins `4px`.
+- **Hover / Focus:** bordure `--border-strong` au survol ; bordure `--accent` + anneau `2px --focus-ring` au focus.
 
 ### Navigation
-- **Bureau:** emoji + libellé Onest, élément actif mis en évidence ; Administration en ambre, séparée par un trait.
+- **Bureau:** icône au trait + libellé Onest sur barre ancrée `--sidebar-bg`, élément actif en bleu avec filet gauche `3px` ; Administration en ambre, séparée par un trait.
 - **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu.
 
 ### La Fiole (Signature)

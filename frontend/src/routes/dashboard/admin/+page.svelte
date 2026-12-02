@@ -238,18 +238,19 @@
 {/if}
 
 <style>
-	.admin-view { display: flex; flex-direction: column; gap: 2rem; }
-	.tabs { display: flex; padding: 0.3rem; border-radius: 12px; background: var(--surface-sunken); border: 1px solid var(--glass-border); flex-wrap: wrap; gap: 0.25rem; }
-	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1.1rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 8px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); font-size: var(--fs-sub); font-family: var(--font-main); }
+	.admin-view { display: flex; flex-direction: column; gap: 1.5rem; }
+	.admin-view > header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+	.tabs { display: flex; width: fit-content; max-width: 100%; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); flex-wrap: nowrap; overflow-x: auto; gap: 0.2rem; }
+	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.42rem 0.72rem; border: 1px solid transparent; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: var(--radius-md); transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; font-size: 0.8125rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
 	.tabs button:hover:not(.active) { color: var(--text-main); background: var(--hover-tint); }
-	.tabs button.active { background: var(--accent-solid); color: white; box-shadow: 0 4px 14px var(--accent-glow); font-weight: 700; }
+	.tabs button.active { background: var(--accent-solid); color: white; border-color: rgba(255, 255, 255, 0.10); box-shadow: var(--btn-inset); font-weight: 700; }
 
 	/* Toast System */
 	.toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column; gap: 0.75rem; pointer-events: none; }
-	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: 12px; backdrop-filter: blur(16px); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0,0,0,0.4); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
-	.toast.success { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981; }
-	.toast.error { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
-	.toast.info { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); color: var(--accent); }
+	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: var(--popover-shadow); font-size: 0.88rem; font-weight: 600; pointer-events: auto; min-width: 260px; }
+	.toast.success { border-color: rgba(34, 197, 94, 0.45); color: var(--success); }
+	.toast.error { border-color: rgba(239, 68, 68, 0.45); color: var(--danger); }
+	.toast.info { border-color: rgba(59, 130, 246, 0.45); color: var(--accent); }
 	.toast-icon { font-size: 1rem; }
 	.toast-msg { flex-grow: 1; }
 
@@ -264,20 +265,20 @@
 		from { opacity: 1; transform: translateX(0) scale(1); }
 		to { opacity: 0; transform: translateX(80px) scale(0.9); }
 	}
-	.setup-banner { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--glass-border)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised)); }
-	.setup-banner-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+	.setup-banner { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--glass-border)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--accent) 7%, var(--bg-secondary)); }
+	.setup-banner-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
 	.setup-banner-text { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 	.setup-banner-text span { font-size: 0.88rem; color: var(--text-dim); line-height: 1.45; }
 	.setup-banner-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 	.setup-banner-actions .btn-primary { text-decoration: none; white-space: nowrap; }
-	.btn-quiet-sm { background: transparent; border: none; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.7rem; border-radius: 8px; cursor: pointer; }
+	.btn-quiet-sm { background: transparent; border: none; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.45rem 0.7rem; border-radius: var(--radius-md); cursor: pointer; }
 	.btn-quiet-sm:hover { color: var(--text-main); background: var(--hover-tint); }
 	@media (max-width: 600px) {
 		.setup-banner { flex-wrap: wrap; padding: 0.9rem; gap: 0.75rem; }
 		.setup-banner-icon { display: none; }
 		.setup-banner-actions { width: 100%; justify-content: flex-end; }
 	}
-	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-left: 0.4rem; }
+	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.7rem; font-weight: 700; margin-left: 0.3rem; }
 	/* Phone: title above, tabs as one horizontally scrollable strip */
 	@media (max-width: 900px) {
 		.admin-view { gap: 0.75rem; }
