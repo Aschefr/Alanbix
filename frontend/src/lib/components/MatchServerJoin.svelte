@@ -44,7 +44,7 @@
 		{/if}
 	</div>
 	<!-- The score read on the server once the match ended, for the player to accept -->
-	<MatchScoreProposal {server} canAccept freeForAll={(server.proposal?.sides || []).length > 2} />
+	<MatchScoreProposal {server} />
 </div>
 {/if}
 

@@ -105,7 +105,7 @@
 								{$t(`match_servers_state_${state}`)}
 							{/if}
 						</span>
-						{#if s.match?.proposal}<MatchScoreProposal server={s.match} canAccept />{/if}
+						{#if s.match?.proposal}<MatchScoreProposal server={s.match} organiser />{/if}
 					</div>
 					{#if s.match}
 						<div class="ms-actions">
