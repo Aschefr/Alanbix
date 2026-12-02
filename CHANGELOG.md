@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.48.0] - 2026-12-02
 
 ### ✨ Improvements
 - **Alanbix Pilote: no code to type any more**: the code inside the downloaded file still does the job when the file is started right away. Two things replace the code a player had to copy from the page when it did not:
