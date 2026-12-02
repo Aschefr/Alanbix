@@ -396,6 +396,8 @@ def test_pilote_for_linux_is_a_script_python_reads_with_the_same_texts(client, d
     assert "ALANBIX_URL = 'http://lan-site.test:41481'" in content and "LANG = 'es'" in content
     assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "#__TEXTS__#" not in content
     compile(content, "Alanbix-Pilote.sh", "exec")   # valid Python as handed out
+    # the launcher starts no game without xrandr and says nothing: the script looks for it and says so
+    assert "shutil.which('xrandr')" in content and "launcher_needs_xrandr" in content
     code = content.split("CODE = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
 
