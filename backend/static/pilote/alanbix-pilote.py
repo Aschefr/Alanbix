@@ -313,7 +313,7 @@ class Pilote:
         # Not asked twice: what an earlier run opened is in its saved state. The firewall's own settings are not
         # read here: reading them may ask for the administrator's password, before the player agreed to anything.
         state = self.read_state() or {}
-        ufw = subnet if enabled and shutil.which('ufw') and state.get('ufw') != subnet else ''
+        ufw = subnet if enabled and shutil.which('ufw') and subnet not in (state.get('ufw'), state.get('ufw_seen')) else ''
         firewalld = ''
         if subnet and shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active':
             if subnet not in (state.get('firewalld'), state.get('firewalld_seen')):
@@ -345,8 +345,17 @@ class Pilote:
                         ['nmcli', 'connection', 'modify', plan['uuid'], 'ipv4.method', 'auto', 'ipv4.addresses', '', 'ipv4.gateway', '', 'ipv4.dns', ''])
             self.change(T['log_renew'].format(plan['lan']), ['nmcli', 'connection', 'up', plan['uuid']])
         if plan['ufw']:
-            self.change(T['log_ufw_allow'].format(plan['ufw']), ['ufw', 'allow', 'from', plan['ufw'], 'comment', 'Alanbix Pilote'], root=True)
-            state['ufw'] = plan['ufw']
+            # One command, so one question for the rights. It looks first, with those rights: the rule of an
+            # earlier run (it carries this script's name) is taken back as its own, one the player had set
+            # themself (exit 9) stays theirs, and the cleaning will not take it away.
+            rule = 'ufw allow from ' + plan['ufw']
+            script = ('ufw show added | grep -Fqx "{0} comment \'Alanbix Pilote\'" && exit 0; '
+                      'ufw show added | grep -Eq "^{1}( comment .*)?$" && exit 9; '
+                      '{0} comment "Alanbix Pilote"').format(rule, rule.replace('.', '[.]'))
+            if ARGS.simulation or run_as_root(['sh', '-c', script], fine=(0, 9)) == 0:
+                self.log = self.log + [T['log_ufw_allow'].format(plan['ufw'])]
+                state['ufw'] = plan['ufw']
+            state['ufw_seen'] = plan['ufw']
             self.write_state(state)
         if plan['firewalld']:
             # Its "trusted" zone, now and after a restart: one command, so one question for the rights. It looks

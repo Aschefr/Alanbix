@@ -113,9 +113,19 @@ async def server_statuses(db: Session, config: dict) -> dict:
     return {str(key).lower(): STATUSES.get(value, "unknown") for key, value in data.items()}
 
 
+NO_ANSWER = "no answer from LANCommander"
+
+
 async def _send_command(db: Session, config: dict, server_id: str, text: str) -> str:
     """'' when the server took the command, else why not."""
-    result = await _admin_json(db, config, dict, "POST", f"/api/Server/{server_id}/Command", {"text": text})
+    try:
+        result = await _admin_json(db, config, dict, "POST", f"/api/Server/{server_id}/Command", {"text": text})
+    except ServerError as exc:
+        if exc.code == "forbidden":
+            raise
+        # LANCommander was just asked for this server's state and answered: what fails here is this command
+        # (seen with an RCON console whose server never ends its answer, the call then never returns)
+        return NO_ANSWER
     return "" if result.get("sent") else str(result.get("error") or "not sent")
 
 
@@ -259,7 +269,7 @@ async def _configure(db: Session, config: dict, row: models.LanCommanderMatchSer
     for command in commands:
         for attempt in range(COMMAND_TRIES):
             problem = await _send_command(db, config, row.lc_server_id, command)
-            if not problem:
+            if not problem or problem == NO_ANSWER:   # a call that got no answer already took its time: not again
                 break
             await asyncio.sleep(COMMAND_PAUSE)
         if problem:
