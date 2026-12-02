@@ -7,6 +7,7 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
 	import { t, shippedText } from '$lib/i18nStore';
+	import { fmtPts } from '$lib/utils';
 	import { wsMessageStore } from '$lib/ws';
 	import AdminAIQueueList from './AdminAIQueueList.svelte';
 	import AdminAIBehaviour from './AdminAIBehaviour.svelte';
@@ -694,7 +695,7 @@
 		<h2 class="admin-section-title" id="gs-tournaments" data-gsection>
 			<span class="ss-icon"><Icon name="trophy" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_tournaments')}</span>
-			<span class="ss-sum">{defaultPts.pts_winner} · {defaultPts.pts_second} · {defaultPts.pts_third}</span>
+			<span class="ss-sum">{$fmtPts(defaultPts.pts_winner)} · {$fmtPts(defaultPts.pts_second)} · {$fmtPts(defaultPts.pts_third)}</span>
 		</h2>
 		<div class="sc glass sc-full">
 			<div class="sc-head">
@@ -1160,7 +1161,7 @@
 		<h2 class="admin-section-title" id="gi-model" data-gsection>
 			<span class="ss-icon"><Icon name="settings" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_model_cfg')}</span>
-			<span class="ss-sum">{iaConfig.temperature} · {iaConfig.context_window}</span>
+			<span class="ss-sum">{$fmtPts(iaConfig.temperature)} · {iaConfig.context_window}</span>
 		</h2>
 		<!-- Configuration du Modèle -->
 		<div class="sc glass sc-full sc-bare">
@@ -1584,7 +1585,7 @@
 	.admin-section-title:first-child { margin-top: 0; }
 	.ss-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.admin-section-title { padding-right: 0.35rem; }
-	.ss-sum { margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-main); font-size: 0.78rem; font-weight: 600; color: var(--text-dim); }
+	.ss-sum { margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
 	.ss-dot { margin-left: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
 	.ss-dot.on { background: var(--success); opacity: 1; box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); }
 	#gs-danger { scroll-margin-top: 4.5rem; }
