@@ -41,6 +41,7 @@ An administrator can also **hide a tournament** (eye icon, or `Hide from players
   * Losers from `WB Round K (K >= 2)` go to Losers round `LB Round 2*(K-1)`.
 * The **Grand Final (GF)** pits the undefeated winner of the Winners Bracket against the surviving winner of the Losers Bracket.
 * *Display Note*: The Grand Final round is labeled `🏆 FINAL` with a gold style and increased margin to visually distinguish it. Empty Losers rounds are automatically hidden from the DOM.
+* **Projector, "Matches to play" view**: between the brackets and the information page, the Projector lists the ready matches of the running tournaments, that is those whose opponents are all known and whose score is not in yet. Each player is called to one match at a time: in a championship, where every match is known from the start, only their next match is shown. When a match has a server ([LANCommander link](lancommander.md)), its name and address are written on the line, and those matches come first. The view is skipped when no match is to be played, and hidden tournaments are left out.
 * **Spectator / Dashboard View**: To prevent horizontal compression on standard resolutions, the Winners Bracket and Losers Bracket are displayed as separate layers, stacked vertically on the Spectator view.
 
 ![Double Elimination](../../../screenshots/en/tournament_double_elim.png)

@@ -44,7 +44,8 @@ Nommé en clin d'œil à *Alambix* de l'univers d'Astérix — une machinerie co
 - **Avatars personnalisés** : Importation d'une image de profil avec un mini-éditeur visuel intégré (zoom, rognage/déplacement, couleur de fond pour les PNG transparents et choix de la forme de l'avatar : cercle, carré arrondi ou carré pur). La forme choisie est automatiquement propagée à travers toutes les pages du projet (sidebar, chats, brackets, plan 2D, etc.).
 
 ### 📽️ Mode Spectateur (Projecteur)
-- **Cycle automatique 5 vues** : Classement → Équipes → Plan de salle → Bracket → Infos.
+- **Cycle automatique 6 vues** : Classement → Équipes → Plan de salle → Bracket → Matchs à jouer → Infos.
+- **Matchs à jouer** : les matchs auxquels les joueurs sont appelés, un par joueur, avec l'adresse du serveur quand le match en a un.
 - **Fonds d'écran cinématiques** : Images de jeux en plein écran avec effet de vignetage.
 - **Contrôles clavier** : ← → (naviguer), Espace (pause/reprendre).
 - **Actualisation WebSocket** : Rafraîchissement automatique au moindre changement de score.

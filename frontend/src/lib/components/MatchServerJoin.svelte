@@ -26,7 +26,8 @@
 		<span class="msj-icon"><Icon name={server.status === 'failed' ? 'alert-triangle' : 'server'} size={15} /></span>
 		<span class="msj-text">
 			{#if server.status === 'running'}
-				<span class="msj-name">{$t('match_server_on', { server: server.name })}</span>
+				<!-- manual: an address an organiser typed, for a server LANCommander does not run -->
+				<span class="msj-name">{server.manual ? $t('match_server_at') : $t('match_server_on', { server: server.name })}</span>
 				<span class="msj-address">{address}</span>
 			{:else if server.status === 'starting'}
 				<span class="msj-name">{$t('match_server_starting', { server: server.name })}</span>

@@ -37,6 +37,12 @@ The app is set up through the server connection dialog (from Settings or at firs
 3. **Offline Demo Mode (for stores & tests)**:
    - Explore the whole dashboard with simulated data (matches, messages, trophies) without a running server.
 
+**When Alanbix runs in Docker.** Inside a container Alanbix only sees its own internal address (172.x), which nobody in the room can reach. Three things to know:
+
+- the probe of port `41481` works as it is: the answer names the address the application reached the server at;
+- for the UDP answer (port `42424`), publish that port (`-p 42424:42424/udp`, already in `docker-compose.prod.yml`) and give the machine's address in the `ALANBIX_LAN_IP` variable (for example `ALANBIX_LAN_IP=192.168.1.50`). Without it, the UDP answer names the container's internal address;
+- the mDNS announcement does not leave a container on a "bridge" network: it needs the host's network (`network_mode: host`).
+
 ---
 
 ## 3. Native Notifications on a 100% Local LAN

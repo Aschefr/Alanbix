@@ -17,8 +17,22 @@ DISCOVERY_UDP_PORT = int(os.getenv("ALANBIX_DISCOVERY_UDP_PORT", "42424"))
 APP_HTTP_PORT = int(os.getenv("PORT", "41481"))
 
 
+def _ipv4(text) -> Optional[str]:
+    """text when it is an IPv4 address, else None."""
+    try:
+        socket.inet_aton(str(text))
+    except (OSError, TypeError, ValueError):
+        return None
+    return str(text) if str(text).count(".") == 3 else None
+
+
 def get_local_ip() -> str:
-    """Détermine l'adresse IP locale principale du serveur sur le LAN."""
+    """Détermine l'adresse IP locale principale du serveur sur le LAN.
+    In a container on a bridge network the process only sees the container's own address (172.x), which
+    nobody on the LAN can reach: ALANBIX_LAN_IP names the host's address there."""
+    forced = _ipv4(os.getenv("ALANBIX_LAN_IP", "").strip())
+    if forced:
+        return forced
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.settimeout(0.5)
@@ -43,15 +57,18 @@ def get_app_version() -> str:
     return "1.20.0"
 
 
-def get_discovery_payload(event_name: str = "Alanbix LAN", lan_wifi_ssids: list = None) -> dict:
-    """Construit la charge utile JSON d'identification du serveur Alanbix."""
+def get_discovery_payload(event_name: str = "Alanbix LAN", lan_wifi_ssids: list = None, reached_host: str = None) -> dict:
+    """Construit la charge utile JSON d'identification du serveur Alanbix.
+    reached_host: the host of the request being answered. When it is an IP address, it is by definition
+    one the client can reach, which the address read from inside a container is not."""
     hostname = socket.gethostname()
+    ip = _ipv4(os.getenv("ALANBIX_LAN_IP", "").strip()) or _ipv4(reached_host) or get_local_ip()
     return {
         "app": "Alanbix",
         "id": "com.amifystudio.alanbix",
         "name": event_name or f"Alanbix ({hostname})",
         "hostname": hostname,
-        "ip": get_local_ip(),
+        "ip": ip,
         "port": APP_HTTP_PORT,
         "version": get_app_version(),
         "status": "ok",

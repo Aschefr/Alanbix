@@ -334,6 +334,17 @@ class LanCommanderAccount(Base):
     expires_at = Column(DateTime, nullable=True)
 
 
+class LanCommanderPcLink(Base):
+    """A PC Alanbix Pilote has set up for a player. It keeps a token (only its hash is stored here) and may
+    come back without a new code, until its cleaning after the LAN or a long time without use."""
+    __tablename__ = "lancommander_pc_links"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash = Column(String, unique=True, index=True)
+    created_at = Column(DateTime, default=utcnow)
+    used_at = Column(DateTime, default=utcnow)
+
+
 class LanCommanderMatchServer(Base):
     """The LANCommander game server a match is played on, started by Alanbix and stopped once the score is in."""
     __tablename__ = "lancommander_match_servers"

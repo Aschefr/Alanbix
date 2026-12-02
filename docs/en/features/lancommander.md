@@ -24,6 +24,8 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 
 ## 🔗 Linking Alanbix to LANCommander
 
+![LANCommander link settings](../../../screenshots/en/lancommander_settings.png)
+
 In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block:
 
 1. Enter the server address.
@@ -68,6 +70,10 @@ A green tick: it is in place. A triangle: it works, but something will get in so
 
 ## 🧑‍💻 For the player: the "Getting ready" page
 
+![Getting ready page](../../../screenshots/en/lancommander_preparation.png)
+
+![Getting ready on a phone](../../../screenshots/en/mobile_lancommander_preparation.png)
+
 The **Get ready** page shows three blocks:
 
 * **My tournaments**: the number of games to get ready. Only the open or running tournaments the player is in count, alone or in a team.
@@ -83,6 +89,8 @@ These links work as soon as Alanbix Pilote is done, even if the launcher has nev
 ---
 
 ## 🎚️ For the organisers: "Players getting ready"
+
+![Live control: players getting ready and match servers](../../../screenshots/en/lancommander_regie.png)
 
 In **Administration**, **Live control** tab, the **Players getting ready** block shows as soon as the link is on. It lists the players who are in an open or running tournament whose game is linked to LANCommander, those who need an organiser first:
 
@@ -159,14 +167,30 @@ Good to know:
 * a server LANCommander could not stop stays with its match, marked "stopped or in error": Alanbix tries the stop again by itself and does not give it to another match meanwhile;
 * when LANCommander no longer answers, the block stays on screen with the message and the servers already given;
 * a free-for-all is over once all its scores are in (a 0 counts), or once you move on to the next round;
-* "match settings not received": the server runs and can be joined, but its console did not take the commands. The resend button sends them again;
+* "match settings not received": the server runs and can be joined, but its console did not take the commands, or LANCommander gave no answer when they were sent. The resend button sends them again;
 * the address shown to the players is the one typed in the server's page (Host and Port). Without a Host, it is the address of the LANCommander server.
 
+### An address given by hand
+
+Not every server goes through LANCommander: a machine in the room hosting the game, a server started elsewhere. In the **Match servers** block, each ready match has a **Give an address** button (a link icon next to "Start a server"). Write the address and the port, for example `192.168.1.50:27015`, then confirm.
+
+* The players of the match get the address, the notification and the **Join the match** button, as for a LANCommander server.
+* Alanbix starts nothing, sends no command and stops nothing: it keeps the address until the score comes in. The cross takes it off before that.
+* The ready matches of a linked game that has no server in LANCommander sit under a folded line, "Ready matches of games without a LANCommander server": the block therefore shows for them too.
+* The address is a name or an IPv4 address followed by its port. It is written into the link handed to the launcher: Alanbix refuses any other character.
+* The last address typed for a game is offered for the next match, as long as the page stays open.
+
 ### For the player
+
+![Join the match button on the home page](../../../screenshots/en/lancommander_join.png)
 
 Under their ready match, the player sees "Your match is played on…", the address of the server, and the **Join the match** button. The button starts the game through the LANCommander launcher of their PC, straight on the server. On a phone, only the address is shown. The player also gets a "Server ready" notification.
 
 A tournament's page shows, above the bracket, the servers of its current matches: everyone sees which match is played where, and the players of a match find the **Join the match** button there too.
+
+On the **Projector**, the "Matches to play" view shows the matches being called, with the name and address of the server for those that have one.
+
+![Projector: matches to play](../../../screenshots/en/spectator_matches.png)
 
 The AI assistant knows as well: on a LAN linked to LANCommander, it knows the games go through the Get ready page, how many the player has installed, and which server their match is played on. A player can ask it "where is my match played?".
 
@@ -174,7 +198,7 @@ The AI assistant knows as well: on a LAN linked to LANCommander, it knows the ga
 
 ## 🚀 Alanbix Pilote
 
-The downloaded file already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. Alanbix offers the one for the player's system:
+The downloaded file already holds the address of Alanbix, the player's language and a code valid for ten minutes, once. The player has nothing to type. Alanbix offers the one for the player's system:
 
 * **Windows**: `Alanbix-Pilote.cmd`, a PowerShell script. The player starts it with a double-click and has nothing to type.
 * **Linux**: `Alanbix-Pilote.sh`, a Python script. The player opens a terminal in the file's folder and types `bash Alanbix-Pilote.sh` (see "On Linux").
@@ -183,12 +207,16 @@ Both can be read in any text editor and do the same thing, with the same window.
 
 What it does, in order:
 
-1. **Connecting to Alanbix**: it trades its code for the player's session and the list of their games.
+1. **Connecting to Alanbix**: it gets the player's session and the list of their games, with the file's code, or without it on a PC already set up (see below).
 2. **LAN network**: it lists what it offers to change and waits for the player's agreement (see below).
 3. **Game launcher**: it downloads it from the LANCommander server, installs it in the player's profile, asks where the games should go and puts a shortcut on the Desktop.
 4. **Games of your tournaments**: it signs the launcher in to the player's account, without a password, and has it install each game. The window shows how far each game is as a percentage, and "Getting ready" follows it ten points at a time.
 
-If the code has expired, the window asks for a new one: the player gets it on "Getting ready", with the link **Alanbix Pilote asks for a code**.
+**No code to type.** A PC Alanbix Pilote has already set up keeps what it needs to come back by itself: starting the file again, even days later, goes on without asking anything. That token sits next to the launcher, which already keeps the player's session; the cleaning that removes the launcher removes it too, and it stops working after thirty days without use.
+
+When the file's code is no longer valid and the PC was never set up (a file started more than ten minutes after its download, for instance), Alanbix Pilote opens the "Getting ready" page in the browser: it shows a four-character word, the same as in its window, and the **Allow this PC** button. One click, and the window goes on. If the page asks to sign in, the player signs in, then clicks **Open the page again** in the window. Without a window (a terminal on Linux), the address to open and the word are printed in the terminal.
+
+The word is the guard: a player who receives a link to that page without having started Alanbix Pilote sees that word nowhere on their side, and must refuse. The request is valid for ten minutes and serves once.
 
 The player can start Alanbix Pilote again at any time, for example after joining another tournament: games already installed are not downloaded again.
 
@@ -229,7 +257,7 @@ It needs `python3`, present on almost every distribution. Alanbix Pilote shows i
 
 What differs from Windows:
 
-* **Network**: the step only works with NetworkManager. It switches the other connections off (Wi-Fi, VPN), one box per connection, replaces a fixed address by an automatic one, and opens the active firewall, `ufw` or `firewalld` ("trusted" zone), to the PCs of the LAN network. Only that last point asks for the administration password. A Linux firewall knows no programs: once open to the LAN network, it lets the games installed later in as well. When there is nothing to change, the step says so and asks nothing.
+* **Network**: the step only works with NetworkManager. It switches the other connections off (Wi-Fi, VPN), one box per connection, replaces a fixed address by an automatic one, and opens the active firewall, `ufw` or `firewalld` ("trusted" zone), to the PCs of the LAN network. Only that last point asks for the administration password, once you have agreed. An opening you had already set yourself in the firewall is not removed by the cleaning. A Linux firewall knows no programs: once open to the LAN network, it lets the games installed later in as well. When there is nothing to change, the step says so and asks nothing.
 * **Launcher**: it is installed in `~/.local/share/LANCommander/LANCommander.Launcher`, with a **LANCommander** entry in the applications menu. No Desktop shortcut.
 * **Links**: the `lancommander://` links are declared to the desktop. Alanbix Pilote makes that file read-only, because the launcher writes it again each time it opens, in a way that makes it lose its session when started from a browser; the launcher then notes a harmless error in its log.
 * **Games folder**: `~/LAN games` by default.
@@ -250,7 +278,7 @@ Only what the launcher and Alanbix Pilote put on the PC is removed. A games fold
 
 The cleaning works without Alanbix, so also once back home: the player starts their Alanbix Pilote file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
 
-Done at the LAN, right after the setup, the cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". Done later, by starting the file again, it is not: the file's code is no longer valid.
+The cleaning is reported to Alanbix: "Getting ready" shows the steps concerned as "Cleaned up after the LAN". On a PC already set up, starting the file again first redoes the setup (a few seconds when everything is in place), then offers the cleaning. If Alanbix no longer answers (back home), the cleaning is still offered, without being reported.
 
 The player's LANCommander account stays on the server: running Alanbix Pilote at the next LAN installs everything again.
 
@@ -284,18 +312,20 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 | "LANCommander refused the request" | Sign-ups are open in LANCommander, without approval by an administrator. |
 | Games stay "To install" although they are installed | The webhook: address, secret, the three events, and LANCommander's log. |
 | The launcher asks for the server address again | It was installed some other way than by Alanbix Pilote, in another folder. Start Alanbix Pilote again. |
-| The "Match servers" block does not show in Live control | In LANCommander, the server is attached to the linked game; in Alanbix's settings, Alanbix's account is an administrator of LANCommander. |
+| The "Match servers" block does not show in Live control | It shows when a linked game has a server in LANCommander, or a match ready to play. For the servers: in LANCommander, the server is attached to the linked game; in Alanbix's settings, Alanbix's account is an administrator of LANCommander. |
 | "Join the match" opens the launcher without starting the game | The game is installed on that PC, and it has in LANCommander an action of type Join with `{ServerHost}` and `{ServerPort}`. |
 | On Linux, a click on a link to the launcher does nothing | A browser installed as a snap or a flatpak (Ubuntu's Firefox) goes through the desktop "portal" to open another program. Install `xdg-desktop-portal` and its companion for your desktop (`xdg-desktop-portal-gtk` for example), then start the browser again. Full desktops ship it. |
+| On Linux, the launcher opens but the game does not start, with no message | The LANCommander launcher reads the screens with the `xrandr` program before it starts a game, and gives up silently when it is missing (seen with LANCommander 2.2.1 on Fedora 45, which does not ship it). Alanbix Pilote says so at the end of the setup. Install it: `sudo dnf install xrandr` on Fedora, `sudo apt install x11-xserver-utils` on Ubuntu and Debian. |
+| The Alanbix Pilote window shows something odd, or a button does nothing | An error in the display no longer closes the window nor stops the setup. On Windows it is written to the file `%TEMP%\AlanbixPilote-errors.log`; on Linux it shows in the terminal the file was run from. Send that text along if you report the problem. |
 | Alanbix Pilote fails at "Game launcher" without Internet | The launcher is not stored on the LANCommander server (see "What you need"). |
 
 ---
 
 ## ⚠️ Known limits
 
-* The match servers were tried with LANCommander 2.2.1 and fake servers (a program that reads its console): start, commands received, stop when the score comes in, the "by itself" mode. Not with a real game server nor over RCON. The "Join the match" button was tried with the real launcher on Linux (Firefox) and on Windows 10 (Firefox and Edge), with the launcher closed or already open; the browser first asks whether it may open the launcher.
-* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window, then from Firefox (downloading Alanbix Pilote, links to the launcher); `firewalld` was installed there for the trial. Other distributions (Fedora for example, where `firewalld` is the stock firewall), other browsers and Wi-Fi were not tried.
+* The match servers were tried with LANCommander 2.2.1: start, commands received, stop when the score comes in, the "by itself" mode. First with fake servers (a program that reads its console), then with a real game, Xonotic 0.8.6: LANCommander starts its dedicated server, the server takes the match's name and the number of players Alanbix sends, and "Join the match" opens the game connected to that server (tried on Linux). Over RCON, the commands reach a server that follows Source's RCON protocol; with the Cuberite server, whose RCON departs from it, LANCommander 2.2.1 never returned: try your game's commands before the LAN. The "Join the match" button was tried with the real launcher on Linux (Firefox) and on Windows 10 (Firefox, Edge and Chrome), with the launcher closed or already open; the browser first asks whether it may open the launcher.
+* On Linux, the trial was run on Ubuntu 24.04 (XFCE desktop) and on Fedora 45 (XFCE desktop, then GNOME 51 in a Wayland session): from a terminal and with the window, and from Firefox (downloading Alanbix Pilote, links to the launcher, "Join the match"). On Ubuntu, `firewalld` was installed for the trial. On Fedora, `firewalld` is the stock firewall (`public` zone) and SELinux stayed on. The prompt for the administration password was seen on GNOME, and refusing it was tried; the path where the password is typed was only tried with a `sudo` that asks nothing. The KDE desktop, other browsers and Wi-Fi were not tried.
 * On Windows, the watch on the games folder was tried with programs copied into a test game's folder, not with a second game installed from the launcher. It only sees the games folders the launcher knows when Alanbix Pilote runs: after changing the folder in the launcher, start Alanbix Pilote again.
 * A game's percentage is an estimate: the launcher says nothing while it installs, so Alanbix Pilote compares the room taken on the games disk with the size the server gives. Another program writing on that disk at the same moment blurs it, and a game reinstalled over its own files stays near 0%. Without a known size, or with games kept on a network folder, the window only says "game 2 of 3".
-* The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.
+* Alanbix Pilote installed a test game with no prerequisites and, on Linux, a real 1.2 GB game (Xonotic). LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote. On Windows, the network step was tried on a PC with two network cards: the card that leads to the server is kept, the other one switched off, then brought back by the cleaning.
 * LANCommander moves fast. After a server update, run a full trial with one PC before the LAN.

@@ -80,6 +80,8 @@ def server(monkeypatch):
     monkeypatch.setattr(lc, "_client", fake.client)
     lc_router._pairing_codes.clear()
     lc_router._pairing_failures.clear()
+    lc_router._approvals.clear()
+    lc_router._spent_codes.clear()
     lc_router._pilote_tokens.clear()
     lc_router._pilote_progress.clear()
     return fake
@@ -370,6 +372,8 @@ def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_se
     assert "__WATCH__" not in content and content.count("$WatchScript = @'\r\n") == 1
     watch = content.split("$WatchScript = @'\r\n")[1].split("\r\n'@\r\n")[0]
     assert "New-NetFirewallRule" in watch and "ReparsePoint" in watch and "\r\n'@" not in watch
+    # with errors set to stop, an error in one refresh would end the window: the timer goes through the guard
+    assert "$Timer.Add_Tick({ Invoke-Safely 'refresh' { Update-Window } })" in content
 
     code = content.split("$Code = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
@@ -396,6 +400,12 @@ def test_pilote_for_linux_is_a_script_python_reads_with_the_same_texts(client, d
     assert "ALANBIX_URL = 'http://lan-site.test:41481'" in content and "LANG = 'es'" in content
     assert "__ALANBIX_URL__" not in content and "__CODE__" not in content and "#__TEXTS__#" not in content
     compile(content, "Alanbix-Pilote.sh", "exec")   # valid Python as handed out
+    # the launcher starts no game without xrandr and says nothing: the script looks for it and says so
+    assert "shutil.which('xrandr')" in content and "launcher_needs_xrandr" in content
+    # a code only works once: "Try again" after a later step failed goes on from the answer it already has
+    assert "setup = self.setup" in content and "self.setup = setup" in content
+    # an error in one refresh of the window must not end its timer: the window would stay frozen
+    assert "GLib.timeout_add(150, safe_tick)" in content
     code = content.split("CODE = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
 

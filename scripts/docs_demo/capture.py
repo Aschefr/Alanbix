@@ -5,13 +5,21 @@
 
 Light theme, 1440x900 on desktop. Needs `pip install playwright pillow` and a browser
 (`playwright install chromium`, or point CHROMIUM_PATH at an existing one).
+
+The screenshots of the optional LANCommander link come last: the link is switched on for them (against the
+stand-in server run.py starts) and off again. They leave notifications behind: start run.py again before
+taking the other screenshots anew.
 """
+import hashlib
+import hmac
 import io
 import json
 import os
 import sys
+import time
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 from PIL import Image
@@ -22,6 +30,12 @@ PORTS = {"fr": 41590, "en": 41591}
 PASSWORD = "demo-only-password"
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 412, "height": 892}
+# The stand-in LANCommander of the demo (mock_lancommander.py, inside the demo container)
+LC_URL = "http://lancommander.lan:1337"
+LC_GAMES = {"Iron Arena": "6f1c2a10-0000-4000-8000-000000000001", "Neon Drift": "6f1c2a10-0000-4000-8000-000000000002",
+            "Goal Rush": "6f1c2a10-0000-4000-8000-000000000003", "Kart Frenzy": "6f1c2a10-0000-4000-8000-000000000004"}
+LC_SHOTS = {"lancommander_preparation", "lancommander_join", "lancommander_settings", "lancommander_regie",
+            "spectator_matches", "mobile_lancommander_preparation"}
 
 
 def token(base, name):
@@ -33,6 +47,74 @@ def token(base, name):
 def api(base, tok, path):
     req = urllib.request.Request(base + path, headers={"Accept": "application/json", "Authorization": "Bearer " + tok})
     return json.load(urllib.request.urlopen(req))
+
+
+def call(base, tok, method, path, body=None, headers=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(base + path, data=data, method=method, headers={
+        "Accept": "application/json", "Content-Type": "application/json",
+        **({"Authorization": "Bearer " + tok} if tok else {}), **(headers or {})})
+    with urllib.request.urlopen(req) as res:
+        raw = res.read()
+    return json.loads(raw) if raw else None
+
+
+def lancommander_on(base):
+    """Switches the LANCommander link on and plays a LAN under way: games tied, players at various stages
+    of Alanbix Pilote, one match on a game server and one on an address typed by hand."""
+    admin = token(base, "Admin")
+    secret = call(base, admin, "PUT", "/lancommander/config", {"enabled": True, "url": LC_URL})["webhook_secret"]
+    games = {g["name"]: g["id"] for g in api(base, admin, "/tournaments/games")}
+    for name, lc_id in LC_GAMES.items():
+        call(base, admin, "PUT", f"/lancommander/games/{games[name]}", {"lancommander_id": lc_id})
+    call(base, admin, "PUT", f"/lancommander/games/{games['Iron Arena']}/servers",
+         {"commands": 'hostname "{tournament} : {match}"\nmaxplayers {players}'})
+
+    def installed(player, game):
+        """What LANCommander reports once a game is installed, signed as it signs it."""
+        body = json.dumps({"eventType": "launcher.game.install.completed", "targetId": LC_GAMES[game],
+                           "actorId": str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{player}.lancommander.demo"))}).encode()
+        stamp = str(int(time.time()))
+        signature = "sha256=" + hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+        req = urllib.request.Request(base + "/lancommander/webhook", data=body, method="POST", headers={
+            "Content-Type": "application/json", "X-LANCommander-Timestamp": stamp, "X-LANCommander-Signature": signature})
+        urllib.request.urlopen(req).read()
+
+    # Alanbix Pilote, as each player's PC would report it: (network, launcher, games), then the games installed
+    stages = {
+        "PixelHunter": (("done", "done", "done"), "all"),
+        "LaserCat": (("done", "done", "done"), "all"),
+        "ShadowNinja": (("done", "done", "done"), "all"),
+        "BlazeRunner": (("done", "done", "running"), "first"),
+        "NightHawk": (("failed", None, None), None),
+        "IcePhoenix": (("skipped", "done", "done"), "all"),
+    }
+    for player, (steps, games_done) in stages.items():
+        tok = token(base, player)
+        code = call(base, tok, "POST", "/lancommander/pairing")["code"]
+        setup = call(base, None, "POST", "/lancommander/setup", {"code": code})
+        for step, state in zip(("network", "launcher", "games"), steps):
+            if state:
+                call(base, None, "POST", "/lancommander/progress", {"token": setup["report_token"], "step": step, "state": state})
+        wanted = [g["name"] for g in setup["games"]]
+        for game in (wanted if games_done == "all" else wanted[:1] if games_done == "first" else []):
+            installed(player, game)
+
+    # Game servers: PixelHunter's match on a LANCommander server, another one on an address typed by hand
+    if api(base, admin, "/lancommander/match-servers")["servers"]:
+        return   # already given by an earlier run of this script
+    waiting = api(base, admin, "/lancommander/servers")["waiting"]
+    mine = next((w for w in waiting if w["has_servers"] and "PixelHunter" in w["label"]), None)
+    if mine:
+        call(base, admin, "POST", "/lancommander/match-servers", {k: mine[k] for k in ("tournament_id", "s", "r", "m")})
+    other = next((w for w in waiting if not w["has_servers"]), None)
+    if other:
+        call(base, admin, "POST", "/lancommander/match-servers",
+             {**{k: other[k] for k in ("tournament_id", "s", "r", "m")}, "address": "192.168.1.60:7777"})
+
+
+def lancommander_off(base):
+    call(base, token(base, "Admin"), "PUT", "/lancommander/config", {"enabled": False, "url": LC_URL})
 
 
 class Shots:
@@ -153,9 +235,27 @@ def run(s):
     s.shot("mobile_tournament", f"/dashboard/tournaments/{t['Iron Arena Showdown']}", viewport=PHONE)
     s.shot("mobile_messages", f"/dashboard/players?chat={s.users['LaserCat']}", viewport=PHONE, wait=2500)
 
+    # The optional LANCommander link, last: it changes the menu and the home page of everyone
+    if not s.only or s.only & LC_SHOTS:
+        lancommander_on(s.base)
+        try:
+            s.shot("lancommander_preparation", "/dashboard/preparation")
+            s.shot("lancommander_join", "/dashboard")
+            s.shot("lancommander_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "general"), viewport=tall, wait=2500,
+                   then=lambda p: (p.get_by_text("Vérifier le lien" if fr else "Check the link").first.click(), p.wait_for_timeout(2500),
+                                   p.locator(".lc").first.scroll_into_view_if_needed()))
+            s.shot("lancommander_regie", "/dashboard/admin", user="Admin", storage=admin_tab("regie"), viewport=tall, wait=2500,
+                   then=scroll_to(".pb-counts"))
+            # By its dot: the arrow key would first walk through every running tournament of the bracket view
+            s.shot("spectator_matches", "/spectator", user="Admin", wait=2500,
+                   then=lambda p: (p.keyboard.press("Space"), p.locator(".nav-dot").nth(4).click(), p.wait_for_timeout(900)))
+            s.shot("mobile_lancommander_preparation", "/dashboard/preparation", viewport=PHONE)
+        finally:
+            lancommander_off(s.base)
+
 
 def main(lang, *only):
-    base = f"http://localhost:{PORTS[lang]}"
+    base = f"http://127.0.0.1:{PORTS[lang]}"
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
         shots = Shots(browser, base, lang, set(only))

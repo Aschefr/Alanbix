@@ -38,7 +38,7 @@
 				<Icon name={s.status === 'failed' ? 'alert-triangle' : 'server'} size={14} />
 				<span class="tms-match">{s.label}</span>
 				<span class="tms-server">
-					{#if s.status === 'running'}{s.name} · {s.port ? `${s.host}:${s.port}` : s.host}
+					{#if s.status === 'running'}{s.manual ? '' : `${s.name} · `}{s.port ? `${s.host}:${s.port}` : s.host}
 					{:else if s.status === 'starting'}{$t('match_server_starting', { server: s.name })}
 					{:else}{$t('match_server_failed', { server: s.name })}{/if}
 				</span>

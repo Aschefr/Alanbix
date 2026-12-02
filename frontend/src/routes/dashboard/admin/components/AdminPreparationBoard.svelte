@@ -46,7 +46,7 @@
 		}
 		if (p.state === 'running') {
 			const step = ['games', 'launcher', 'network'].find(s => p.steps?.[s]?.state === 'running');
-			return step ? `${$t(`prep_pilote_step_${step}`)} : ${p.steps[step].detail || $t('prep_pilote_state_running')}` : $t('prep_pilote_state_running');
+			return step ? $t('prep_board_step_state', { step: $t(`prep_pilote_step_${step}`), state: p.steps[step].detail || $t('prep_pilote_state_running') }) : $t('prep_pilote_state_running');
 		}
 		if (p.state === 'todo') return p.account ? $t('prep_board_todo_started', { done: p.installed, total: p.total }) : $t('prep_board_todo_never');
 		return $t('prep_board_ready', { total: p.total });
