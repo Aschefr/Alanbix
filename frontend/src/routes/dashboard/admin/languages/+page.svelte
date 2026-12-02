@@ -1203,14 +1203,13 @@
 		cursor: pointer;
 		text-align: left;
 		transition: background 0.12s;
-		border-left: 3px solid transparent;
 	}
 	.sidebar-item:hover {
 		background: var(--hover-tint);
 	}
 	.sidebar-item.active {
-		background: var(--hover-tint);
-		border-left-color: var(--accent);
+		background: var(--accent-soft);
+		color: var(--accent);
 		font-weight: 600;
 	}
 	.sidebar-icon { font-size: 0.9rem; flex-shrink: 0; }

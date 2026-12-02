@@ -343,7 +343,6 @@
 	.notif-card {
 		display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.2rem;
 		border-radius: var(--radius-lg); cursor: default; transition: all 0.2s;
-		border-left: 3px solid transparent;
 	}
 	.notif-card.expandable {
 		cursor: pointer;
@@ -352,8 +351,8 @@
 		cursor: pointer; /* Unread ones can still be clicked to mark read */
 	}
 	.notif-card.unread {
-		border-left-color: var(--accent);
-		background: rgba(59,130,246,0.04);
+		border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+		background: color-mix(in srgb, var(--accent) 6%, transparent);
 	}
 	.notif-card.read { opacity: 0.85; }
 	.notif-card:hover { transform: translateX(3px); opacity: 1; }
@@ -394,7 +393,7 @@
 	.notif-delete:hover { opacity: 1; background: rgba(239,68,68,0.1); }
 
 	/* Error notification card */
-	.notif-card.error { border-left-color: #ef4444; background: rgba(239,68,68,0.04); }
+	.notif-card.error { border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: rgba(239,68,68,0.04); }
 	.notif-card.error .new-badge { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
 	.notif-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.4rem; }
 	

@@ -37,7 +37,7 @@ La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN 
 
 ![Régie](../../../screenshots/fr/admin_regie.png)
 
-Les autres onglets : **Tournois & Jeux**, **Joueurs**, **Réglages**, **Conversations IA**, **Prix & Distinctions**, **Diagnostic** et **Langues**.
+Les autres onglets : **Tournois & Jeux**, **Joueurs**, **Réglages**, **Conversations IA**, **Prix & Distinctions** et **Diagnostic**. L'onglet ouvert est souligné en bleu ; l'ambre ne sert qu'à signaler l'espace d'administration (icône du titre, mention « Organisateurs », lien du menu), les boutons y restent bleus.
 
 ---
 
@@ -72,7 +72,7 @@ Pour associer une image et un règlement aux tournois, les administrateurs gère
 
 ## 🎛️ Réglages
 
-L'onglet **Réglages** a deux parties : **Général** (Événement, Tournois, Chat & modération, Services, Zone dangereuse) et **Intelligence Artificielle** (Serveurs, Modèle, Comportement, Consignes, Connaissances). Les modifications y sont enregistrées automatiquement, et chaque option est expliquée sur place.
+L'onglet **Réglages** a une seule liste de sections, à gauche sur ordinateur et en barre défilante en haut sur téléphone : **Événement**, **Tournois**, **Chat & modération**, **Assistant IA** (qui déplie Serveurs, Modèle, Comportement, Consignes, Connaissances), **Services**, **Langues** (l'éditeur de traductions, sur ordinateur) et **Zone dangereuse**. La section visible est surlignée pendant le défilement. Les modifications sont enregistrées automatiquement, et chaque option est expliquée sur place.
 
 * **Renommage de la LAN** : Le changement est sauvegardé via `PUT /admin/config/event_name` et se met à jour en temps réel sur les dashboards de tous les participants grâce au WebSocket.
 
@@ -107,7 +107,7 @@ Aucune purge n'utilise la boîte de dialogue du navigateur (`window.confirm`) : 
 ## 📚 Base de Connaissances IA (RAG)
 
 Pour alimenter la mémoire de l'assistant IA local (RAG) :
-* **Où** : **Administration › Réglages › Intelligence Artificielle › Connaissances**. Chaque fiche est enregistrée dans la table `knowledge_base`.
+* **Où** : **Administration › Réglages › Assistant IA › Connaissances**. Chaque fiche est enregistrée dans la table `knowledge_base`.
 * **Ajouter une fiche** : le texte est indexé aussitôt pour la recherche par mots-clés, et pour la recherche par le sens si un modèle d'embedding répond. Voir [l'assistant IA](ai-assistant.md).
 * **Gérer les fiches** : modification et suppression fiche par fiche, bandeau d'état de la recherche et bouton **Réindexer les fiches**.
 * **Suggestions** : quand l'assistant ne trouve pas une réponse, il peut proposer une fiche, que l'administrateur approuve ou refuse dans l'onglet **Conversations IA**.

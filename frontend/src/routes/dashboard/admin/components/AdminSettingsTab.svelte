@@ -4,7 +4,7 @@
 	import AdminSearxngSetting from './AdminSearxngSetting.svelte';
 	import AdminLanCommander from './AdminLanCommander.svelte';
 	import { get } from 'svelte/store';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
 	import { t, shippedText } from '$lib/i18nStore';
 	import { wsMessageStore } from '$lib/ws';
@@ -134,6 +134,29 @@
 		{ id: 'gi-prompts', icon: 'pencil', label: $t('admin_ai_nav_prompts') },
 		{ id: 'gi-knowledge', icon: 'book-open', label: $t('admin_ai_nav_knowledge') }
 	];
+	// One section list for the whole settings page: the General sections, the AI assistant (its own page, whose
+	// sections show under it while it is open), the translation editor and the danger zone last.
+	$: navItems = [
+		...gSections.slice(0, 3).map(s => ({ ...s, mode: 'general' })),
+		{ id: 'ai', icon: 'bot', label: $t('admin_settings_nav_ai'), mode: 'ia', group: true },
+		...(settingsSubTab === 'ia' ? iSections.map(s => ({ ...s, mode: 'ia', sub: true })) : []),
+		{ ...gSections[3], mode: 'general' },
+		{ id: 'languages', icon: 'globe', label: $t('admin_tab_languages'), href: '/dashboard/admin/languages' },
+		{ ...gSections[4], mode: 'general', danger: true }
+	];
+	function navActive(it, sub, section) {
+		if (it.group) return sub === 'ia';
+		return (sub || 'general') === it.mode && section === it.id;
+	}
+	async function goTo(it) {
+		const target = it.group ? 'gi-servers' : it.id;
+		if ((settingsSubTab || 'general') !== it.mode) {
+			settingsSubTab = it.mode;
+			activeSection = target;
+			await tick();
+		}
+		jumpTo(target);
+	}
 	// keep the highlighted chip fully visible in the jump bar (the bar scrolls sideways on a phone)
 	function centerChip(id) {
 		if (typeof document === 'undefined') return;
@@ -175,10 +198,15 @@
 				if (performance.now() < holdUntil) return;
 				const els = [...document.querySelectorAll('.settings-view [data-gsection]')];
 				if (!els.length) return;
-				const line = node.getBoundingClientRect().bottom + 24;
+				const sc = scroller();
+				// a bar across the top (phone) hides what is under it; a list on the side (computer) does not
+				const vertical = getComputedStyle(node).flexDirection === 'column';
+				const page = sc === document.scrollingElement || sc === document.documentElement;
+				const line = vertical
+					? Math.max(0, page ? 0 : sc.getBoundingClientRect().top) + 96
+					: node.getBoundingClientRect().bottom + 24;
 				let current = els[0].id;
 				for (const el of els) if (el.getBoundingClientRect().top <= line) current = el.id;
-				const sc = scroller();
 				if (sc.scrollHeight > sc.clientHeight + 8 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6) current = els[els.length - 1].id;
 				activeSection = current;
 			});
@@ -579,29 +607,26 @@
 </script>
 
 <div class="settings-view">
-	<!-- Settings Sub-Tabs -->
-	<div class="settings-tabs">
-		<button class="stab" class:active={!settingsSubTab || settingsSubTab === 'general'} on:click={() => settingsSubTab = 'general'}>
-			<span class="stab-icon"><Icon name="settings" size={16} /></span> {$t("admin_settings_tab_general")}
-		</button>
-		<button class="stab" class:active={settingsSubTab === 'ia'} on:click={() => settingsSubTab = 'ia'}>
-			<span class="stab-icon"><Icon name="bot" size={16} /></span> {$t("admin_settings_tab_ai")}
-		</button>
-	</div>
+	<!-- Second level: one list of sections, on the side on a computer, a bar across the top on a phone -->
+	<nav class="gnav" aria-label={$t('admin_settings_nav_label')} use:spySections>
+		{#each navItems as it (it.id)}
+			{#if it.href}
+				<a class="gnav-chip desktop-only" href={it.href}><Icon name={it.icon} size={14} /><span>{it.label}</span></a>
+			{:else}
+				<button type="button" class="gnav-chip" class:sub={it.sub} class:danger={it.danger} class:active={navActive(it, settingsSubTab, activeSection)} aria-current={navActive(it, settingsSubTab, activeSection) ? 'true' : undefined} on:click={() => goTo(it)}>
+					<Icon name={it.icon} size={14} /><span>{it.label}</span>
+				</button>
+			{/if}
+		{/each}
+	</nav>
+	<div class="settings-main">
 
-	<!-- GENERAL TAB -->
+	<!-- GENERAL SETTINGS -->
 	{#if !settingsSubTab || settingsSubTab === 'general'}
 	<div class="general-top">
 		<p class="autosave-note">{$t('admin_settings_autosave_note')}</p>
 		<a class="setup-link" href="/dashboard/setup"><Icon name="play" size={14} /> {$t('setup_relaunch')}</a>
 	</div>
-	<nav class="gnav" aria-label={$t('admin_settings_tab_general')} use:spySections>
-		{#each gSections as sec (sec.id)}
-			<button type="button" class="gnav-chip" class:active={activeSection === sec.id} class:danger={sec.id === 'gs-danger'} on:click={() => jumpTo(sec.id)}>
-				<Icon name={sec.icon} size={14} /><span>{sec.label}</span>
-			</button>
-		{/each}
-	</nav>
 	<div class="stab-content">
 		<h2 class="admin-section-title" id="gs-event" data-gsection>
 			<span class="ss-icon"><Icon name="stadium" size={16} /></span>
@@ -1081,15 +1106,8 @@
 		</details>
 	</div>
 
-	<!-- IA TAB -->
+	<!-- AI ASSISTANT SETTINGS -->
 	{:else if settingsSubTab === 'ia'}
-			<nav class="gnav" aria-label={$t("admin_settings_tab_ai")} use:spySections>
-			{#each iSections as sec (sec.id)}
-				<button type="button" class="gnav-chip" class:active={activeSection === sec.id} on:click={() => jumpTo(sec.id)}>
-					<Icon name={sec.icon} size={14} /><span>{sec.label}</span>
-				</button>
-			{/each}
-		</nav>
 		<div class="stab-content">
 		{#if !iaConfig.ollama_instances?.some(i => i.enabled) && !(iaConfig.ollama_host && iaConfig.model)}
 			<p class="ai-server-notice" role="status"><Icon name="alert-triangle" size={15} /> {$t('admin_ai_no_server')}</p>
@@ -1236,6 +1254,7 @@
 		</div>
 	</div>
 	{/if}
+	</div>
 </div>
 
 {#if showPromptModal}
@@ -1244,14 +1263,9 @@
 
 <style>
 	.settings-view { display: flex; flex-direction: column; gap: 0; padding-bottom: 3rem; }
-	.settings-tabs { display: flex; gap: 0.35rem; padding: 0.35rem; background: var(--surface-sunken); border-radius: var(--radius-lg); margin-bottom: 1.5rem; border: 1px solid var(--glass-border); }
-	.stab { flex: 1; padding: 0.7rem 1rem; background: none; border: none; color: var(--text-dim); font-size: 0.85rem; font-weight: 600; font-family: var(--font-main); cursor: pointer; border-radius: var(--radius-md); transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
-	.stab:hover { color: var(--text-main); background: var(--hover-tint); }
-	.stab.active { background: var(--accent-solid); color: white; box-shadow: var(--btn-inset); font-weight: 700; }
-	.stab-icon { display: inline-flex; }
-	@media (max-width: 480px) {
-		.stab { padding: 0.6rem 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
-		.stab-icon { display: none; }
+	.settings-main { min-width: 0; container-type: inline-size; }
+	@media (min-width: 1100px) {
+		.settings-view { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1.75rem; align-items: start; }
 	}
 	.stab-content {
 		display: grid;
@@ -1260,7 +1274,7 @@
 		align-items: stretch;
 		animation: fadeIn 0.2s ease;
 	}
-	@media (min-width: 800px) {
+	@container (min-width: 760px) {
 		.stab-content {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -1547,6 +1561,16 @@
 	.gnav-chip:hover { color: var(--text-main); background: var(--hover-tint); }
 	.gnav-chip.active { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 	.gnav-chip.danger { margin-left: auto; }
+	.gnav-chip.sub { font-weight: 500; }
+	a.gnav-chip { text-decoration: none; }
+	@media (min-width: 1100px) {
+		/* on a computer the list stands on the left, still in view while the page scrolls */
+		.gnav { flex-direction: column; top: 0; gap: 0.15rem; margin: 0; padding: 0; overflow: visible; background: none; border: none; box-shadow: none; border-radius: 0; }
+		.gnav-chip { width: 100%; min-height: 36px; padding: 0.4rem 0.65rem; font-size: 0.875rem; white-space: normal; text-align: left; }
+		.gnav-chip.sub { padding-left: 2rem; font-size: 0.8125rem; min-height: 32px; }
+		.gnav-chip.danger { margin: 0.75rem 0 0; }
+	}
+	@media (max-width: 900px) { .gnav-chip.desktop-only { display: none; } }
 	.gnav-chip.danger.active { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 	.admin-section-title { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; scroll-margin-top: 4.5rem; font-family: var(--font-title); font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 1rem 0 -0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--glass-border); }
 	.admin-section-title:first-child { margin-top: 0; }

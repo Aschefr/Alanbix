@@ -103,8 +103,9 @@ def avatar(name, rng):
     return out.getvalue()
 
 
-def room_layout():
-    """Three tables of 8 seats plus the room elements, using the editor's geometry."""
+def room_layout(fr=False):
+    """Three tables of 8 seats plus the room elements, using the editor's geometry, labelled in the demo's language."""
+    names = {"Door": "Porte", "Screen": "Écran", "Kitchen": "Cuisine", "Rack": "Baie"} if fr else {}
     tables, seats = [], []
     for t, x in enumerate((80, 440, 800), start=1):
         y = 120
@@ -121,6 +122,8 @@ def room_layout():
         {"id": "F6", "type": "rack", "icon": "server", "label": "Rack", "x": 720, "y": 320, "w": 60, "h": 80, "rotation": 0},
         {"id": "F7", "type": "kitchen", "icon": "utensils", "label": "Kitchen", "x": 860, "y": 310, "w": 160, "h": 100, "rotation": 0},
     ]
+    for f in furniture:
+        f["label"] = names.get(f["label"], f["label"])
     return {"tables": tables, "seats": seats, "furniture": furniture}
 
 
@@ -191,7 +194,7 @@ def main(base, lang):
         api.call("POST", "/me/avatar", as_user=name, file=(f"{name}.png", avatar(name, rng)))
 
     # Room plan and seats (two seats stay free)
-    layout = room_layout()
+    layout = room_layout(fr)
     api.call("POST", "/room/layout", layout)
     seats = [s["id"] for s in layout["seats"]]
     for name, seat in zip(["Admin"] + names[:-1], seats):

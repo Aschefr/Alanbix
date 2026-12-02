@@ -8,11 +8,11 @@ export const tutorialStepIndex = writable(0);
 // appears when the LAN is linked to LANCommander. Texts: tutorial_<id>_title / tutorial_<id>_text.
 export const TUTORIAL_STEPS = [
 	{ id: 'tournaments', icon: 'trophy', selectors: ['a.nav-item[href^="/dashboard/tournaments"]', 'a.bottom-tab[href^="/dashboard/tournaments"]'] },
-	{ id: 'preparation', icon: 'check-circle', selectors: ['a.nav-item[href^="/dashboard/preparation"]', 'a.top-action-btn[href^="/dashboard/preparation"]'] },
+	{ id: 'preparation', icon: 'check-circle', selectors: ['a.nav-item[href^="/dashboard/preparation"]', 'a.top-action-btn[href^="/dashboard/preparation"]', '.top-more[data-prep] > .top-action-btn'] },
 	{ id: 'players', icon: 'chat', selectors: ['a.nav-item[href^="/dashboard/players"]', 'a.bottom-tab[href^="/dashboard/players"]'] },
 	{ id: 'ai', icon: 'bot', selectors: ['a.nav-item[href^="/dashboard/ai"]', 'a.bottom-tab[href^="/dashboard/ai"]'] },
 	{ id: 'map', icon: 'map', selectors: ['a.nav-item[href^="/dashboard/map"]', 'a.top-action-btn[href^="/dashboard/map"]'] },
-	{ id: 'info', icon: 'clipboard', selectors: ['a.nav-item[href^="/dashboard/info"]', 'a.top-action-btn[href^="/dashboard/info"]'] },
+	{ id: 'info', icon: 'clipboard', selectors: ['a.nav-item[href^="/dashboard/info"]', 'a.top-action-btn[href^="/dashboard/info"]', '.top-more > .top-action-btn'] },
 	{ id: 'profile', icon: 'user', selectors: ['a.user-profile', 'a.bottom-tab[href^="/dashboard/profile"]'] },
 ];
 

@@ -14,6 +14,7 @@
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
 	import TournamentAdminActions from './components/TournamentAdminActions.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram } from '$lib/monogram';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
 	import { isEliminationType } from '$lib/dashboardMatches';
@@ -960,6 +961,8 @@
 					>
 						{#if gameMap[tourney.game_id]?.image_url}
 							<span class="drawer-item-thumb" style="background-image: url({mediaThumb(gameMap[tourney.game_id].image_url, 96)})"></span>
+						{:else}
+							<span class="drawer-item-thumb monogram" aria-hidden="true"><span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span></span>
 						{/if}
 						<div class="drawer-item-info">
 							<span class="drawer-item-name">{tourney.name}</span>
@@ -993,8 +996,8 @@
 			{#each tournaments as tourney}
 				{@const thumbUrl = gameMap[tourney.game_id]?.image_url ? mediaThumb(gameMap[tourney.game_id].image_url, 160) : ''}
 				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)}>
-					<span class="t-item-thumb" style={thumbUrl ? `background-image: url(${thumbUrl})` : ''}>
-						{#if !thumbUrl}<Icon name="trophy" size={14} />{/if}
+					<span class="t-item-thumb" class:monogram={!thumbUrl} style={thumbUrl ? `background-image: url(${thumbUrl})` : ''} aria-hidden="true">
+						{#if !thumbUrl}<span class="mono-letters">{monogram(gameMap[tourney.game_id]?.name)}</span>{/if}
 					</span>
 					<div class="t-item-info">
 						<span class="t-item-name">{#if tourney.is_hidden}<Icon name="eye-off" size={12} />{/if} {tourney.name}</span>
@@ -1515,7 +1518,7 @@
 	.t-sidebar { width: 244px; min-width: 224px; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex-shrink: 0; margin-right: 1rem; position: relative; z-index: 2; }
 	.sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--glass-border); }
 	.sidebar-header h2 { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.92rem; margin: 0; }
-	.t-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.68rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+	.t-count { font-variant-numeric: tabular-nums; font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-weight: 700; }
 	.t-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.45rem; }
 	.t-item {
 		position: relative;
@@ -1537,7 +1540,6 @@
 	.t-item.active {
 		background: var(--accent-soft);
 		border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
 	.t-item-thumb {
 		width: 34px;
@@ -1559,11 +1561,11 @@
 	.t-item-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.t-item.active .t-item-name { color: var(--accent); }
 	.t-item-meta { font-size: 0.71rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.t-status-badge { flex-shrink: 0; padding: 0.12rem 0.38rem; border-radius: var(--radius-sm); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; line-height: 1.25; }
-	.t-status-badge.open { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 38%, transparent); }
-	.t-status-badge.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
-	.t-status-badge.done { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
-	.t-status-badge.closed { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.t-status-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; white-space: nowrap; line-height: 1.25; }
+	.t-status-badge.open { color: var(--accent); }
+	.t-status-badge.running { color: var(--success); }
+	.t-status-badge.done { color: var(--text-dim); }
+	.t-status-badge.closed { color: var(--text-dim); }
 	.t-empty-sidebar { padding: 1.5rem 0.75rem; text-align: center; }
 
 	/* === DETAIL === */
@@ -1585,7 +1587,7 @@
 	.hero-rules-text :global(img) { max-width: 100%; }
 	.hero-rules-text :global(table) { border-collapse: collapse; }
 	.hero-rules-text :global(th), .hero-rules-text :global(td) { border: 1px solid var(--glass-border); padding: 0.15em 0.4em; }
-	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.72rem; font-weight: 700; margin-bottom: 0.2rem; }
+	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.2rem; }
 	.status-pill.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
 	.status-pill.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
 	.status-pill.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
@@ -1880,7 +1882,7 @@
 			font-size: 0.72rem;
 		}
 		.status-pill {
-			font-size: 0.65rem;
+			font-size: 0.75rem;
 			padding: 0.12rem 0.35rem;
 			border-radius: 2px !important;
 		}

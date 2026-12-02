@@ -124,5 +124,5 @@
 	.msp-note.bad { color: var(--danger); }
 	.msp-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 	.msp-accept { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.85rem; font-size: 0.82rem; font-weight: 700; }
-	.msp-hint { font-size: 0.74rem; color: var(--text-muted); line-height: 1.4; min-width: 0; }
+	.msp-hint { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; min-width: 0; }
 </style>

@@ -2,6 +2,7 @@
 	// Unified desktop tournament header (Option 1): ~92px illustrated game banner + controls
 	import { createEventDispatcher } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import { monogram } from '$lib/monogram';
 	import { t } from '$lib/i18nStore';
 
 	export let selected;
@@ -40,11 +41,11 @@
 				<div class="hdr-identity">
 					<span
 						class="hdr-cover"
-						class:empty={!gameImage}
+						class:monogram={!gameImage}
 						style={gameImage ? `background-image: url(${gameImage})` : ''}
 						aria-hidden="true"
 					>
-						{#if !gameImage}<Icon name="gamepad" size={18} />{/if}
+						{#if !gameImage}<span class="mono-letters">{monogram(gameName)}</span>{/if}
 					</span>
 					<div class="hdr-titles">
 						<div class="hdr-title-row">
@@ -218,11 +219,6 @@
 		align-items: center;
 		justify-content: center;
 	}
-	.hdr-cover.empty {
-		background: var(--surface-sunken);
-		color: var(--text-dim);
-		border-color: var(--glass-border);
-	}
 
 	.hdr-titles {
 		display: flex;
@@ -265,19 +261,15 @@
 	}
 	.hdr-dot { opacity: 0.55; }
 
+	/* the state reads as coloured text, not as one more badge */
 	.tree-status {
 		flex-shrink: 0;
-		padding: 0.14rem 0.48rem;
-		border-radius: var(--radius-sm);
-		font-size: 0.68rem;
+		font-size: 0.8125rem;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 	}
-	.tree-status.open { background: rgba(34, 197, 94, 0.16); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 42%, transparent); }
-	.tree-status.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent); }
-	.tree-status.done { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
-	.tree-status.closed { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.tree-status.open { color: var(--accent); }
+	.tree-status.running { color: var(--success); }
+	.tree-status.done, .tree-status.closed { color: var(--text-dim); }
 
 	.hidden-pill {
 		display: inline-flex;
@@ -285,7 +277,7 @@
 		gap: 0.25rem;
 		padding: 0.12rem 0.45rem;
 		border-radius: var(--radius-sm);
-		font-size: 0.66rem;
+		font-size: 0.75rem;
 		font-weight: 700;
 		background: color-mix(in srgb, var(--warning) 16%, var(--bg-secondary));
 		color: var(--warning);
@@ -321,38 +313,32 @@
 		align-items: center;
 		gap: 0.35rem;
 		flex-shrink: 0;
-		padding: 0.34rem 0.58rem;
+		min-height: 36px;
+		padding: 0.34rem 0.65rem;
 		border-radius: var(--radius-md);
-		border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border));
-		background: color-mix(in srgb, var(--accent-soft) 88%, var(--bg-secondary));
-		color: var(--accent);
-		font-size: 0.76rem;
-		font-weight: 700;
+		border: 1px solid var(--border-strong);
+		background: transparent;
+		color: var(--text-main);
+		font-size: 0.8125rem;
+		font-weight: 600;
 		cursor: pointer;
 		white-space: nowrap;
 		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 	}
-	.tree-list-btn:hover, .tree-list-btn.on {
-		background: var(--accent-solid);
-		border-color: var(--accent-solid);
-		color: #fff;
-		box-shadow: var(--btn-inset);
-	}
+	/* a secondary button: the page's strong action is joining, not opening the list */
+	.tree-list-btn:hover { background: var(--hover-tint); }
+	.tree-list-btn.on { background: var(--hover-tint); border-color: var(--accent); }
 	.tree-count {
-		min-width: 1.2rem;
+		min-width: 1.25rem;
 		padding: 0 0.3rem;
 		border-radius: var(--radius-sm);
-		background: var(--accent-solid);
-		color: #fff;
-		font-family: var(--font-mono);
+		background: var(--surface-sunken);
+		color: var(--text-dim);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.68rem;
-		line-height: 1.2rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1.25rem;
 		text-align: center;
-	}
-	.tree-list-btn:hover .tree-count, .tree-list-btn.on .tree-count {
-		background: rgba(255, 255, 255, 0.22);
-		color: #fff;
 	}
 
 	.tree-actions {

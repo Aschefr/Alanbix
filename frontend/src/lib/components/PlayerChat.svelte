@@ -726,7 +726,7 @@
 					<div class="peer-name-line">
 						<span class="peer-name">{peer?.username || '?'}</span>
 						{#if peer?.seat_id}
-							<a href="/dashboard/map?highlight={peer.seat_id}" class="seat-badge" title={$t('players_tooltip_seat')}>📍 {peer.seat_id}</a>
+							<a href="/dashboard/map?highlight={peer.seat_id}" class="seat-badge" title={$t('players_tooltip_seat')}><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: peer.seat_id })}</a>
 						{/if}
 					</div>
 					<div class="peer-subtitle">
@@ -1230,15 +1230,18 @@
 		text-overflow: ellipsis;
 	}
 	.seat-badge {
-		font-size: 0.65rem;
-		padding: 0.15rem 0.4rem;
-		border-radius: 4px;
-		background: rgba(59, 130, 246, 0.15);
-		border: 1px solid rgba(59, 130, 246, 0.3);
-		color: var(--accent);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		padding: 0.1rem 0.35rem;
+		border-radius: var(--radius-sm);
+		color: var(--text-dim);
 		text-decoration: none;
 		white-space: nowrap;
 	}
+	.seat-badge :global(svg) { color: var(--accent); }
 	.header-tools {
 		display: flex;
 		align-items: center;

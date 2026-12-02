@@ -21,6 +21,17 @@
 	let user = { username: '...', is_admin: false };
 	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
 	let preparationEnabled = false;
+	// phone top bar: the "More" menu (information, preparation, theme, settings)
+	let moreOpen = false;
+	$: moreActive = ['/dashboard/info', '/dashboard/preparation', '/dashboard/settings'].some(p => $page.url.pathname.startsWith(p));
+	$: $page.url.pathname, (moreOpen = false);
+	function closeMoreOutside(node) {
+		const onDown = (e) => { if (moreOpen && !node.contains(e.target)) moreOpen = false; };
+		const onKey = (e) => { if (e.key === 'Escape') moreOpen = false; };
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('keydown', onKey);
+		return { destroy() { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey); } };
+	}
 	// Once Alanbix Pilote has set this player up, the menu opens the game launcher. A link can only
 	// name a game, so it opens the launcher on one of the player's games. Not on a phone: no launcher there.
 	let launcherLink = '';
@@ -573,35 +584,45 @@
 				<span class="mobile-event-name">{$eventName || $t('event_name_fallback')}</span>
 			</div>
 		</a>
+		<!-- Three buttons a thumb can hit (plan, notifications, more); the rest waits in the "More" menu -->
 		<div class="mobile-top-actions">
-			<a href="/dashboard/info" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/info')} title={$t('mobile_top_info_title')}>
-				<Icon name="clipboard" size={16} />
+			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')} aria-label={$t('mobile_top_map_title')}>
+				<Icon name="pin" size={20} />
 			</a>
-			{#if preparationEnabled}
-				<a href="/dashboard/preparation" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} title={$t('nav_preparation')} aria-label={$t('nav_preparation')}>
-					<Icon name="check-circle" size={16} />
-				</a>
-			{/if}
-			<a href="/dashboard/map" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/map')} title={$t('mobile_top_map_title')}>
-				<Icon name="map" size={16} />
-			</a>
-			<a href="/dashboard/notifications" class="top-action-btn notif-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/notifications')} title={$t('mobile_top_notifs_title')} on:click={() => { api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {}); }}>
-				<Icon name="bell" size={16} />
+			<a href="/dashboard/notifications" class="top-action-btn notif-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/notifications')} title={$t('mobile_top_notifs_title')} aria-label={$t('mobile_top_notifs_title')} on:click={() => { api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {}); }}>
+				<Icon name="bell" size={20} />
 			{#if $notifUnreadCount > 0}
 				<span class="badge-dot" class:bounce={notifBounce}>{$notifUnreadCount > 9 ? '9+' : $notifUnreadCount}</span>
 			{/if}
 			</a>
 			{#if user?.is_admin}
 				<a href="/dashboard/admin" class="top-action-btn admin-top-btn" class:active={$page.url.pathname.startsWith('/dashboard/admin')} title={$t('nav_administration')} aria-label={$t('nav_administration')}>
-					<Icon name="shield" size={16} />
+					<Icon name="shield" size={20} />
 				</a>
 			{/if}
-			<button type="button" class="top-action-btn" on:click={() => toggleTheme($themeStore.theme)} title={isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')} aria-label={isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')}>
-				<Icon name={isDark ? 'sun' : 'moon'} size={16} />
-			</button>
-			<a href="/dashboard/settings" class="top-action-btn" class:active={$page.url.pathname.startsWith('/dashboard/settings')} title={$t('mobile_top_settings_title')}>
-				<Icon name="gear" size={16} />
-			</a>
+			<div class="top-more" data-prep={preparationEnabled ? '' : undefined} use:closeMoreOutside>
+				<button type="button" class="top-action-btn" class:active={moreOpen || moreActive} aria-haspopup="menu" aria-expanded={moreOpen} title={$t('mobile_top_more')} aria-label={$t('mobile_top_more')} on:click={() => (moreOpen = !moreOpen)}>
+					<Icon name="more-vertical" size={20} />
+				</button>
+				{#if moreOpen}
+					<div class="top-more-menu" role="menu">
+						<a role="menuitem" href="/dashboard/info" class:active={$page.url.pathname.startsWith('/dashboard/info')} on:click={() => (moreOpen = false)}>
+							<Icon name="clipboard" size={18} /> {$t('mobile_top_info_title')}
+						</a>
+						{#if preparationEnabled}
+							<a role="menuitem" href="/dashboard/preparation" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} on:click={() => (moreOpen = false)}>
+								<Icon name="check-circle" size={18} /> {$t('nav_preparation')}
+							</a>
+						{/if}
+						<button type="button" role="menuitem" on:click={() => { toggleTheme($themeStore.theme); moreOpen = false; }}>
+							<Icon name={isDark ? 'sun' : 'moon'} size={18} /> {isDark ? $t('tooltip_light_mode') : $t('tooltip_dark_mode')}
+						</button>
+						<a role="menuitem" href="/dashboard/settings" class:active={$page.url.pathname.startsWith('/dashboard/settings')} on:click={() => (moreOpen = false)}>
+							<Icon name="gear" size={18} /> {$t('mobile_top_settings_title')}
+						</a>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</header>
 
@@ -1134,7 +1155,7 @@
 		border-color: color-mix(in srgb, #8b5cf6 55%, var(--glass-border));
 	}
 	.global-toast.toast-enter {
-		animation: slide-in-right 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+		animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
 	.global-toast.toast-leave {
 		animation: slide-out-right 0.4s ease forwards;
@@ -1156,25 +1177,25 @@
 		gap: 0.15rem;
 	}
 
+	/* the version under the name: plain small text that opens the changelog, not a coloured chip */
 	.version-badge {
-		background: var(--accent-soft);
-		color: var(--accent);
-		border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+		background: none;
+		color: var(--text-muted);
+		border: none;
 		border-radius: var(--radius-sm);
-		padding: 0.1rem 0.42rem;
-		font-family: var(--font-mono);
+		padding: 0.05rem 0.2rem;
+		font-family: var(--font-main);
 		font-variant-numeric: tabular-nums;
-		font-size: 0.64rem;
-		font-weight: 700;
+		font-size: 0.75rem;
+		font-weight: 600;
 		cursor: pointer;
-		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-		margin: 0;
+		transition: color 0.15s ease, background-color 0.15s ease;
+		margin: 0 0 0 -0.2rem;
 		white-space: nowrap;
 	}
 	.version-badge:hover {
-		background: var(--accent-solid);
-		color: #ffffff;
-		border-color: var(--accent-solid);
+		background: var(--hover-tint);
+		color: var(--text-main);
 	}
 
 	.changelog-overlay {
@@ -1402,11 +1423,11 @@
 		}
 
 		.top-action-btn {
-			width: 32px;
-			height: 32px;
-			border-radius: 3px;
-			background: rgba(255, 255, 255, 0.04);
-			border: 1px solid rgba(255, 255, 255, 0.08);
+			width: 44px;
+			height: 44px;
+			border-radius: var(--radius-md);
+			background: transparent;
+			border: 1px solid var(--glass-border);
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -1423,26 +1444,62 @@
 			color: var(--accent);
 		}
 
-		/* very small phones: tighter bar so every button stays on screen */
+		/* very small phones: tighter bar, the buttons keep their 44 px */
 		@media (max-width: 380px) {
 			.mobile-top-bar { padding-left: 0.5rem; padding-right: 0.5rem; }
 			.mobile-top-actions { gap: 0.25rem; }
-			.top-action-btn { width: 30px; height: 30px; }
 			.mobile-brand { gap: 0.4rem; }
 		}
+
+		.top-more { position: relative; }
+		.top-more-menu {
+			position: absolute;
+			top: calc(100% + 6px);
+			right: 0;
+			z-index: 120;
+			min-width: 220px;
+			display: flex;
+			flex-direction: column;
+			padding: 0.3rem;
+			background: var(--bg-secondary);
+			border: 1px solid var(--border-strong);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--popover-shadow);
+		}
+		.top-more-menu a, .top-more-menu button {
+			display: flex;
+			align-items: center;
+			gap: 0.7rem;
+			min-height: 44px;
+			padding: 0 0.75rem;
+			border: none;
+			border-radius: var(--radius-md);
+			background: none;
+			color: var(--text-main);
+			font-family: var(--font-main);
+			font-size: 0.9375rem;
+			font-weight: 600;
+			text-align: left;
+			text-decoration: none;
+			cursor: pointer;
+		}
+		.top-more-menu :global(svg) { color: var(--text-dim); }
+		.top-more-menu a:hover, .top-more-menu button:hover { background: var(--hover-tint); }
+		.top-more-menu a.active { color: var(--accent); }
+		.top-more-menu a.active :global(svg) { color: var(--accent); }
 
 		.badge-dot {
 			position: absolute;
 			top: 2px;
 			right: 2px;
-			min-width: 16px;
-			height: 16px;
-			line-height: 16px;
+			min-width: 18px;
+			height: 18px;
+			line-height: 18px;
 			padding: 0 4px;
-			border-radius: 3px;
-			background: #ef4444;
+			border-radius: 9px;
+			background: #dc2626;
 			color: white;
-			font-size: 0.6rem;
+			font-size: 0.75rem;
 			font-weight: 800;
 			text-align: center;
 			box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
@@ -1559,7 +1616,7 @@
 		}
 
 		.tab-label {
-			font-size: 0.68rem;
+			font-size: 0.75rem;
 			letter-spacing: 0.01em;
 			white-space: nowrap;
 		}

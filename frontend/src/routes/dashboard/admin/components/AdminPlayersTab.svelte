@@ -3,7 +3,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { api } from '$lib/api';
 	import { t } from '$lib/i18nStore';
-	import { formatPoints } from '$lib/utils';
+	import { formatPoints, fmtPts } from '$lib/utils';
 	import { wsMessageStore } from '$lib/ws';
 	import Icon from '$lib/components/Icon.svelte';
 
@@ -284,10 +284,10 @@
 						{#if p.public_chat_muted_until && new Date(p.public_chat_muted_until) > new Date()}
 							<span class="chat-muted-badge" title={$t('admin_players_muted_badge')}><Icon name="volume-x" size={14} /></span>
 						{/if}
-						</span><span class="pt-sub">{p.team_name || '—'} · {formatPoints(p.points || 0)} {$t('common_pts')}</span></span>
+						</span><span class="pt-sub">{p.team_name || '—'} · {$fmtPts(p.points || 0)} {$t('common_pts')}</span></span>
 					</span>
 					<span class="pt-col pt-team">{p.team_name || '—'}</span>
-					<span class="pt-col pt-pts">{formatPoints(p.points || 0)}</span>
+					<span class="pt-col pt-pts">{$fmtPts(p.points || 0)}</span>
 					<span class="pt-col pt-actions">
 						{#if !p.is_admin}
 							{#if promoteConfirmPlayerId === p.id}

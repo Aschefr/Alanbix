@@ -113,9 +113,8 @@
 	.nav-item.active {
 		background: var(--accent-soft);
 		color: var(--accent);
-		box-shadow: inset 3px 0 0 var(--accent);
 	}
-	.nav-item.admin.active { background: rgba(251, 191, 36, 0.14); color: #fbbf24; box-shadow: inset 3px 0 0 #fbbf24; }
+	.nav-item.admin.active { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
 
 	.nav-item.admin {
 		color: #fbbf24;
@@ -124,7 +123,6 @@
 	.nav-item.admin:hover {
 		background: rgba(251, 191, 36, 0.1);
 		color: #fbbf24;
-		box-shadow: inset 3px 0 0 #fbbf24;
 	}
 
 	:global([data-theme="light"]) .nav-item.admin,
@@ -143,11 +141,11 @@
 	.notif-nav { position: relative; }
 	.notif-count-badge {
 		position: absolute; top: 50%; transform: translateY(-50%); right: 8px;
-		min-width: 18px; height: 18px; line-height: 18px;
+		min-width: 20px; height: 20px; line-height: 20px;
 		padding: 0 5px; border-radius: var(--radius-sm);
-		background: #ef4444; color: white;
-		font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-		font-size: 0.64rem; font-weight: 700; text-align: center;
+		background: #dc2626; color: white;
+		font-variant-numeric: tabular-nums;
+		font-size: 0.75rem; font-weight: 700; text-align: center;
 		animation: notif-pulse 2s ease-in-out infinite;
 		will-change: opacity;
 	}
@@ -170,11 +168,11 @@
 	.pm-nav { position: relative; }
 	.pm-count-badge {
 		position: absolute; top: 50%; transform: translateY(-50%); right: 8px;
-		min-width: 18px; height: 18px; line-height: 18px;
+		min-width: 20px; height: 20px; line-height: 20px;
 		padding: 0 5px; border-radius: var(--radius-sm);
-		background: #8b5cf6; color: white;
-		font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-		font-size: 0.64rem; font-weight: 700; text-align: center;
+		background: #7c3aed; color: white;
+		font-variant-numeric: tabular-nums;
+		font-size: 0.75rem; font-weight: 700; text-align: center;
 		animation: notif-pulse 2s ease-in-out infinite;
 		will-change: opacity;
 	}

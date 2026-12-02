@@ -1,6 +1,6 @@
 <script>
 	import { t } from '$lib/i18nStore';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 
 	export let mode = 'live'; // 'live' | 'results'
 	export let selected;
@@ -44,10 +44,10 @@
 							{/if}
 							{r.name}
 						</span>
-						<span class="res-pts">{formatPoints(r.placement_pts)}</span>
-						<span class="res-pts">{formatPoints(r.score_pts)}</span>
-						<span class="res-pts">{formatPoints(r.participation_pts)}</span>
-						<span class="res-total">{formatPoints(r.total)}</span>
+						<span class="res-pts">{$fmtPts(r.placement_pts)}</span>
+						<span class="res-pts">{$fmtPts(r.score_pts)}</span>
+						<span class="res-pts">{$fmtPts(r.participation_pts)}</span>
+						<span class="res-total">{$fmtPts(r.total)}</span>
 					</div>
 					{#if useTeams && teamObj && expandedTeams[r.entity_id]}
 						<div class="team-members-standings-list">
@@ -55,10 +55,10 @@
 								<div class="tms-member-row">
 									<span class="tms-name">👤 {m.username}</span>
 									<div class="tms-stats">
-										{#if r.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('tourneys_pts_placement_short')}>🏅{formatPoints(r.placement_pts)}</span>{/if}
-										<span class="ls-bp ls-bp-parti" title={$t('tourneys_pts_participation_short')}>👤{formatPoints(r.participation_pts)}</span>
-										{#if r.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_score_short')}>⚡{formatPoints(r.score_pts)}</span>{/if}
-										<span class="tms-total-pts">{formatPoints(r.total || 0)} {$t('common_pts')}</span>
+										{#if r.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('tourneys_pts_placement_short')}>🏅{$fmtPts(r.placement_pts)}</span>{/if}
+										<span class="ls-bp ls-bp-parti" title={$t('tourneys_pts_participation_short')}>👤{$fmtPts(r.participation_pts)}</span>
+										{#if r.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_score_short')}>⚡{$fmtPts(r.score_pts)}</span>{/if}
+										<span class="tms-total-pts">{$fmtPts(r.total || 0)} {$t('common_pts')}</span>
 									</div>
 								</div>
 							{/each}
@@ -102,12 +102,12 @@
 							{entry.name}
 						</span>
 						<div class="ls-breakdown">
-							{#if entry.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('profile_pts_tooltip_placement', { rank: entry.rank })}>🏅{formatPoints(entry.placement_pts)}</span>{/if}
-							<span class="ls-bp ls-bp-parti" title={$t('tourneys_participation_tooltip_detail', { count: entry.matches_played, plural: entry.matches_played > 1 ? 's' : '', pts: selected?.config?.pts_participation ?? 1 })}>👤{formatPoints(entry.participation_pts)}</span>
-							{#if entry.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_bonus_detail_tooltip', { score: entry.cumulated_score, floor: entry.pts_per_match, ceiling: Math.round(entry.pts_per_match * 2 * 10) / 10 })}>⚡{formatPoints(entry.score_pts)}</span>{/if}
+							{#if entry.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('profile_pts_tooltip_placement', { rank: entry.rank })}>🏅{$fmtPts(entry.placement_pts)}</span>{/if}
+							<span class="ls-bp ls-bp-parti" title={$t('tourneys_participation_tooltip_detail', { count: entry.matches_played, plural: entry.matches_played > 1 ? 's' : '', pts: selected?.config?.pts_participation ?? 1 })}>👤{$fmtPts(entry.participation_pts)}</span>
+							{#if entry.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_bonus_detail_tooltip', { score: entry.cumulated_score, floor: entry.pts_per_match, ceiling: Math.round(entry.pts_per_match * 2 * 10) / 10 })}>⚡{$fmtPts(entry.score_pts)}</span>{/if}
 						</div>
 					</div>
-					<span class="ls-pts">{formatPoints(entry.pts)} {$t('common_pts')}</span>
+					<span class="ls-pts">{$fmtPts(entry.pts)} {$t('common_pts')}</span>
 				</div>
 				{#if useTeams && teamObj && expandedTeams[entry.id]}
 					<div class="team-members-standings-list">
@@ -115,10 +115,10 @@
 							<div class="tms-member-row">
 								<span class="tms-name">👤 {m.username}</span>
 								<div class="tms-stats">
-									{#if entry.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('tourneys_pts_placement_short')}>🏅{formatPoints(entry.placement_pts)}</span>{/if}
-									<span class="ls-bp ls-bp-parti" title={$t('tourneys_pts_participation_short')}>👤{formatPoints(entry.participation_pts)}</span>
-									{#if entry.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_score_short')}>⚡{formatPoints(entry.score_pts)}</span>{/if}
-									<span class="tms-total-pts">{formatPoints(entry.pts || 0)} {$t('common_pts')}</span>
+									{#if entry.placement_pts > 0}<span class="ls-bp ls-bp-place" title={$t('tourneys_pts_placement_short')}>🏅{$fmtPts(entry.placement_pts)}</span>{/if}
+									<span class="ls-bp ls-bp-parti" title={$t('tourneys_pts_participation_short')}>👤{$fmtPts(entry.participation_pts)}</span>
+									{#if entry.score_pts > 0}<span class="ls-bp ls-bp-score" title={$t('tourneys_pts_score_short')}>⚡{$fmtPts(entry.score_pts)}</span>{/if}
+									<span class="tms-total-pts">{$fmtPts(entry.pts || 0)} {$t('common_pts')}</span>
 								</div>
 							</div>
 						{/each}
@@ -134,16 +134,17 @@
 	.results-section { padding: 1rem; border-radius: var(--radius-lg); }
 	.results-section h3 { font-size: 0.9rem; margin-bottom: 0.75rem; }
 	.results-table { display: flex; flex-direction: column; gap: 2px; }
-	.res-header, .res-row { display: grid; grid-template-columns: 40px 1fr repeat(3, 55px) 60px; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.7rem; border-radius: 4px; }
-	.res-header { font-weight: 800; color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.5px; }
+	.res-header, .res-row { display: grid; grid-template-columns: 40px 1fr repeat(3, 55px) 60px; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.8125rem; border-radius: 4px; }
+	.res-header { font-weight: 700; color: var(--text-muted); font-size: 0.75rem; }
 	.res-row { background: var(--surface-sunken); }
-	.res-row.gold { background: rgba(255,215,0,0.08); border-left: 3px solid #ffd700; }
-	.res-row.silver { background: rgba(192,192,192,0.06); border-left: 3px solid #c0c0c0; }
-	.res-row.bronze { background: rgba(205,127,50,0.06); border-left: 3px solid #cd7f32; }
+	/* the podium reads from a light tint of its medal, not from a side stripe */
+	.res-row.gold { background: color-mix(in srgb, var(--medal-gold, #eab308) 10%, var(--surface-sunken)); }
+	.res-row.silver { background: color-mix(in srgb, #94a3b8 10%, var(--surface-sunken)); }
+	.res-row.bronze { background: color-mix(in srgb, #cd7f32 10%, var(--surface-sunken)); }
 	.res-rank { font-weight: 800; text-align: center; }
 	.res-name { font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.res-pts { text-align: center; color: var(--text-muted); }
-	.res-total { text-align: center; font-weight: 800; color: var(--accent); font-size: 0.75rem; }
+	.res-total { text-align: center; font-weight: 800; color: var(--text-main); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 
 	/* Live Standings */
 	.live-standings { padding: 1.2rem; border-radius: var(--radius-lg); border: 1px solid rgba(59,130,246,0.15); }
@@ -155,7 +156,7 @@
 	.ls-list { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; max-height: 400px; overflow-y: auto; }
 	.ls-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-md); transition: background 0.15s; }
 	.ls-row:hover { background: var(--hover-tint); }
-	.ls-row.ls-top { border-left: 2px solid var(--accent); background: rgba(59,130,246,0.04); }
+	.ls-row.ls-top { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 	.ls-rank { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; border-radius: 6px; background: var(--surface-raised); color: var(--text-dim); }
 	.ls-rank.gold { background: rgba(255,215,0,0.15); color: #ffd700; }
 	.ls-rank.silver { background: rgba(192,192,192,0.15); color: #c0c0c0; }

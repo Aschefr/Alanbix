@@ -226,8 +226,8 @@
 	.awards-help[open] summary { color: var(--text-main); }
 	.aw-help-body { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.75rem; }
 	.aw-note { margin: 0; padding-left: 0.5rem; }
-	.aw-note-accent { border-left: 2px solid var(--accent); }
-	.aw-note-ok { border-left: 2px solid var(--success); }
+	.aw-note-accent { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+	.aw-note-ok { border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); }
 	@media (max-width: 700px) {
 		.aw-top { padding: 0.9rem 1rem; }
 		.aw-actions { width: 100%; }

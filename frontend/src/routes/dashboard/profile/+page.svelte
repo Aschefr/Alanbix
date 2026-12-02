@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
 	import { wsMessageStore } from '$lib/ws';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 	import { profanityFilterEnabled, toggleProfanityFilter } from '$lib/profanity';
 	import { resolveMediaUrl } from '$lib/config';
 	import Icon from '$lib/components/Icon.svelte';
@@ -493,7 +493,7 @@
 		<div class="header-info">
 			<h1 class="title-premium">{user.username}</h1>
 			<span class="role-badge {user.is_admin ? 'admin' : 'player'}">
-				{user.is_admin ? '👑 ' + $t('role_admin') : '🎮 ' + $t('role_player')}
+				<Icon name={user.is_admin ? 'crown' : 'gamepad'} size={14} /> {user.is_admin ? $t('role_admin') : $t('role_player')}
 			</span>
 		</div>
 		<div class="logout-zone">
@@ -509,7 +509,7 @@
 		</div>
 		{#if pointsData}
 			<div class="total-pts-badge">
-				<span class="pts-number">{formatPoints(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
+				<span class="pts-number">{$fmtPts(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
 				<span class="pts-label">{$t("profile_pts_points")}</span>
 			</div>
 		{/if}
@@ -649,18 +649,18 @@
 								<div class="hcard-title-col">
 									<span class="hcard-title">{h.tournament_name}</span>
 									<div class="hcard-meta">
-										{#if h.game_name}<span class="hcard-game">🎮 {h.game_name}</span>{/if}
+										{#if h.game_name}<span class="hcard-game"><Icon name="gamepad" size={13} /> {h.game_name}</span>{/if}
 										{#if h.team_name}<span class="hcard-team">👥 {h.team_name}</span>{/if}
 										{#if h.live}<span class="live-badge">{$t("profile_pts_running")}</span>{/if}
 									</div>
 								</div>
-								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong> {$t('common_pts')}</span>
+								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong> {$t('common_pts')}</span>
 							</div>
 							<div class="hcard-bottom">
 								<div class="hcard-breakdown">
-									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{formatPoints(h.placement_pts)}</span>{/if}
-									<span class="ph-bp ph-bp-parti">👤+{formatPoints(h.participation_pts)}</span>
-									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{formatPoints(h.score_pts)}</span>{/if}
+									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{$fmtPts(h.placement_pts)}</span>{/if}
+									<span class="ph-bp ph-bp-parti">👤+{$fmtPts(h.participation_pts)}</span>
+									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{$fmtPts(h.score_pts)}</span>{/if}
 								</div>
 								<button class="btn-goto-mobile" on:click={() => goToTournament(h.tournament_id)}>
 									{$t('profile_pts_tooltip_view')} →
@@ -698,12 +698,12 @@
 									</td>
 									<td class="pts-col">
 										<div class="ph-breakdown">
-											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{formatPoints(h.placement_pts)}</span>{/if}
-											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{formatPoints(h.participation_pts)}</span>
-											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{formatPoints(h.score_pts)}</span>{/if}
+											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{$fmtPts(h.placement_pts)}</span>{/if}
+											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{$fmtPts(h.participation_pts)}</span>
+											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{$fmtPts(h.score_pts)}</span>{/if}
 										</div>
 									</td>
-									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong></td>
+									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong></td>
 									<td>
 										<button class="btn-goto" on:click={() => goToTournament(h.tournament_id)} title="{$t('profile_pts_tooltip_view')}">
 											→
@@ -737,8 +737,9 @@
 	.logout-ask { flex-basis: 100%; text-align: center; font-size: 0.875rem; color: var(--text-main); }
 	.btn-compact { padding: 0.4rem 0.8rem; font-size: 0.8125rem; }
 	.btn-logout { display: inline-flex; align-items: center; gap: 0.4rem; }
-	.role-badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; font-family: var(--font-main); }
+	.role-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.8rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; font-family: var(--font-main); }
 	.role-badge.admin { background: rgba(251, 191, 36, 0.1); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.2); }
+	:global([data-theme="light"]) .role-badge.admin { color: #b45309; background: rgba(180, 83, 9, 0.08); border-color: rgba(180, 83, 9, 0.2); }
 	.role-badge.player { background: rgba(59, 130, 246, 0.1); color: var(--accent); border: 1px solid rgba(59, 130, 246, 0.2); }
 
 	.total-pts-badge { display: flex; flex-direction: column; align-items: center; padding: 0.8rem 1.5rem; background: linear-gradient(135deg, rgba(251,191,36,0.15), rgba(245,158,11,0.08)); border: 1px solid rgba(251,191,36,0.3); border-radius: var(--radius-lg); }
@@ -792,7 +793,7 @@
 	.tourney-game { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
 	.tourney-team { font-size: 0.7rem; color: var(--accent); margin-top: 0.1rem; }
 
-	.live-badge { font-size: 0.55rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
+	.live-badge { font-size: 0.75rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
 	@keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 	.btn-goto { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent); padding: 0.3rem 0.6rem; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.8rem; transition: all 0.15s; }

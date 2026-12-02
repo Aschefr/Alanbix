@@ -177,31 +177,16 @@
   --map-badge-hover: rgba(29, 78, 216, 0.18);
 }
 
-/* Administration pages: amber accent, the same colour as the administration icon, so the area is told apart */
+/* Administration pages: actions stay blue like everywhere else; amber only marks the area (page icon,
+   "Organisateurs" mention, sidebar link), never a filled button or an active tab */
 .section-admin {
-  --accent: #fbbf24;
-  --accent-solid: #b45309; /* filled buttons: white text needs >=4.5:1 */
-  --accent-glow: rgba(251, 191, 36, 0.30);
-  --accent-soft: rgba(251, 191, 36, 0.14);
-  --focus-ring: rgba(251, 191, 36, 0.28);
+  --zone: #fbbf24;
+  --zone-soft: rgba(251, 191, 36, 0.14);
 }
 
 [data-theme="light"] .section-admin {
-  --accent: #b45309;
-  --accent-solid: #b45309;
-  --accent-glow: rgba(180, 83, 9, 0.24);
-  --accent-soft: rgba(180, 83, 9, 0.09);
-  --focus-ring: rgba(180, 83, 9, 0.24);
-}
-/* the brand mark and name stay blue everywhere */
-.section-admin .logo-alambic, .section-admin .mobile-app-title {
-  --accent: #3b82f6;
-  --accent-glow: rgba(59, 130, 246, 0.5);
-  color: #3b82f6;
-}
-[data-theme="light"] .section-admin .logo-alambic, [data-theme="light"] .section-admin .mobile-app-title {
-  --accent: #2563eb;
-  color: #2563eb;
+  --zone: #b45309;
+  --zone-soft: rgba(180, 83, 9, 0.09);
 }
 
 
@@ -617,6 +602,22 @@ select option {
   border-radius: 0% !important;
 }
 
+/* Game without a cover: its initials in the theme's blue instead of an empty square (see lib/monogram.js).
+   Sizes come from the element it is put on; the letters follow its height. */
+.monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent) !important;
+  font-family: var(--font-title);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  container-type: size;
+}
+.monogram > .mono-letters { font-size: clamp(0.75rem, 42cqh, 2rem); color: color-mix(in srgb, var(--accent) 70%, var(--text-main)); }
+
 /* Shared Loading Screen & Alambic Logo Styles */
 .logo-alambic {
   width: 32px;
@@ -1010,7 +1011,7 @@ button, a, [role="button"] {
 @media (max-width: 900px) {
   :root {
     --mobile-nav-h: 44px;
-    --mobile-top-h: 40px;
+    --mobile-top-h: calc(52px + var(--safe-top, 0px)); /* 44 px buttons + the status bar of a notched phone */
     --radius-sm: 2px;
     --radius-md: 3px;
     --radius-lg: 4px;

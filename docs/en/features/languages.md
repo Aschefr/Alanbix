@@ -21,7 +21,7 @@ To reconcile application updates and local customizations made by organizers:
 
 ## 🖥️ The Language Administration Interface
 
-Accessible via the **Administration › Languages** tab (or the `/dashboard/admin/languages` route).
+Accessible on a computer via **Administration › Settings › Languages** (or the `/dashboard/admin/languages` route).
 
 ![Language management](../../../screenshots/en/admin_languages.png)
 
