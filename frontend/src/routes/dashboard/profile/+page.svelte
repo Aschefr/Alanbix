@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import Modal from '$lib/components/Modal.svelte';
 	import { wsMessageStore } from '$lib/ws';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 	import { profanityFilterEnabled, toggleProfanityFilter } from '$lib/profanity';
 	import { resolveMediaUrl } from '$lib/config';
 	import Icon from '$lib/components/Icon.svelte';
@@ -509,7 +509,7 @@
 		</div>
 		{#if pointsData}
 			<div class="total-pts-badge">
-				<span class="pts-number">{formatPoints(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
+				<span class="pts-number">{$fmtPts(pointsData.history.reduce((s, h) => s + (h.total || 0), 0))}</span>
 				<span class="pts-label">{$t("profile_pts_points")}</span>
 			</div>
 		{/if}
@@ -654,13 +654,13 @@
 										{#if h.live}<span class="live-badge">{$t("profile_pts_running")}</span>{/if}
 									</div>
 								</div>
-								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong> {$t('common_pts')}</span>
+								<span class="hcard-pts"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong> {$t('common_pts')}</span>
 							</div>
 							<div class="hcard-bottom">
 								<div class="hcard-breakdown">
-									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{formatPoints(h.placement_pts)}</span>{/if}
-									<span class="ph-bp ph-bp-parti">👤+{formatPoints(h.participation_pts)}</span>
-									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{formatPoints(h.score_pts)}</span>{/if}
+									{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place">🏅+{$fmtPts(h.placement_pts)}</span>{/if}
+									<span class="ph-bp ph-bp-parti">👤+{$fmtPts(h.participation_pts)}</span>
+									{#if h.score_pts > 0}<span class="ph-bp ph-bp-score">⚡+{$fmtPts(h.score_pts)}</span>{/if}
 								</div>
 								<button class="btn-goto-mobile" on:click={() => goToTournament(h.tournament_id)}>
 									{$t('profile_pts_tooltip_view')} →
@@ -698,12 +698,12 @@
 									</td>
 									<td class="pts-col">
 										<div class="ph-breakdown">
-											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{formatPoints(h.placement_pts)}</span>{/if}
-											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{formatPoints(h.participation_pts)}</span>
-											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{formatPoints(h.score_pts)}</span>{/if}
+											{#if h.placement_pts > 0}<span class="ph-bp ph-bp-place" title={$t('profile_pts_tooltip_placement', { rank: h.rank })}>🏅+{$fmtPts(h.placement_pts)}</span>{/if}
+											<span class="ph-bp ph-bp-parti" title={$t('profile_pts_tooltip_participation')}>👤+{$fmtPts(h.participation_pts)}</span>
+											{#if h.score_pts > 0}<span class="ph-bp ph-bp-score" title={$t('profile_pts_tooltip_bonus')}>⚡+{$fmtPts(h.score_pts)}</span>{/if}
 										</div>
 									</td>
-									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{formatPoints(h.total)}</strong></td>
+									<td class="pts-col total-col"><strong>{h.live ? '~' : '+'}{$fmtPts(h.total)}</strong></td>
 									<td>
 										<button class="btn-goto" on:click={() => goToTournament(h.tournament_id)} title="{$t('profile_pts_tooltip_view')}">
 											→

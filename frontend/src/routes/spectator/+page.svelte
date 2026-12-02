@@ -6,7 +6,7 @@
 	import { wsMessageStore } from '$lib/ws';
 	import { connectWS } from '$lib/ws';
 	import { API_URL, resolveMediaUrl } from '$lib/config';
-	import { formatPoints } from '$lib/utils';
+	import { fmtPts } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
 	import SpectatorMatches from './SpectatorMatches.svelte';
 	import SpectatorMap from './SpectatorMap.svelte';
@@ -416,7 +416,7 @@
 							{/if}
 							<span class="spec-name">{entry.username}</span>
 							{#if entry.team_name}<span class="spec-team">{entry.team_name}</span>{/if}
-							<span class="spec-pts">{formatPoints(entry.points)} {$t('common_pts')}</span>
+							<span class="spec-pts">{$fmtPts(entry.points)} <span class="spec-pts-unit">{$t('common_pts')}</span></span>
 						</div>
 					{:else}
 						<p class="spec-empty">{$t("spec_empty_leaderboard")}</p>
@@ -437,7 +437,7 @@
 							<span class="spec-rank {team.rank === 1 ? 'gold' : team.rank === 2 ? 'silver' : team.rank === 3 ? 'bronze' : ''}">{team.rank || '—'}</span>
 							<span class="spec-name">{team.team_name}</span>
 							<span class="spec-members">{$t("spec_players_count", { count: team.member_count })}</span>
-							<span class="spec-pts">{formatPoints(team.score)} {$t('common_pts')}</span>
+							<span class="spec-pts">{$fmtPts(team.score)} <span class="spec-pts-unit">{$t('common_pts')}</span></span>
 						</div>
 					{:else}
 						<p class="spec-empty">{$t("spec_empty_teams")}</p>
@@ -703,10 +703,11 @@
 	.spec-name { flex-grow: 1; font-weight: 700; }
 	.spec-team { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
 	.spec-members { font-size: 0.9rem; color: var(--text-muted); }
-	.spec-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: #fbbf24; min-width: 100px; text-align: right; }
+	/* points in ink: the medal colours already sit on the ranks, a third gold would compete with them */
+	.spec-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-main); min-width: 100px; text-align: right; }
+	.spec-pts-unit { font-size: 0.7em; font-weight: 600; color: var(--text-muted); }
 	/* Light theme: gold, silver and bronze darkened to stay readable on white */
-	:global([data-theme="light"]) .spec-pts { color: #92400e; }
-	:global([data-theme="light"]) .spec-rank.gold, :global([data-theme="light"]) .spec-ffa-row.gold .spec-ffa-rank { color: #92400e; }
+		:global([data-theme="light"]) .spec-rank.gold, :global([data-theme="light"]) .spec-ffa-row.gold .spec-ffa-rank { color: #92400e; }
 	:global([data-theme="light"]) .spec-rank.silver, :global([data-theme="light"]) .spec-ffa-row.silver .spec-ffa-rank { color: #475569; }
 	:global([data-theme="light"]) .spec-rank.bronze, :global([data-theme="light"]) .spec-ffa-row.bronze .spec-ffa-rank { color: #9a3412; }
 	:global([data-theme="light"]) .pause-badge { color: #92400e; }

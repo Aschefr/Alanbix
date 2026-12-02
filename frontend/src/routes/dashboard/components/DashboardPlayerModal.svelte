@@ -2,7 +2,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '$lib/i18nStore';
-	import { formatPoints } from '$lib/utils';
+	import { formatPoints, fmtPts } from '$lib/utils';
 
 	export let show = false;
 	export let selectedPlayerStats = null;
@@ -71,7 +71,7 @@
 					<!-- Stats cards summary -->
 					<div class="player-modal-summary">
 						<div class="summary-stat-card">
-							<span class="val accent-gradient">{formatPoints(selectedPlayerStats.total_points)}</span>
+							<span class="val accent-gradient">{$fmtPts(selectedPlayerStats.total_points)}</span>
 							<span class="lbl">{$t('dash_modal_points_total')}</span>
 						</div>
 						<div class="summary-stat-card">
@@ -109,7 +109,7 @@
 
 											<div class="t-rank-pts">
 												<span class="t-rank">{hist.rank ? `#${hist.rank}` : '—'}</span>
-												<span class="t-pts-total">{formatPoints(hist.total)} {$t('common_pts')}</span>
+												<span class="t-pts-total">{$fmtPts(hist.total)} {$t('common_pts')}</span>
 											</div>
 										</div>
 									</div>
