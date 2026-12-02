@@ -2331,5 +2331,16 @@
   "tutorial_info_title": "Info",
   "tutorial_info_text": "The event's practical information: times, Wi-Fi, rules.",
   "tutorial_profile_title": "Profile",
-  "tutorial_profile_text": "Your profile, your team and the filter against insulting messages."
+  "tutorial_profile_text": "Your profile, your team and the filter against insulting messages.",
+  "admin_lc_score_reader": "Read the score on the server",
+  "admin_lc_score_reader_none": "No, typed by hand",
+  "admin_lc_score_reader_hint": "When a match ends, Alanbix reads the final table the server prints and proposes it to the players, who accept it. The name in the game must be the player's Alanbix name.",
+  "match_score_proposed": "Score read on the server ({source})",
+  "match_score_accept": "Accept this score",
+  "match_score_accepted": "Score saved",
+  "match_score_missing": "Not in the server's table: {names}. Type the score by hand.",
+  "match_score_even": "Even on the server: type the score by hand.",
+  "match_score_empty": "Nobody scored on the server.",
+  "match_score_error": "The score could not be saved.",
+  "match_score_ffa_hint": "In a free-for-all, each player accepts their own line."
 }

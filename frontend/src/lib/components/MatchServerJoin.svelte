@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
+	import MatchScoreProposal from '$lib/components/MatchScoreProposal.svelte';
 	import { matchServers, watchMatchServers, serverOfMatch, joinLink } from '$lib/matchServers';
 
 	export let tournamentId;
@@ -22,6 +23,7 @@
 </script>
 
 {#if server}
+<div class="msj-wrap">
 	<div class="msj" class:failed={server.status === 'failed'}>
 		<span class="msj-icon"><Icon name={server.status === 'failed' ? 'alert-triangle' : 'server'} size={15} /></span>
 		<span class="msj-text">
@@ -41,9 +43,13 @@
 			</a>
 		{/if}
 	</div>
+	<!-- The score read on the server once the match ended, for the player to accept -->
+	<MatchScoreProposal {server} canAccept freeForAll={(server.proposal?.sides || []).length > 2} />
+</div>
 {/if}
 
 <style>
+	.msj-wrap { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; min-width: 0; }
 	.msj { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; width: 100%; min-width: 0; padding: 0.5rem 0.7rem; border-radius: var(--radius-md); border: 1px solid var(--accent); background: var(--accent-soft); }
 	.msj.failed { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
 	.msj-icon { display: flex; flex-shrink: 0; color: var(--accent); }

@@ -2331,5 +2331,16 @@
   "tutorial_info_title": "Infos",
   "tutorial_info_text": "Les informations pratiques de la LAN : horaires, Wi-Fi, règlement.",
   "tutorial_profile_title": "Profil",
-  "tutorial_profile_text": "Votre profil, votre équipe et le filtre contre les propos insultants."
+  "tutorial_profile_text": "Votre profil, votre équipe et le filtre contre les propos insultants.",
+  "admin_lc_score_reader": "Lire le score sur le serveur",
+  "admin_lc_score_reader_none": "Non, saisie à la main",
+  "admin_lc_score_reader_hint": "À la fin d'un match, Alanbix lit le tableau final que le serveur écrit et le propose aux joueurs, qui le valident. Le nom dans le jeu doit être le nom Alanbix du joueur.",
+  "match_score_proposed": "Score lu sur le serveur ({source})",
+  "match_score_accept": "Valider ce score",
+  "match_score_accepted": "Score enregistré",
+  "match_score_missing": "Absent du tableau du serveur : {names}. Saisissez le score à la main.",
+  "match_score_even": "Égalité sur le serveur : saisissez le score à la main.",
+  "match_score_empty": "Personne n'a marqué sur le serveur.",
+  "match_score_error": "Le score n'a pas pu être enregistré.",
+  "match_score_ffa_hint": "En mêlée générale, chaque joueur valide sa propre ligne."
 }

@@ -1,0 +1,29 @@
+Server using port 26000
+Game type successfully switched to dm
+:gamestart:dm_stormkeep:0.1796227212.433922
+:join:1:1:bot:[BOT]Discovery
+:join:2:2:bot:[BOT]Shadow
+:join:3:3:bot:[BOT]Lion
+:scores:dm_stormkeep:66
+:labels:player:score!!,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,kills,deaths<,,suicides<,dmg,dmgtaken<,rounds_pl,elo,,,,,,,,,
+:player:see-labels:3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,1,0,0,627.494995,393,0,-2,0,0,0,0,0,0,0,0,0:63:-1:1:[BOT]Discovery
+:player:see-labels:1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,182.600037,222.489731,0,-2,0,0,0,0,0,0,0,0,0:63:-1:2:[BOT]Shadow
+:player:see-labels:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,210.399963,405.005219,0,-2,0,0,0,0,0,0,0,0,0:63:-1:3:[BOT]Lion
+:end
+:gameover
+[BOT]Discovery wins
+Switching to map stormkeep
+:gamestart:dm_stormkeep:0.1796227999.120000
+:scores:dm_stormkeep:12
+:labels:player:score!!,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,kills,deaths<,,suicides<,dmg,dmgtaken<,rounds_pl,elo,,,,,,,,,
+:player:see-labels:1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,100,0,0,-2,0,0,0,0,0,0,0,0,0:12:-1:1:[BOT]Lion
+Server using port 26000
+:gamestart:dm_stormkeep:0.1796228100.430000
+:scores:dm_stormkeep:66
+:labels:player:score!!,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,kills,deaths<,,suicides<,dmg,dmgtaken<,rounds_pl,elo,,,,,,,,,
+:player:see-labels:-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,215.725296,296.211334,0,-2,0,0,0,0,0,0,0,0,0:63:-1:1:[BOT]Lion
+:player:see-labels:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,242,444.912018,0,-2,0,0,0,0,0,0,0,0,0:63:-1:2:[BOT]Gator
+:player:see-labels:5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,583.482483,401.725311,0,-2,0,0,0,0,0,0,0,0,0:63:-1:3:^1[BOT]^7Eureka
+:end
+:gameover
+[BOT]Eureka wins
