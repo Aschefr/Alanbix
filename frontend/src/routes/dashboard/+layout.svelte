@@ -1616,7 +1616,7 @@
 		}
 
 		.tab-label {
-			font-size: 0.68rem;
+			font-size: 0.75rem;
 			letter-spacing: 0.01em;
 			white-space: nowrap;
 		}

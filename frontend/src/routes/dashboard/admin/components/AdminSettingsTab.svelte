@@ -1562,6 +1562,7 @@
 	.gnav-chip.active { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 	.gnav-chip.danger { margin-left: auto; }
 	.gnav-chip.sub { font-weight: 500; }
+	a.gnav-chip { text-decoration: none; }
 	@media (min-width: 1100px) {
 		/* on a computer the list stands on the left, still in view while the page scrolls */
 		.gnav { flex-direction: column; top: 0; gap: 0.15rem; margin: 0; padding: 0; overflow: visible; background: none; border: none; box-shadow: none; border-radius: 0; }

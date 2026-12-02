@@ -704,7 +704,7 @@
 	.spec-team { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
 	.spec-members { font-size: 0.9rem; color: var(--text-muted); }
 	/* points in ink: the medal colours already sit on the ranks, a third gold would compete with them */
-	.spec-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-main); min-width: 100px; text-align: right; }
+	.spec-pts { font-weight: 800; color: var(--text-main); min-width: 100px; text-align: right; }
 	.spec-pts-unit { font-size: 0.7em; font-weight: 600; color: var(--text-muted); }
 	/* Light theme: gold, silver and bronze darkened to stay readable on white */
 		:global([data-theme="light"]) .spec-rank.gold, :global([data-theme="light"]) .spec-ffa-row.gold .spec-ffa-rank { color: #92400e; }

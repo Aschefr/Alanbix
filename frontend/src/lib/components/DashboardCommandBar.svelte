@@ -80,7 +80,6 @@
 		font-size: 0.95rem;
 		font-weight: 700;
 		color: var(--text-main);
-		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;

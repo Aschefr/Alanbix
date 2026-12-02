@@ -793,7 +793,7 @@
 	.tourney-game { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
 	.tourney-team { font-size: 0.7rem; color: var(--accent); margin-top: 0.1rem; }
 
-	.live-badge { font-size: 0.55rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
+	.live-badge { font-size: 0.75rem; font-weight: 800; color: #22c55e; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); animation: pulse-live 2s ease-in-out infinite; white-space: nowrap; }
 	@keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 	.btn-goto { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent); padding: 0.3rem 0.6rem; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.8rem; transition: all 0.15s; }

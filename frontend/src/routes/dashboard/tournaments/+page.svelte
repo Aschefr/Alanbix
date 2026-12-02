@@ -1587,7 +1587,7 @@
 	.hero-rules-text :global(img) { max-width: 100%; }
 	.hero-rules-text :global(table) { border-collapse: collapse; }
 	.hero-rules-text :global(th), .hero-rules-text :global(td) { border: 1px solid var(--glass-border); padding: 0.15em 0.4em; }
-	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.72rem; font-weight: 700; margin-bottom: 0.2rem; }
+	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.2rem; }
 	.status-pill.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
 	.status-pill.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
 	.status-pill.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
@@ -1882,7 +1882,7 @@
 			font-size: 0.72rem;
 		}
 		.status-pill {
-			font-size: 0.65rem;
+			font-size: 0.75rem;
 			padding: 0.12rem 0.35rem;
 			border-radius: 2px !important;
 		}

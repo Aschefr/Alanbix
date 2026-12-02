@@ -1323,7 +1323,7 @@
 
 			color: #fff;
 
-			font-size: 0.65rem;
+			font-size: 0.75rem;
 
 			font-weight: 800;
 
@@ -1414,7 +1414,7 @@
 
 		.badge-pill {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
 			font-weight: 700;
 
@@ -1594,15 +1594,11 @@
 
 		.seat-link {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
-			color: #10b981;
-
-			background: rgba(16, 185, 129, 0.12);
-
-			border: 1px solid rgba(16, 185, 129, 0.25);
-
-			padding: 0.1rem 0.45rem;
+			color: var(--text-dim);
+			background: none;
+			padding: 0.1rem 0.2rem;
 
 			border-radius: 6px;
 
@@ -1868,6 +1864,7 @@
 			gap: 0.2rem;
 			border-radius: 2px !important;
 		}
+		.seat-link :global(svg) { color: var(--accent); }
 
 		/* Toast Container */
 		.toast-container {
@@ -2000,11 +1997,11 @@
 
 		.tourney-badge {
 
-			font-size: 0.72rem;
+			font-size: 0.75rem;
 
 			font-weight: 700;
 
-			padding: 0.2rem 0.55rem;
+			padding: 0;
 
 			border-radius: 6px;
 
@@ -2012,11 +2009,11 @@
 
 		}
 
-		.badge-running { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+		.badge-running { color: var(--success); }
 
-		.badge-open { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+		.badge-open { color: var(--accent); }
 
-		.badge-done, .badge-closed { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+		.badge-done, .badge-closed { color: var(--text-dim); }
 
 
 
@@ -2138,8 +2135,9 @@
 	.mym-versus { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
 	.mym-vs { color: var(--text-dim); font-size: 0.85rem; }
 	.mym-opponent { font-family: var(--font-title); font-weight: 700; font-size: 1rem; color: var(--text-main); }
-	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
-	.mym-seat:hover { border-color: var(--accent); }
+	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: none; color: var(--text-dim); border: none; border-radius: var(--radius-sm); padding: 0.1rem 0.3rem; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+	.mym-seat :global(svg) { color: var(--accent); }
+	.mym-seat:hover { color: var(--text-main); background: var(--hover-tint); }
 	.mym-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.mym-status { font-size: 0.8125rem; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
 	.mym-status.ready { color: var(--success); }
