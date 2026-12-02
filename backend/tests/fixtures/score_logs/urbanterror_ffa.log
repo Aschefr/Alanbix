@@ -1,0 +1,25 @@
+ClientConnect: 2
+ClientUserinfo: 2 \gear\GNIARUA\team\free\skill\2.000000\characterfile\bots/ut_raven_c.c\color\4\sex\male\race\2\handicap\70\snaps\20\rate\25000\name\Raven
+ClientUserinfoChanged: 2 n\Raven\t\0\r\2\tl\0\f0\\f1\\f2\\a0\0\a1\255\a2\0
+broadcast: print "Raven^7 connected\n"
+ClientSpawn: 2
+ClientBegin: 2
+Kill: 2 0 18: Raven killed Boa by UT_MOD_MP5K
+ClientSpawn: 0
+Kill: 1 2 19: Cobra killed Raven by UT_MOD_LR300
+ClientSpawn: 2
+Kill: 1 2 19: Cobra killed Raven by UT_MOD_LR300
+broadcast: print "Timelimit hit.\n"
+Exit: Timelimit hit.
+score: 2  ping: 0  client: 1 Cobra
+score: 1  ping: 0  client: 2 Raven
+score: 0  ping: 0  client: 0 Boa
+ClientSpawn: 0
+ClientSpawn: 1
+ClientSpawn: 2
+==== ShutdownGame ====
+ShutdownGame:
+------------------------------------------------------------
+AAS shutdown.
+------ Server Initialization ------
+Server: ut4_abbey

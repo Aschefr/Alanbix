@@ -196,6 +196,17 @@ On the **Projector**, the "Matches to play" view shows the matches being called,
 
 The AI assistant knows as well: on a LAN linked to LANCommander, it knows the games go through the Get ready page, how many the player has installed, and which server their match is played on. A player can ask it "where is my match played?".
 
+### Score read on the server
+
+For some games, Alanbix can read a match's result on its server and **propose** it: the score shows under the match with where it comes from, and a player of the match or an organiser accepts it in one click (**Accept this score**). Nothing goes into the bracket without that: a warm-up round, a map restarted by hand or a player under another name would otherwise give a wrong result.
+
+* It is set game by game, in **Read the score on the server** (LANCommander settings, game servers part): **Xonotic**, or **Quake III** for the games built on its engine (OpenArena, Urban Terror, Quake 3…).
+* Alanbix reads what the server printed since it was given to the match (LANCommander keeps its last 1,000 lines) and proposes the last complete final table. For Xonotic it sends the server the settings that have this table printed (`sv_eventlog 1`, `sv_eventlog_console 1`, `sv_logscores_console 1`) before the game's own commands.
+* Players are recognised **by their name**: the name in the game must be the Alanbix name (colour codes and case do not count). A player of the match missing from the table, a draw where draws are not allowed, or a match where nobody scored give no score: the proposal says so, and the score is typed by hand.
+* In teams, the members' points add up. In win / loss mode, the best total wins. If the tournament counts "lower is better", the proposal gives the places (1 = first). A negative score (suicide) counts as 0.
+* In a free-for-all, a player only accepts their own line; an organiser accepts all of it from Live control.
+* Tried with LANCommander 2.2.1 and bots: Xonotic 0.8.6 end to end (server started by Alanbix, table read, score accepted, server stopped), OpenArena 0.8.8 and Urban Terror 4.3.4 for the Quake III format (both print the same table). Other games of that family, such as Call of Duty, print variants that were not tried.
+
 ---
 
 ## 🚀 Alanbix Pilote

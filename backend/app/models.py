@@ -47,6 +47,8 @@ class Game(Base):
     # Its LANCommander game servers: given to ready matches without waiting for an organiser, and what each is told
     lancommander_auto_server = Column(Boolean, default=False)
     lancommander_commands = Column(Text, nullable=True)
+    # How its servers print a match's result (match_score_reader.READERS), or None
+    lancommander_score_reader = Column(String, nullable=True)
     
     tournaments = relationship("Tournament", back_populates="game", cascade="all, delete-orphan")
 
@@ -364,6 +366,8 @@ class LanCommanderMatchServer(Base):
     status = Column(String)  # starting, running, failed
     detail = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow)
+    # The score read on the server once the match ended, waiting for a player or an organiser to accept it
+    proposal = Column(JSON, nullable=True)
 
 
 class LanCommanderInstall(Base):

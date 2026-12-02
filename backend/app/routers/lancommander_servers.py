@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .. import auth, database, models
 from .. import lancommander as lc
 from .. import lancommander_servers as servers
+from .. import match_score_reader as score_reader
 from ..visibility import visible_tournaments
 from ..websockets import manager as ws_manager
 from .notifications import localized_text, notify_user
@@ -81,7 +82,8 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
     # others: matches whose server is not in LANCommander's list (an address typed by hand, a server that went
     # away, or all of them while LANCommander does not answer)
     result = {"enabled": True, "error": None, "games": [], "waiting": [], "others": [],
-              "account": (config.get("service") or {}).get("username") or lc.SERVICE_USERNAME}
+              "account": (config.get("service") or {}).get("username") or lc.SERVICE_USERNAME,
+              "score_readers": [{"id": key, "label": reader["label"]} for key, reader in score_reader.READERS.items()]}
     pool, states = [], {}
     try:
         pool = await servers.list_servers(db, config)
@@ -97,6 +99,7 @@ async def board(db: Session = Depends(database.get_db), admin: models.User = Dep
         result["games"].append({
             "id": game.id, "name": game.name,
             "auto_server": bool(game.lancommander_auto_server), "commands": game.lancommander_commands or "",
+            "score_reader": game.lancommander_score_reader or "",
             "servers": [{
                 **s, "state": states.get(s["id"], "unknown"),
                 "match": ({**servers.view(rows[s["id"]]), "tournament": tournaments.get(rows[s["id"]].tournament_id, "")}
@@ -129,9 +132,15 @@ async def game_servers_settings(game_id: int, data: dict, db: Session = Depends(
         game.lancommander_auto_server = bool(data["auto_server"])
     if "commands" in data:
         game.lancommander_commands = str(data["commands"] or "")[:4000] or None
+    if "score_reader" in data:
+        reader = str(data["score_reader"] or "")
+        if reader and reader not in score_reader.READERS:
+            raise HTTPException(status_code=422, detail="Unknown score reader")
+        game.lancommander_score_reader = reader or None
     db.commit()
     await _changed()
-    return {"id": game.id, "auto_server": bool(game.lancommander_auto_server), "commands": game.lancommander_commands or ""}
+    return {"id": game.id, "auto_server": bool(game.lancommander_auto_server), "commands": game.lancommander_commands or "",
+            "score_reader": game.lancommander_score_reader or ""}
 
 
 @router.post("/match-servers")

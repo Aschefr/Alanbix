@@ -91,6 +91,9 @@ def init_db():
         # Its LANCommander game servers for the matches
         _safe_add_column(conn, "games", "lancommander_auto_server", "BOOLEAN DEFAULT 0")
         _safe_add_column(conn, "games", "lancommander_commands", "TEXT")
+        # Reading the result of a match on its server, and the score it proposes
+        _safe_add_column(conn, "games", "lancommander_score_reader", "VARCHAR")
+        _safe_add_column(conn, "lancommander_match_servers", "proposal", "JSON")
 
         # Create critical performance indexes if they don't exist
         indexes = [

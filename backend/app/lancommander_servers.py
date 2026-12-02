@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 from sqlalchemy.orm import Session
 
 from . import lancommander as lc
+from . import match_score_reader as score_reader
 from . import models
 from .clock import utcnow
 from .visibility import visible_tournaments
@@ -218,6 +219,12 @@ def render_commands(template: str, facts: dict, server_name: str = "") -> List[s
     return commands
 
 
+def game_commands(game: models.Game, facts: dict, server_name: str) -> List[str]:
+    """What a match's server is sent: what the score reader of the game needs printed, then the game's own."""
+    reader = score_reader.READERS.get(game.lancommander_score_reader or "")
+    return (list(reader["commands"]) if reader else []) + render_commands(game.lancommander_commands, facts, server_name)
+
+
 def view(row: models.LanCommanderMatchServer) -> dict:
     return {
         "id": row.id, "tournament_id": row.tournament_id,
@@ -225,6 +232,7 @@ def view(row: models.LanCommanderMatchServer) -> dict:
         "server_id": row.lc_server_id, "name": row.name, "host": row.host, "port": row.port,
         "label": row.label, "status": row.status, "detail": row.detail or "",
         "manual": not row.lc_server_id,
+        "proposal": row.proposal or None,
     }
 
 
@@ -321,7 +329,7 @@ async def launch(db: Session, config: dict, tournament: models.Tournament, match
         try:
             if states.get(chosen["id"]) != "running":
                 await _admin_call(db, config, "POST", f"/api/Server/{chosen['id']}/Start", timeout=START_TIMEOUT)
-            await _configure(db, config, row, render_commands(game.lancommander_commands, facts, chosen["name"]))
+            await _configure(db, config, row, game_commands(game, facts, chosen["name"]))
         except ServerError as exc:
             row.status, row.detail = "failed", (exc.detail or exc.code)[:200]
             db.commit()
@@ -373,7 +381,7 @@ async def resend_commands(db: Session, config: dict, row_id: int) -> models.LanC
         if not row.lc_server_id:
             raise ServerError("unknown_server", "an address typed by hand takes no command")
         facts = match_facts(db, tournament, match)
-        await _configure(db, config, row, render_commands(tournament.game.lancommander_commands, facts, row.name))
+        await _configure(db, config, row, game_commands(tournament.game, facts, row.name))
         return row
 
 
@@ -397,6 +405,69 @@ async def release(db: Session, config: dict, row_id: int) -> None:
             raise
         db.delete(row)
         db.commit()
+
+
+# ------------------------------------------------------------------ the result read on the server
+def _log_time(value) -> Optional[datetime.datetime]:
+    """LANCommander's timestamps (UTC, up to 7 decimals) as Alanbix stores times (naive UTC)."""
+    match = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?", str(value or ""))
+    if not match:
+        return None
+    return datetime.datetime.fromisoformat(match.group(1) + (match.group(2) or "")[:7])
+
+
+def match_slots(db: Session, match: dict) -> List[dict]:
+    """The sides of a match with the Alanbix names of their players: [{"names": [...]}]."""
+    slots = []
+    for slot in match.get("p") or []:
+        if slot < 0:
+            ids = [m.user_id for m in db.query(models.TournamentTeamMember).filter(
+                models.TournamentTeamMember.team_id == abs(slot)).all()]
+        else:
+            ids = [slot]
+        names = [u.username for u in db.query(models.User).filter(models.User.id.in_(ids)).all()] if ids else []
+        slots.append({"names": names})
+    return slots
+
+
+async def read_scores(db: Session, config: dict) -> bool:
+    """For the running servers of games that have a score reader: reads what the server printed since it was
+    given to its match, and proposes the score of its last complete final table. True when a proposal changed."""
+    changed = False
+    rows = db.query(models.LanCommanderMatchServer).filter(
+        models.LanCommanderMatchServer.status == "running", models.LanCommanderMatchServer.lc_server_id.isnot(None)).all()
+    for row in rows:
+        tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
+        match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
+        reader = (tournament.game.lancommander_score_reader or "") if tournament and tournament.game else ""
+        if not match or reader not in score_reader.READERS:
+            continue
+        try:
+            page = await _admin_json(db, config, dict, "GET", f"/api/Server/{row.lc_server_id}/Log")
+        except ServerError:
+            continue   # read again at the next round
+        lines = []
+        for item in page.get("lines") or []:
+            line = item.get("line") if isinstance(item, dict) else None
+            when = _log_time(line.get("timestamp")) if isinstance(line, dict) else None
+            # Only what the server printed for this match, not for one played before on the same server
+            if when and row.created_at and when >= row.created_at:
+                lines.append(str(line.get("message") or ""))
+        table = score_reader.read_table(reader, lines)
+        if not table:
+            continue
+        config_t = tournament.config or {}
+        bracket_type = config_t.get("bracket_type", "single_elim")
+        proposal = score_reader.propose(
+            match_slots(db, match), table, bool(config_t.get("boolean_mode")),
+            bool(config_t.get("lower_score_is_better")),
+            draws_allowed=bracket_type not in ("single_elim", "double_elim") and bool(config_t.get("allow_draws")))
+        proposal["source"] = score_reader.READERS[reader]["label"]
+        if proposal != {k: v for k, v in (row.proposal or {}).items() if k != "read_at"}:
+            row.proposal = {**proposal, "read_at": utcnow().isoformat()}
+            changed = True
+    db.commit()
+    return changed
 
 
 # ------------------------------------------------------------------ what there is to do
@@ -507,4 +578,5 @@ async def reconcile(db: Session) -> dict:
                 row.status, row.detail = "failed", "stopped"
                 changed = True
         db.commit()
+        changed = await read_scores(db, config) or changed
     return {"changed": changed, "launched": launched}

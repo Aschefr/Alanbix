@@ -77,6 +77,16 @@
 								<span class="ls-switch-dot"></span>
 								<span>{game.auto_server ? $t('admin_lc_servers_auto_on') : $t('admin_lc_servers_auto_off')}</span>
 							</button>
+							<label class="ls-reader">
+								<span>{$t('admin_lc_score_reader')}</span>
+								<select value={game.score_reader || ''} disabled={saving === game.id} on:change={(e) => save(game, { score_reader: e.currentTarget.value })}>
+									<option value="">{$t('admin_lc_score_reader_none')}</option>
+									{#each board.score_readers || [] as reader (reader.id)}
+										<option value={reader.id}>{reader.label}</option>
+									{/each}
+								</select>
+								<span class="ls-reader-hint">{$t('admin_lc_score_reader_hint')}</span>
+							</label>
 							<label class="ls-commands">
 								<span>{$t('admin_lc_servers_commands')}</span>
 								<textarea rows="3" spellcheck="false" bind:value={drafts[game.id]} placeholder={$t('admin_lc_servers_commands_placeholder')}></textarea>
@@ -112,6 +122,9 @@
 	.ls-switch:disabled { opacity: 0.5; cursor: default; }
 	.ls-switch.active { border-color: var(--success); color: var(--success); }
 	.ls-switch-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+	.ls-reader { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.76rem; font-weight: 600; color: var(--text-dim); }
+	.ls-reader select { max-width: 22rem; min-width: 0; }
+	.ls-reader-hint { font-weight: 400; color: var(--text-muted); line-height: 1.45; }
 	.ls-commands { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.76rem; font-weight: 600; color: var(--text-dim); }
 	.ls-commands textarea { width: 100%; min-width: 0; font-family: monospace; font-size: 0.78rem; line-height: 1.45; resize: vertical; }
 	.ls-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
