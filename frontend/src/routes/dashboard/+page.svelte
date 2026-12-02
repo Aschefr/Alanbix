@@ -10,6 +10,7 @@
 	import { t } from '$lib/i18nStore';
 	import { buildMyMatches } from '$lib/dashboardMatches';
 	import MatchServerJoin from '$lib/components/MatchServerJoin.svelte';
+	import { matchServers, serverOfMatch } from '$lib/matchServers';
 	import DashboardCommandBar from '$lib/components/DashboardCommandBar.svelte';
 
 	import PublicChat from '$lib/components/PublicChat.svelte';
@@ -118,7 +119,16 @@
 	function setDashTab(tab) {
 		dashTab = tab;
 		try { localStorage.setItem('alanbix_dash_tab', tab); } catch (e) {}
+	}
+	// The one strong action of a ready match: join its server, accept the score read on it, or type the score
+	function matchStep(m, servers) {
+		if (!m.is_ready) return 'wait';
+		const server = serverOfMatch(servers, m.tournament_id, m.match_id);
+		if (server?.proposal?.score) return 'accept';
+		if (server?.status === 'running') return 'join';
+		return 'enter';
 	}
+
 	let activeScoreMatchKey = null;
 	let quickScores = {};
 	let isSubmittingScore = false;
@@ -812,7 +822,7 @@
 							<div class="match-card-actions">
 								{#if m.is_ready}
 									<button 
-										class="btn btn-primary btn-match-action"
+										class="btn {matchStep(m, $matchServers) === 'enter' ? 'btn-primary' : 'btn-secondary'} btn-match-action"
 										on:click={() => toggleScoreEntry(m)}
 									>
 										<Icon name="check" size={13} /> {activeScoreMatchKey === m.match_key ? $t('common_close') : $t('mobile_match_enter_score_btn')}
@@ -959,7 +969,7 @@
 	<!-- Desktop: "Mes matchs" first, secondary views in tabs, chat on the right -->
 	<div class="dash-grid desktop-only" class:resizing={resizingChat} bind:this={dashGridEl} style={chatWidth ? `--chat-col: ${chatWidth}px` : undefined}>
 		<div class="dash-left">
-			<section class="my-matches glass">
+			<section class="my-matches glass" class:has-ready={myActiveMatches.some(x => x.is_ready)}>
 				<header class="mym-header">
 					<h2><Icon name="swords" size={16} /> {$t('mobile_tab_my_matches')} <span class="mym-count">{myActiveMatches.length}</span></h2>
 					<button class="mym-link" on:click={() => navigateToTournament(activeTournament?.id || (tournaments && tournaments[0]?.id))}>
@@ -995,7 +1005,7 @@
 								<span class="mym-status" class:ready={m.is_ready}>{m.status_label}</span>
 								<div class="mym-actions">
 									{#if m.is_ready}
-										<button class="btn-primary mym-btn" on:click={() => toggleScoreEntry(m)}>
+										<button class="{matchStep(m, $matchServers) === 'enter' ? 'btn-primary' : 'btn-secondary'} mym-btn" on:click={() => toggleScoreEntry(m)}>
 											<Icon name="check" size={13} /> {activeScoreMatchKey === m.match_key ? $t('common_close') : $t('mobile_match_enter_score_btn')}
 										</button>
 									{/if}
@@ -1508,35 +1518,9 @@
 
 
 
-		.match-status-tag {
-
-			font-weight: 700;
-			font-size: 0.68rem;
-			white-space: nowrap;
-			flex-shrink: 0;
-			padding: 0.1rem 0.4rem;
-
-			border-radius: 6px;
-
-			background: rgba(245, 158, 11, 0.15);
-
-			color: #fbbf24;
-
-			border: 1px solid rgba(245, 158, 11, 0.3);
-
-		}
-
-
-
-		.match-status-tag.tag-ready {
-
-			background: rgba(16, 185, 129, 0.15);
-
-			color: #34d399;
-
-			border-color: rgba(16, 185, 129, 0.3);
-
-		}
+		/* The state of the match in words, coloured; not a badge */
+		.match-status-tag { font-weight: 700; font-size: 0.8125rem; white-space: nowrap; flex-shrink: 0; color: var(--text-dim); }
+		.match-status-tag.tag-ready { color: var(--success); }
 
 
 
@@ -2123,6 +2107,8 @@
 	.dash-grid.resizing { cursor: col-resize; user-select: none; }
 
 	.my-matches { padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; flex-shrink: 0; max-height: 45%; min-height: 0; }
+	/* A match to play shows whole: its server and the score read on it are its actions */
+	.my-matches.has-ready { max-height: none; }
 	.mym-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 	.mym-header h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; }
 	.mym-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; }
@@ -2153,8 +2139,8 @@
 	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
 	.mym-seat:hover { border-color: var(--accent); }
 	.mym-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.mym-status { font-size: 0.76rem; font-weight: 600; color: var(--text-dim); padding: 0.18rem 0.55rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); white-space: nowrap; }
-	.mym-status.ready { color: var(--success); border-color: var(--success); }
+	.mym-status { font-size: 0.8125rem; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
+	.mym-status.ready { color: var(--success); }
 	.mym-actions { display: flex; gap: 0.5rem; }
 	.mym-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap; }
 	.mym-server { flex-basis: 100%; min-width: 0; }
