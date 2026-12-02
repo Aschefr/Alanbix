@@ -179,7 +179,6 @@
 			</button>
 			<button class={activeTab === 'tournaments' ? 'active' : ''} on:click={() => activeTab = 'tournaments'}>{$t('admin_tab_tournaments')}</button>
 			<button class={activeTab === 'players' ? 'active' : ''} on:click={() => { activeTab = 'players'; if (playersTabRef) playersTabRef.loadPlayers(); }}>{$t('admin_tab_players')}</button>
-			<button class={activeTab === 'settings' ? 'active' : ''} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
 			<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
 				{$t('admin_tab_chats')}
 				{#if adminUnreadConvsCount > 0}
@@ -187,7 +186,10 @@
 				{/if}
 			</button>
 			<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
-			<button class={activeTab === 'diagnostics' ? 'active' : ''} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
+			<!-- set up before the LAN or repair: kept apart, after the tabs used during the event -->
+			<span class="tabs-sep" aria-hidden="true"></span>
+			<button class="tab-tool" class:active={activeTab === 'settings'} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
+			<button class="tab-tool" class:active={activeTab === 'diagnostics'} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
 		</div>
 	</header>
 
@@ -250,7 +252,10 @@
 	.tabs::-webkit-scrollbar { display: none; }
 	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; padding: 0 0.75rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s ease, box-shadow 0.15s ease; font-size: 0.875rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
 	.tabs button:hover:not(.active) { color: var(--text-main); }
-	.tabs button.active { color: var(--text-main); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 700; }
+	/* the active tab says where you are: underlined in the administration's amber (actions stay blue) */
+	.tabs button.active { color: var(--text-main); box-shadow: inset 0 -2px 0 var(--zone); font-weight: 700; }
+	.tabs-sep { flex: 0 0 auto; width: 1px; align-self: center; height: 1.25rem; margin: 0 0.35rem 0 auto; background: var(--glass-border); }
+	.tabs button.tab-tool:not(.active) { color: var(--text-muted); }
 	.tab-unread-badge { margin-left: 0.15rem; min-width: 1.25rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: var(--success); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
 
 	/* Toast System */

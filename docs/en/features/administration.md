@@ -37,7 +37,7 @@ Live control gathers what needs the organiser's attention during the LAN:
 
 ![Live control](../../../screenshots/en/admin_regie.png)
 
-The other tabs: **Tournaments & Games**, **Players**, **Settings**, **AI Chats**, **Prizes & Awards** and **Diagnostics**. The open tab is underlined in blue; amber only marks the administration area (title icon, "Organisers" mention, menu link), and buttons stay blue there.
+The tabs are ordered by use. After the Control room come those used during the LAN: **Tournaments & Games**, **Players**, **AI Chats** and **Prizes & Awards**. On the right, behind a thin line, those used to prepare or repair: **Settings** and **Diagnostics**. The open tab and the open settings section are marked in amber, the administration's colour; buttons and action links stay blue.
 
 ---
 
