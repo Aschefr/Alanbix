@@ -2341,5 +2341,17 @@
   "match_score_even": "Even on the server: type the score by hand.",
   "match_score_empty": "Nobody scored on the server.",
   "match_score_error": "The score could not be saved.",
-  "match_score_ffa_hint": "In a free-for-all, each player accepts their own line."
+  "match_score_ffa_hint": "In a free-for-all, each player accepts their own line.",
+  "match_score_accept_too": "Accept too",
+  "match_score_accept_organiser": "Accept (organiser)",
+  "match_score_both_hint": "A player of each side accepts it, or an organiser.",
+  "match_score_waiting_other": "Accepted on your side: waiting for a player of the other side.",
+  "match_score_other_accepted": "{name} accepted this score.",
+  "match_score_wrong_teams": "The game's teams are not the match's: each side must play in a team of its own. Play again, or type the score by hand.",
+  "match_score_team_red": "red",
+  "match_score_team_blue": "blue",
+  "match_score_team_yellow": "yellow",
+  "match_score_team_pink": "pink",
+  "match_score_team_none": "no team",
+  "chat_review_btn_mute_hour": "Mute 1 h"
 }

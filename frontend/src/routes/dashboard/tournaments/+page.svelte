@@ -12,6 +12,7 @@
 	import TournamentTreeBar from './components/TournamentTreeBar.svelte';
 	import TournamentMatchServers from './components/TournamentMatchServers.svelte';
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
+	import TournamentAdminActions from './components/TournamentAdminActions.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { formatPoints } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
@@ -1407,58 +1408,9 @@
 				<button class="close-btn" on:click={() => showMobileAdminModal = false}><Icon name="x" size={16} /></button>
 			</header>
 			<div class="edit-modal-body" style="display:flex; flex-direction:column; gap:0.6rem; padding:1rem;">
-				{#if selected.status === 'OPEN'}
-					<button class="admin-btn start full-width" on:click={() => { showMobileAdminModal = false; startTournament(); }} disabled={participants.length < 2} style="padding:0.7rem; font-size:0.85rem;">
-						<Icon name="play" size={14} /> {$t('tourneys_btn_start')}{#if participants.length < 2} {$t('tourneys_start_min')}{/if}
-					</button>
-				{/if}
-				{#if selected?.status === 'RUNNING'}
-					{#if confirmingAdmin === 'stop'}
-						<span class="inline-confirm">
-							<span class="inline-confirm-label">{$t('tourneys_confirm_stop')}</span>
-							<button class="admin-btn confirm-yes" on:click={() => { confirmingAdmin = null; showMobileAdminModal = false; stopTournament(); }}><Icon name="check" size={15} /> {$t("tourneys_confirm_yes")}</button>
-							<button class="admin-btn confirm-no" on:click={() => confirmingAdmin = null} aria-label={$t('common_close')}><Icon name="x" size={16} /></button>
-						</span>
-					{:else}
-						<button class="admin-btn stop full-width" on:click={() => confirmingAdmin = 'stop'} style="padding:0.7rem; font-size:0.85rem;">
-							<Icon name="stop" size={14} /> {$t('tourneys_btn_finish')}
-						</button>
-					{/if}
-				{/if}
-				{#if selected.status === 'DONE'}
-					<button class="admin-btn close full-width" on:click={() => { showMobileAdminModal = false; closeTournament(); }} style="padding:0.7rem; font-size:0.85rem;">
-						<Icon name="flag" size={15} /> {$t("tourneys_btn_close")}
-					</button>
-				{/if}
-				{#if selected.status === 'CLOSED'}
-					<button class="admin-btn reset full-width" on:click={() => { showMobileAdminModal = false; reopenTournament(); }} style="padding:0.7rem; font-size:0.85rem;">
-						<Icon name="unlock" size={15} /> {$t("tourneys_btn_reopen")}
-					</button>
-				{/if}
-				{#if selected.status !== 'OPEN' && selected.status !== 'CLOSED'}
-					{#if confirmingAdmin === 'reset'}
-						<span class="inline-confirm">
-							<span class="inline-confirm-label">{$t('tourneys_confirm_reset')}</span>
-							<button class="admin-btn confirm-yes" on:click={() => { confirmingAdmin = null; showMobileAdminModal = false; resetTournament(); }}><Icon name="check" size={15} /> {$t("tourneys_confirm_yes")}</button>
-							<button class="admin-btn confirm-no" on:click={() => confirmingAdmin = null} aria-label={$t('common_close')}><Icon name="x" size={16} /></button>
-						</span>
-					{:else}
-						<button class="admin-btn reset full-width" on:click={() => confirmingAdmin = 'reset'} style="padding:0.7rem; font-size:0.85rem;">
-							<Icon name="refresh" size={15} /> {$t("tourneys_btn_reset")}
-						</button>
-					{/if}
-				{/if}
-				<button class="admin-btn full-width" class:hidden-on={selected.is_hidden} on:click={() => { showMobileAdminModal = false; toggleHidden(); }} style="padding:0.7rem; font-size:0.85rem;">
-					<Icon name={selected.is_hidden ? 'eye' : 'eye-off'} size={15} /> {$t(selected.is_hidden ? 'tourneys_btn_show' : 'tourneys_btn_hide')}
-				</button>
-				{#if selected.status !== 'CLOSED'}
-					<button class="admin-btn edit full-width" on:click={() => { showMobileAdminModal = false; openEdit(); }} style="padding:0.7rem; font-size:0.85rem;">
-						<Icon name="pencil" size={15} /> {$t("tourneys_btn_edit")}
-					</button>
-				{/if}
-				<button class="admin-btn edit full-width" on:click={() => { showMobileAdminModal = false; openCreateTournamentModal(); }} style="padding:0.7rem; font-size:0.85rem; border-color:var(--accent);">
-					<Icon name="plus" size={15} /> {$t("tourneys_add_btn")}
-				</button>
+				<TournamentAdminActions {selected} playerCount={participants.length} done={() => showMobileAdminModal = false}
+					onStart={startTournament} onStop={stopTournament} onClose={closeTournament} onReopen={reopenTournament}
+					onReset={resetTournament} onToggleHidden={toggleHidden} onEdit={openEdit} onCreate={openCreateTournamentModal} />
 			</div>
 		</div>
 	</div>

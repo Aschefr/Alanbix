@@ -416,6 +416,14 @@ def _log_time(value) -> Optional[datetime.datetime]:
     return datetime.datetime.fromisoformat(match.group(1) + (match.group(2) or "")[:7])
 
 
+def side_of(slots: List[dict], username: str) -> Optional[int]:
+    """The side of a match this Alanbix user plays on, or None."""
+    for index, slot in enumerate(slots):
+        if username in slot["names"]:
+            return index
+    return None
+
+
 def match_slots(db: Session, match: dict) -> List[dict]:
     """The sides of a match with the Alanbix names of their players: [{"names": [...]}]."""
     slots = []
@@ -463,8 +471,9 @@ async def read_scores(db: Session, config: dict) -> bool:
             bool(config_t.get("lower_score_is_better")),
             draws_allowed=bracket_type not in ("single_elim", "double_elim") and bool(config_t.get("allow_draws")))
         proposal["source"] = score_reader.READERS[reader]["label"]
-        if proposal != {k: v for k, v in (row.proposal or {}).items() if k != "read_at"}:
-            row.proposal = {**proposal, "read_at": utcnow().isoformat()}
+        # A new table replaces the proposal and the agreements given to the old one
+        if proposal != {k: v for k, v in (row.proposal or {}).items() if k not in ("read_at", "accepted")}:
+            row.proposal = {**proposal, "read_at": utcnow().isoformat(), "accepted": {}}
             changed = True
     db.commit()
     return changed

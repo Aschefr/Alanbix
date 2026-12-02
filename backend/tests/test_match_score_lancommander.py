@@ -121,3 +121,66 @@ def test_an_unknown_reader_is_refused(client, db_session, server):
     _enable(client)
     cup = _running_cup(db_session)
     assert client.put(f"/lancommander/games/{cup.game.id}/servers", json={"score_reader": "doom"}).status_code == 422
+
+
+# ------------------------------------------------------------------ one player of each side accepts
+def _proposed_duel(client, db_session, server):
+    _enable(client)
+    _make_admin(server)
+    cup = _running_cup(db_session)
+    for name in ("Player1", "Player2"):
+        db_session.add(models.TournamentParticipant(tournament_id=cup.id, user_id=_player(db_session, name).id))
+    db_session.commit()
+    client.put(f"/lancommander/games/{cup.game.id}/servers", json={"score_reader": "xonotic"})
+    row_id = _give(client, cup, 1).json()["id"]
+    server.print(SERVER_1, _table(("Player1", 6), ("Player2", 2)))
+    asyncio.run(servers.reconcile(db_session))
+    return cup, row_id
+
+
+
+def test_both_sides_must_accept(client, db_session, server):
+    cup, row_id = _proposed_duel(client, db_session, server)
+    _as(_player(db_session, "Player1"))
+    mine = client.get("/lancommander/match-servers").json()["servers"][0]
+    assert mine["my_side"] == 0 and mine["proposal"]["accepted"] == {}
+    first = client.post(f"/lancommander/match-servers/{row_id}/accept").json()
+    assert first == {"entered": False, "accepted": {"0": "Player1"}}
+    assert client.post(f"/lancommander/match-servers/{row_id}/accept").json()["entered"] is False   # twice: still waiting
+    db_session.expire_all()
+    assert cup.bracket[0]["score"] == [None, None]
+
+    _as(_player(db_session, "Player2"))
+    assert client.get("/lancommander/match-servers").json()["servers"][0]["my_side"] == 1
+    second = client.post(f"/lancommander/match-servers/{row_id}/accept").json()
+    assert second == {"entered": True, "accepted": {"0": "Player1", "1": "Player2"}}
+    db_session.expire_all()
+    assert cup.bracket[0]["score"] == [6, 2]
+
+
+def test_an_organiser_alone_is_enough(client, db_session, server):
+    cup, row_id = _proposed_duel(client, db_session, server)
+    _as(_player(db_session, "admin"))
+    assert client.post(f"/lancommander/match-servers/{row_id}/accept").json()["entered"] is True
+    db_session.expire_all()
+    assert cup.bracket[0]["score"] == [6, 2]
+
+
+def test_someone_else_cannot_accept(client, db_session, server):
+    cup, row_id = _proposed_duel(client, db_session, server)
+    _as(_player(db_session, "Player3"))
+    assert client.post(f"/lancommander/match-servers/{row_id}/accept").status_code == 403
+    assert client.get("/lancommander/match-servers").json()["servers"][0]["my_side"] is None
+
+
+def test_a_new_table_drops_the_agreements(client, db_session, server):
+    cup, row_id = _proposed_duel(client, db_session, server)
+    _as(_player(db_session, "Player1"))
+    client.post(f"/lancommander/match-servers/{row_id}/accept")
+    # the players played the match again: its table replaces the one Player1 accepted
+    server.print(SERVER_1, _table(("Player1", 1), ("Player2", 5)))
+    assert asyncio.run(servers.reconcile(db_session))["changed"]
+    proposal = client.get("/lancommander/match-servers").json()["servers"][0]["proposal"]
+    assert proposal["score"] == [1, 5] and proposal["accepted"] == {}
+    _as(_player(db_session, "Player2"))
+    assert client.post(f"/lancommander/match-servers/{row_id}/accept").json()["entered"] is False

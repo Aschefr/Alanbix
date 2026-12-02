@@ -2341,5 +2341,17 @@
   "match_score_even": "Égalité sur le serveur : saisissez le score à la main.",
   "match_score_empty": "Personne n'a marqué sur le serveur.",
   "match_score_error": "Le score n'a pas pu être enregistré.",
-  "match_score_ffa_hint": "En mêlée générale, chaque joueur valide sa propre ligne."
+  "match_score_ffa_hint": "En mêlée générale, chaque joueur valide sa propre ligne.",
+  "match_score_accept_too": "Valider aussi",
+  "match_score_accept_organiser": "Valider (organisateur)",
+  "match_score_both_hint": "Un joueur de chaque camp valide, ou un organisateur.",
+  "match_score_waiting_other": "Validé de votre côté : en attente d'un joueur de l'autre camp.",
+  "match_score_other_accepted": "{name} a validé ce score.",
+  "match_score_wrong_teams": "Les équipes du jeu ne sont pas celles du match : chaque camp doit jouer dans sa propre équipe. Rejouez, ou saisissez le score à la main.",
+  "match_score_team_red": "rouge",
+  "match_score_team_blue": "bleu",
+  "match_score_team_yellow": "jaune",
+  "match_score_team_pink": "rose",
+  "match_score_team_none": "sans équipe",
+  "chat_review_btn_mute_hour": "Silence 1 h"
 }

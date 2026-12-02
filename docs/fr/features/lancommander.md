@@ -198,14 +198,27 @@ L'assistant IA est au courant lui aussi : sur une LAN reliée à LANCommander, i
 
 ### Score lu sur le serveur
 
-Pour certains jeux, Alanbix peut lire le résultat d'un match sur son serveur et le **proposer** : le score s'affiche sous le match, avec sa source, et un joueur du match ou un organisateur le valide d'un clic (**Valider ce score**). Rien n'entre dans l'arbre sans cette validation : une partie d'échauffement, une carte relancée ou un joueur sous un autre nom donneraient sinon un faux résultat.
+Pour certains jeux, Alanbix peut lire le résultat d'un match sur son serveur et le **proposer** : le score s'affiche sous le match, avec sa source, et il entre dans l'arbre quand **un joueur de chaque camp** l'a validé (**Valider ce score**), ou dès qu'un organisateur l'a fait depuis la Régie. Un camp seul ne peut donc pas garder le résultat d'un match que l'autre veut rejouer. Rien n'entre dans l'arbre sans cette validation : une partie d'échauffement, une carte relancée ou un joueur sous un autre nom donneraient sinon un faux résultat.
 
-* Le réglage se fait jeu par jeu, dans **Lire le score sur le serveur** (réglages LANCommander, partie serveurs de jeu) : **Xonotic**, ou **Quake III** pour les jeux bâtis sur son moteur (OpenArena, Urban Terror, Quake 3…).
+* Le réglage se fait jeu par jeu, dans **Lire le score sur le serveur** (réglages LANCommander, partie serveurs de jeu) : **Xonotic**, **Quake III** pour les jeux bâtis sur son moteur (OpenArena, Urban Terror, Quake 3…), ou **Half-Life / Source** pour ceux des moteurs de Valve (Counter-Strike 1.6 et Source, Day of Defeat, HL2 Deathmatch, Team Fortress…).
 * Alanbix lit ce que le serveur a écrit depuis qu'il a été donné au match (LANCommander garde ses 1 000 dernières lignes) et propose le dernier tableau final complet. Pour Xonotic, il envoie lui-même au serveur les réglages qui font écrire ce tableau (`sv_eventlog 1`, `sv_eventlog_console 1`, `sv_logscores_console 1`), avant les commandes du jeu.
+* **Le nom dans le jeu vient d'un script de LANCommander.** Alanbix donne à chaque joueur, dans LANCommander, un pseudo égal à son nom Alanbix ; c'est le script **Name Change** du jeu (fiche du jeu dans LANCommander, onglet Scripts) qui le recopie dans la configuration du jeu, et le lanceur l'exécute au lancement dès que le pseudo a changé. Sans ce script, le joueur garde le nom de sa propre configuration et aucun score n'est proposé (« absent du tableau »). Pour Xonotic, ce script suffit :
+
+  ```powershell
+  $cfg = Join-Path (Join-Path $InstallDirectory 'data') 'autoexec.cfg'
+  New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
+  $keep = @()
+  if (Test-Path $cfg) { $keep = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*seta?\s+_cl_name\s' }) }
+  $name = ($NewPlayerAlias -replace '[";]', '')
+  Set-Content -Path $cfg -Value ($keep + ('seta _cl_name "' + $name + '"'))
+  ```
 * Les joueurs sont reconnus **par leur nom** : le nom dans le jeu doit être le nom Alanbix (les codes de couleur et la casse ne comptent pas). Un joueur du match absent du tableau, une égalité là où elle est interdite, ou un match où personne n'a marqué ne donnent pas de score : la proposition le dit, et le score se saisit à la main.
-* En équipe, les points des membres s'additionnent. En mode victoire / défaite, le meilleur total gagne. Si le tournoi compte « le plus bas gagne », la proposition donne les places (1 = premier). Un score négatif (suicide) compte 0.
-* En mêlée générale, un joueur ne valide que sa propre ligne ; un organisateur valide tout depuis la Régie.
-* Essayé avec LANCommander 2.2.1 et des bots : Xonotic 0.8.6 de bout en bout (serveur lancé par Alanbix, tableau lu, score validé, serveur arrêté), OpenArena 0.8.8 et Urban Terror 4.3.4 pour le format Quake III (les deux écrivent le même tableau). Les autres jeux de cette famille, comme Call of Duty, écrivent des variantes qui n'ont pas été essayées.
+* **En équipe**, chaque camp du match doit avoir joué dans une seule équipe du jeu, et deux camps dans des équipes différentes. Sinon, pas de score : la proposition montre l'équipe où chaque joueur a joué, et il faut rejouer avec les bonnes équipes (ou saisir le score à la main). Quand le jeu donne un score d'équipe (Xonotic, et les jeux Quake III en mode équipe), c'est lui qui compte (des drapeaux capturés, par exemple) ; sinon, les points des membres s'additionnent.
+* Les jeux **Half-Life / Source** n'écrivent pas de tableau final : Alanbix compte les éliminations de chaque joueur (moins les suicides et les tirs sur un coéquipier) et retient le dernier score d'équipe (« Team "CT" scored "3" »), c'est-à-dire les manches gagnées à Counter-Strike. Il envoie au serveur `log on`, `sv_logecho 1` et `mp_logecho 1` pour que ce journal arrive à LANCommander. Le match se termine à l'entracte de fin de partie (`Intermission_…`), ou à la fermeture du journal pour la carte suivante.
+* **Relancer un match** qui a mal démarré ne pose pas de problème : un serveur n'écrit son tableau final qu'à la fin réelle d'un match (limite de temps ou de points atteinte). Une relance, un changement de carte ou l'échauffement n'écrivent rien, et le tableau du match rejoué remplace la proposition précédente, avec les validations déjà données (vérifié dans le code de Xonotic 0.8.6 et sur le banc).
+* En mode victoire / défaite, le meilleur total gagne. Si le tournoi compte « le plus bas gagne », la proposition donne les places (1 = premier). Un score négatif (suicide) compte 0.
+* En mêlée générale, le score entre dès la première validation, mais un joueur ne fixe que sa propre ligne ; un organisateur valide tout depuis la Régie.
+* Essayé avec LANCommander 2.2.1 : un vrai joueur dans une machine virtuelle Ubuntu (Alanbix Pilote, « Rejoindre », script Name Change exécuté par le lanceur Linux, partie contre un bot, score proposé puis validé), et avec des bots : Xonotic 0.8.6 de bout en bout (serveur lancé par Alanbix, tableau lu, score validé, serveur arrêté), OpenArena 0.8.8 et Urban Terror 4.3.4 pour le format Quake III (les deux écrivent le même tableau). Les autres jeux de cette famille, comme Call of Duty, écrivent des variantes qui n'ont pas été essayées. Counter-Strike: Source avec des bots (2 contre 2, 3 manches) pour Half-Life / Source ; Counter-Strike 1.6 et HL2 Deathmatch n'ont pas été essayés, faute de bots dans leurs serveurs dédiés, mais ils écrivent le même journal standard de Valve.
 
 ---
 

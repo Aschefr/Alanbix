@@ -2342,5 +2342,17 @@
   "match_score_even": "Empate en el servidor: introduce el resultado a mano.",
   "match_score_empty": "Nadie ha puntuado en el servidor.",
   "match_score_error": "No se ha podido guardar el resultado.",
-  "match_score_ffa_hint": "En un todos contra todos, cada jugador valida su propia línea."
+  "match_score_ffa_hint": "En un todos contra todos, cada jugador valida su propia línea.",
+  "match_score_accept_too": "Validar también",
+  "match_score_accept_organiser": "Validar (organizador)",
+  "match_score_both_hint": "Un jugador de cada bando lo valida, o un organizador.",
+  "match_score_waiting_other": "Validado por tu parte: esperando a un jugador del otro bando.",
+  "match_score_other_accepted": "{name} ha validado este resultado.",
+  "match_score_wrong_teams": "Los equipos del juego no son los del partido: cada bando debe jugar en su propio equipo. Volved a jugar o introduce el resultado a mano.",
+  "match_score_team_red": "rojo",
+  "match_score_team_blue": "azul",
+  "match_score_team_yellow": "amarillo",
+  "match_score_team_pink": "rosa",
+  "match_score_team_none": "sin equipo",
+  "chat_review_btn_mute_hour": "Silenciar 1 h"
 }
