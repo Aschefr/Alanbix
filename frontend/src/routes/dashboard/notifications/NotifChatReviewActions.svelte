@@ -31,7 +31,7 @@
 	<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 	<div class="review-actions" on:click|stopPropagation>
 		<button class="review-btn" disabled={busy} on:click={() => mute(15)}><Icon name="ban" size={13} /> {$t('chat_review_btn_mute', { n: 15 })}</button>
-		<button class="review-btn" disabled={busy} on:click={() => mute(60)}><Icon name="ban" size={13} /> {$t('chat_review_btn_mute', { n: 60 })}</button>
+		<button class="review-btn" disabled={busy} on:click={() => mute(60)}><Icon name="ban" size={13} /> {$t('chat_review_btn_mute_hour')}</button>
 		<button class="review-btn lift" disabled={busy} on:click={() => mute(0)}><Icon name="check" size={13} /> {$t('chat_review_btn_unmute')}</button>
 		{#if result}<span class="review-result" class:failed role="status">{result}</span>{/if}
 	</div>

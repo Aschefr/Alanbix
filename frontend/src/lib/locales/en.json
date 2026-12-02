@@ -2352,5 +2352,6 @@
   "match_score_team_blue": "blue",
   "match_score_team_yellow": "yellow",
   "match_score_team_pink": "pink",
-  "match_score_team_none": "no team"
+  "match_score_team_none": "no team",
+  "chat_review_btn_mute_hour": "Mute 1 h"
 }
