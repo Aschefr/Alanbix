@@ -26,7 +26,7 @@ Le parcours a été essayé de bout en bout avec LANCommander 2.2.1, sur un PC s
 
 ![Réglages du lien LANCommander](../../../screenshots/fr/lancommander_settings.png)
 
-Dans **Administration**, onglet **Réglages**, section **Services**, bloc **Serveur de jeux LANCommander** :
+Dans **Administration**, onglet **Réglages**, section **Services**, bloc **Serveur de jeux LANCommander** (le même bloc est la cinquième étape, facultative, de la configuration guidée du serveur) :
 
 1. Saisissez l'adresse du serveur.
 2. Cliquez sur **Lien désactivé** pour l'activer, ou sur **Enregistrer et tester**.
@@ -69,6 +69,8 @@ Une coche verte : c'est en place. Un triangle : ça fonctionne, mais quelque cho
 ---
 
 ## 🧑‍💻 Côté joueur : la page « Ma préparation »
+
+Un joueur qui arrive voit, à la dernière étape de l'accueil, une carte **Préparez votre PC** qui mène à cette page, avant la visite guidée. La visite guidée montre aussi l'entrée **Préparation** du menu. Ni l'une ni l'autre n'apparaissent quand le lien est coupé.
 
 ![Page Ma préparation](../../../screenshots/fr/lancommander_preparation.png)
 

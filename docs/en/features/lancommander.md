@@ -26,7 +26,7 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 
 ![LANCommander link settings](../../../screenshots/en/lancommander_settings.png)
 
-In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block:
+In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block (the same block is the fifth, optional, step of the guided server setup):
 
 1. Enter the server address.
 2. Click **Link off** to switch it on, or **Save and test**.
@@ -69,6 +69,8 @@ A green tick: it is in place. A triangle: it works, but something will get in so
 ---
 
 ## 🧑‍💻 For the player: the "Getting ready" page
+
+A player who arrives sees, at the last step of the welcome, a **Get your PC ready** card leading to this page, before the guided tour. The guided tour also shows the **Get ready** menu entry. Neither appears while the link is off.
 
 ![Getting ready page](../../../screenshots/en/lancommander_preparation.png)
 

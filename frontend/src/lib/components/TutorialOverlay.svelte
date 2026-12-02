@@ -1,60 +1,78 @@
 <script>
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { t } from '$lib/i18nStore';
-	import { tutorialActive, tutorialStepIndex, TUTORIAL_STEPS, stopTutorial, nextTutorialStep, prevTutorialStep } from '$lib/tutorialStore';
+	import Icon from '$lib/components/Icon.svelte';
+	import { tutorialActive, tutorialStepIndex, TUTORIAL_STEPS, stepTarget, stopTutorial } from '$lib/tutorialStore';
+
+	const PADDING = 8;
+	const MARGIN = 12;
 
 	let active = false;
 	let stepIndex = 0;
-	
+	let steps = []; // the steps whose menu entry is on screen, picked when the tour starts
 	let targetRect = null;
 	let windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1000;
 	let windowHeight = typeof window !== 'undefined' ? window.innerHeight : 1000;
-
-	// Floating panel coordinates
 	let panelX = 0;
 	let panelY = 0;
+	let panelHeight = 220;
 
-	const PADDING = 8;
+	$: panelWidth = Math.min(320, windowWidth - MARGIN * 2);
+	$: currentStep = steps[stepIndex];
+	$: isLast = stepIndex === steps.length - 1;
 
-	// Subscriptions
 	const unsubActive = tutorialActive.subscribe(v => {
 		active = v;
-		if (active) setTimeout(updatePosition, 100);
+		if (active) setTimeout(begin, 400); // the menu may still be loading its LANCommander entry
 	});
 	const unsubStep = tutorialStepIndex.subscribe(v => {
 		stepIndex = v;
-		if (active) setTimeout(updatePosition, 100);
+		if (active) setTimeout(updatePosition, 50);
 	});
 
-	function updatePosition() {
-		if (!active || typeof document === 'undefined') return;
-		
-		const step = TUTORIAL_STEPS[stepIndex];
-		const el = document.querySelector(step.selector);
-		
-		if (el) {
-			const rect = el.getBoundingClientRect();
-			targetRect = {
-				x: rect.x - PADDING,
-				y: rect.y - PADDING,
-				w: rect.width + PADDING * 2,
-				h: rect.height + PADDING * 2
-			};
+	function begin() {
+		steps = TUTORIAL_STEPS.filter(step => stepTarget(step));
+		if (!steps.length) { stopTutorial(); return; }
+		tutorialStepIndex.set(0);
+		updatePosition();
+	}
 
-			// Calculate panel position (prefer right of the element, otherwise bottom)
-			if (targetRect.x + targetRect.w + 350 < windowWidth) {
-				panelX = targetRect.x + targetRect.w + 20;
-				panelY = targetRect.y;
-			} else {
-				panelX = Math.max(20, targetRect.x);
-				panelY = targetRect.y + targetRect.h + 20;
-			}
-		} else {
-			// Fallback if element not found: center
+	function next() {
+		if (isLast) stopTutorial();
+		else tutorialStepIndex.set(stepIndex + 1);
+	}
+
+	function prev() {
+		tutorialStepIndex.set(Math.max(0, stepIndex - 1));
+	}
+
+	async function updatePosition() {
+		if (!active || !steps[stepIndex]) return;
+		await tick();
+		const el = stepTarget(steps[stepIndex]);
+		if (!el) {
 			targetRect = null;
-			panelX = windowWidth / 2 - 160;
-			panelY = windowHeight / 2 - 100;
+			panelX = (windowWidth - panelWidth) / 2;
+			panelY = (windowHeight - panelHeight) / 2;
+			return;
 		}
+		const rect = el.getBoundingClientRect();
+		targetRect = { x: rect.x - PADDING, y: rect.y - PADDING, w: rect.width + PADDING * 2, h: rect.height + PADDING * 2 };
+
+		// Beside the entry when there is room (side menu), otherwise below it, or above it (bottom bar)
+		let x, y;
+		if (targetRect.x + targetRect.w + 20 + panelWidth + MARGIN < windowWidth) {
+			x = targetRect.x + targetRect.w + 20;
+			y = targetRect.y;
+		} else if (targetRect.y + targetRect.h + 20 + panelHeight + MARGIN < windowHeight) {
+			x = targetRect.x;
+			y = targetRect.y + targetRect.h + 20;
+		} else {
+			x = targetRect.x;
+			y = targetRect.y - panelHeight - 20;
+		}
+		panelX = Math.min(Math.max(MARGIN, x), windowWidth - panelWidth - MARGIN);
+		panelY = Math.min(Math.max(MARGIN, y), windowHeight - panelHeight - MARGIN);
 	}
 
 	function onResize() {
@@ -65,76 +83,52 @@
 
 	onMount(() => {
 		window.addEventListener('resize', onResize);
-		updatePosition();
 	});
 
 	onDestroy(() => {
 		unsubActive();
 		unsubStep();
-		if (typeof window !== 'undefined') {
-			window.removeEventListener('resize', onResize);
-		}
+		if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
 	});
-
-	$: currentStep = TUTORIAL_STEPS[stepIndex];
 </script>
 
-{#if active}
-<!-- svelte-ignore a11y-no-static-element-interactions -->
+{#if active && currentStep}
+<!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
 <div class="tutorial-overlay" on:click={stopTutorial}>
 	<svg class="tutorial-mask" width="100%" height="100%">
 		<defs>
 			<mask id="cutout">
 				<rect x="0" y="0" width="100%" height="100%" fill="white" />
 				{#if targetRect}
-					<rect 
-						x={targetRect.x} 
-						y={targetRect.y} 
-						width={targetRect.w} 
-						height={targetRect.h} 
-						rx="8" 
-						fill="black" 
-					/>
+					<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="8" fill="black" />
 				{/if}
 			</mask>
 		</defs>
 		<rect x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,0.85)" mask="url(#cutout)" />
-		
 		{#if targetRect}
-			<rect 
-				x={targetRect.x} 
-				y={targetRect.y} 
-				width={targetRect.w} 
-				height={targetRect.h} 
-				rx="8" 
-				fill="none" 
-				stroke="var(--accent)" 
-				stroke-width="2" 
-				stroke-dasharray="6 4"
-				class="highlight-border"
-			/>
+			<rect x={targetRect.x} y={targetRect.y} width={targetRect.w} height={targetRect.h} rx="8"
+				fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4" class="highlight-border" />
 		{/if}
 	</svg>
 
-	<div 
-		class="tutorial-panel glass animate-in" 
-		style="left: {panelX}px; top: {panelY}px;"
-		on:click|stopPropagation
-	>
+	<!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+	<div class="tutorial-panel glass animate-in" role="dialog" aria-labelledby="tutorial-title"
+		style="left: {panelX}px; top: {panelY}px; width: {panelWidth}px;"
+		bind:offsetHeight={panelHeight} on:click|stopPropagation>
 		<div class="panel-header">
-			<h3>{currentStep.title}</h3>
-			<span class="step-count">{stepIndex + 1} / {TUTORIAL_STEPS.length}</span>
+			<h3 id="tutorial-title"><Icon name={currentStep.icon} size={18} /> {$t(`tutorial_${currentStep.id}_title`)}</h3>
+			<span class="step-count">{stepIndex + 1} / {steps.length}</span>
 		</div>
-		<p>{currentStep.content}</p>
-		
+		<p>{$t(`tutorial_${currentStep.id}_text`)}</p>
+
 		<div class="panel-actions">
 			<button class="btn-link text-dim" on:click={stopTutorial}>{$t('tutorial_quit')}</button>
 			<div class="nav-buttons">
 				{#if stepIndex > 0}
-					<button class="btn-secondary btn-sm" on:click={prevTutorialStep}>{$t('tutorial_prev')}</button>
+					<button class="btn-secondary btn-sm" on:click={prev}>{$t('tutorial_prev')}</button>
 				{/if}
-				<button class="btn-primary btn-sm" on:click={nextTutorialStep}>
-					{stepIndex === TUTORIAL_STEPS.length - 1 ? $t('tutorial_finish') + ' 🎉' : $t('tutorial_next') + ' →'}
+				<button class="btn-primary btn-sm" on:click={next}>
+					{#if isLast}{$t('tutorial_finish')} <Icon name="check" size={14} />{:else}{$t('tutorial_next')} <Icon name="chevron-right" size={14} />{/if}
 				</button>
 			</div>
 		</div>
@@ -143,91 +137,29 @@
 {/if}
 
 <style>
-	.tutorial-overlay {
-		position: fixed;
-		top: 0;
-		left: 0;
-		width: 100vw;
-		height: 100vh;
-		z-index: 9999;
-		pointer-events: auto;
-		cursor: pointer;
-	}
-
-	.tutorial-mask {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		pointer-events: none;
-	}
-
-	.highlight-border {
-		animation: dash 1s linear infinite;
-	}
-
-	@keyframes dash {
-		to {
-			stroke-dashoffset: -10;
-		}
-	}
+	.tutorial-overlay { position: fixed; inset: 0; z-index: 9999; pointer-events: auto; cursor: pointer; }
+	.tutorial-mask { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+	.highlight-border { animation: dash 1s linear infinite; }
+	@keyframes dash { to { stroke-dashoffset: -10; } }
 
 	.tutorial-panel {
 		position: absolute;
-		width: 320px;
-		padding: 1.5rem;
+		box-sizing: border-box;
+		padding: 1.25rem;
 		border-radius: 12px;
 		background: var(--bg-secondary);
-		box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+		box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
 		border: 1px solid var(--accent);
 		transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 		z-index: 10000;
 		cursor: default;
 	}
-
-	.panel-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		margin-bottom: 0.75rem;
-	}
-
-	.panel-header h3 {
-		margin: 0;
-		font-size: 1.1rem;
-		color: var(--text-main);
-	}
-
-	.step-count {
-		font-size: 0.8rem;
-		color: var(--accent);
-		font-weight: bold;
-		background: var(--accent-soft);
-		padding: 0.2rem 0.6rem;
-		border-radius: 10px;
-	}
-
-	.tutorial-panel p {
-		margin: 0 0 1.5rem 0;
-		font-size: 0.9rem;
-		color: var(--text-dim);
-		line-height: 1.5;
-	}
-
-	.panel-actions {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-	}
-
-	.nav-buttons {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.btn-sm {
-		padding: 0.4rem 0.8rem;
-		font-size: 0.85rem;
-	}
+	.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+	.panel-header h3 { margin: 0; display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1.05rem; color: var(--text-main); }
+	.panel-header h3 :global(svg) { color: var(--accent); flex-shrink: 0; }
+	.step-count { flex-shrink: 0; font-size: 0.8rem; color: var(--accent); font-weight: bold; background: var(--accent-soft); padding: 0.2rem 0.6rem; border-radius: 10px; font-variant-numeric: tabular-nums; }
+	.tutorial-panel p { margin: 0 0 1.25rem 0; font-size: 0.9rem; color: var(--text-dim); line-height: 1.5; }
+	.panel-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+	.nav-buttons { display: flex; gap: 0.5rem; }
+	.btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.3rem; }
 </style>
