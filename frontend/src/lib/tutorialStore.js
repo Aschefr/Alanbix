@@ -3,33 +3,29 @@ import { writable } from 'svelte/store';
 export const tutorialActive = writable(false);
 export const tutorialStepIndex = writable(0);
 
+// Each step points at a menu entry: the first selector shown on screen wins (side menu on a computer,
+// bottom bar or top bar on a phone). A step with nothing shown is left out, so "Get ready" only
+// appears when the LAN is linked to LANCommander. Texts: tutorial_<id>_title / tutorial_<id>_text.
 export const TUTORIAL_STEPS = [
-	{
-		selector: 'a.nav-item[href^="/dashboard/tournaments"]',
-		title: 'Tournois 🏆',
-		content: 'Inscris-toi aux tournois, crée ou rejoins ton équipe avec son référent, et suis les scores en direct.'
-	},
-	{
-		selector: 'a.nav-item[href^="/dashboard/players"]',
-		title: 'Joueurs & Équipes 👥',
-		content: 'Retrouve la liste des participants, consulte les équipes de la LAN et échange en messagerie.'
-	},
-	{
-		selector: 'a.nav-item[href^="/dashboard/ai"]',
-		title: 'Assistant IA 🤖',
-		content: 'Pose tes questions sur la LAN, les règles des jeux ou le réseau à notre bot local.'
-	},
-	{
-		selector: 'a.nav-item[href^="/dashboard/map"]',
-		title: 'Plan de Salle 📍',
-		content: 'Repère ta place et visualise la disposition interactive de la salle.'
-	},
-	{
-		selector: 'a.user-profile',
-		title: 'Profil & Filtre anti-propos 🛡️',
-		content: 'Personnalise ton profil, vérifie ton équipe et active le filtre anti-propos insultants à ta convenance.'
-	}
+	{ id: 'tournaments', icon: 'trophy', selectors: ['a.nav-item[href^="/dashboard/tournaments"]', 'a.bottom-tab[href^="/dashboard/tournaments"]'] },
+	{ id: 'preparation', icon: 'check-circle', selectors: ['a.nav-item[href^="/dashboard/preparation"]', 'a.top-action-btn[href^="/dashboard/preparation"]'] },
+	{ id: 'players', icon: 'chat', selectors: ['a.nav-item[href^="/dashboard/players"]', 'a.bottom-tab[href^="/dashboard/players"]'] },
+	{ id: 'ai', icon: 'bot', selectors: ['a.nav-item[href^="/dashboard/ai"]', 'a.bottom-tab[href^="/dashboard/ai"]'] },
+	{ id: 'map', icon: 'map', selectors: ['a.nav-item[href^="/dashboard/map"]', 'a.top-action-btn[href^="/dashboard/map"]'] },
+	{ id: 'info', icon: 'clipboard', selectors: ['a.nav-item[href^="/dashboard/info"]', 'a.top-action-btn[href^="/dashboard/info"]'] },
+	{ id: 'profile', icon: 'user', selectors: ['a.user-profile', 'a.bottom-tab[href^="/dashboard/profile"]'] },
 ];
+
+/** The element a step points at, or null when none of its entries is on screen. */
+export function stepTarget(step) {
+	if (typeof document === 'undefined') return null;
+	for (const selector of step.selectors) {
+		for (const el of document.querySelectorAll(selector)) {
+			if (el.getClientRects().length > 0) return el;
+		}
+	}
+	return null;
+}
 
 export function startTutorial() {
 	tutorialStepIndex.set(0);
@@ -38,16 +34,4 @@ export function startTutorial() {
 
 export function stopTutorial() {
 	tutorialActive.set(false);
-}
-
-export function nextTutorialStep() {
-	tutorialStepIndex.update(n => {
-		if (n < TUTORIAL_STEPS.length - 1) return n + 1;
-		tutorialActive.set(false);
-		return n;
-	});
-}
-
-export function prevTutorialStep() {
-	tutorialStepIndex.update(n => Math.max(0, n - 1));
 }

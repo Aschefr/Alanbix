@@ -1,0 +1,40 @@
+InitGame: \g_gametype\3\timelimit\1\fraglimit\0\g_doWarmup\0\version\ioq3+oa 1.36_SVN1910M linux-x86_64 Dec 25 2011\protocol\71\dmflags\0\mapname\oa_dm1\sv_privateClients\0\sv_hostname\noname\sv_maxclients\8\sv_minRate\0\sv_maxRate\0\sv_minPing\0\sv_maxPing\0\sv_floodProtect\1\sv_allowDownload\0\gamename\baseoa\g_maxGameClients\0\videoflags\7\elimflags\0\voteflags\0\capturelimit\8\g_needpass\0\g_allowVote\1\g_voteGametypes\/0/1/3/4/5/6/7/8/9/10/11/12/\g_voteMaxTimelimit\1000\g_voteMinTimelimit\0\g_voteMaxFraglimit\0\g_voteMinFraglimit\0\g_obeliskRespawnDelay\10\g_enableDust\0\g_enableBreath\0\g_delagHitscan\0\elimination_roundtime\120\g_rockets\0\g_instantgib\0\g_lms_mode\0\g_altExcellent\0\g_timestamp\2026-12-02 17:38:07
+ClientUserinfoChanged: 0 n\Grunt\t\2\model\smarine\hmodel\smarine\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 0
+ClientBegin: 0
+ClientUserinfoChanged: 1 n\Angelyss\t\1\model\angelyss\hmodel\angelyss\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 1
+ClientBegin: 1
+ClientUserinfoChanged: 2 n\S_Marine\t\2\model\smarine/orange\hmodel\smarine/orange\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 2
+ClientBegin: 2
+ClientUserinfoChanged: 3 n\Sarge\t\1\model\sarge\hmodel\sarge\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 3
+ClientBegin: 3
+ClientUserinfoChanged: 4 n\Andriy\t\2\model\sarge/indigo\hmodel\sarge/indigo\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 4
+ClientBegin: 4
+ClientUserinfoChanged: 5 n\Assassin\t\1\model\assassin\hmodel\assassin\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 5
+ClientBegin: 5
+Kill: 0 1 1: Grunt killed Angelyss by MOD_SHOTGUN
+Kill: 0 3 1: Grunt killed Sarge by MOD_SHOTGUN
+Kill: 3 4 3: Sarge killed Andriy by MOD_MACHINEGUN
+Kill: 1 4 2: Angelyss killed Andriy by MOD_GAUNTLET
+Kill: 0 1 1: Grunt killed Angelyss by MOD_SHOTGUN
+Exit: Timelimit hit.
+red:2  blue:3
+score: 3  ping: 0  client: 0 Grunt
+score: 1  ping: 0  client: 1 Angelyss
+score: 1  ping: 0  client: 3 Sarge
+score: 0  ping: 0  client: 2 S_Marine
+score: 0  ping: 0  client: 4 Andriy
+score: 0  ping: 0  client: 5 Assassin
+InitGame: \bot_minplayers\4\g_gametype\3\timelimit\1\fraglimit\0\g_doWarmup\0\version\ioq3+oa 1.36_SVN1910M linux-x86_64 Dec 25 2011\protocol\71\dmflags\0\mapname\oa_dm1\sv_privateClients\0\sv_hostname\noname\sv_maxclients\8\sv_minRate\0\sv_maxRate\0\sv_minPing\0\sv_maxPing\0\sv_floodProtect\1\sv_allowDownload\0\gamename\baseoa\g_maxGameClients\0\videoflags\7\elimflags\0\voteflags\767\capturelimit\8\g_needpass\0\g_allowVote\1\g_voteGametypes\/0/1/3/4/5/6/7/8/9/10/11/12/\g_voteMaxTimelimit\1000\g_voteMinTimelimit\0\g_voteMaxFraglimit\0\g_voteMinFraglimit\0\g_obeliskRespawnDelay\10\g_enableDust\0\g_enableBreath\0\g_delagHitscan\0\elimination_roundtime\120\g_rockets\0\g_instantgib\0\g_lms_mode\0\g_altExcellent\0\g_timestamp\2026-12-02 17:39:22
+ClientUserinfoChanged: 0 n\Grunt\t\2\model\smarine\hmodel\smarine\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 0
+ClientBegin: 0
+ClientUserinfoChanged: 1 n\Angelyss\t\1\model\angelyss\hmodel\angelyss\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\
+ClientConnect: 1
+ClientBegin: 1
+ClientUserinfoChanged: 2 n\S_Marine\t\2\model\smarine/orange\hmodel\smarine/orange\c1\4\c2\5\hc\70\w\0\l\0\skill\ 2.00\tt\0\tl\0\id\

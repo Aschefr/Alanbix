@@ -26,7 +26,7 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 
 ![LANCommander link settings](../../../screenshots/en/lancommander_settings.png)
 
-In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block:
+In **Administration**, **Settings** tab, **Services** section, **LANCommander game server** block (the same block is the fifth, optional, step of the guided server setup):
 
 1. Enter the server address.
 2. Click **Link off** to switch it on, or **Save and test**.
@@ -69,6 +69,8 @@ A green tick: it is in place. A triangle: it works, but something will get in so
 ---
 
 ## 🧑‍💻 For the player: the "Getting ready" page
+
+A player who arrives sees, at the last step of the welcome, a **Get your PC ready** card leading to this page, before the guided tour. The guided tour also shows the **Get ready** menu entry. Neither appears while the link is off.
 
 ![Getting ready page](../../../screenshots/en/lancommander_preparation.png)
 
@@ -193,6 +195,29 @@ On the **Projector**, the "Matches to play" view shows the matches being called,
 ![Projector: matches to play](../../../screenshots/en/spectator_matches.png)
 
 The AI assistant knows as well: on a LAN linked to LANCommander, it knows the games go through the Get ready page, how many the player has installed, and which server their match is played on. A player can ask it "where is my match played?".
+
+### Score read on the server
+
+For some games, Alanbix can read a match's result on its server and **propose** it: the score shows under the match with where it comes from, and it goes into the bracket once **a player of each side** has accepted it (**Accept this score**), or as soon as an organiser has from Live control. One side alone cannot keep the result of a match the other wants to play again. Nothing goes into the bracket without that: a warm-up round, a map restarted by hand or a player under another name would otherwise give a wrong result.
+
+* It is set game by game, in **Read the score on the server** (LANCommander settings, game servers part): **Xonotic**, or **Quake III** for the games built on its engine (OpenArena, Urban Terror, Quake 3…).
+* Alanbix reads what the server printed since it was given to the match (LANCommander keeps its last 1,000 lines) and proposes the last complete final table. For Xonotic it sends the server the settings that have this table printed (`sv_eventlog 1`, `sv_eventlog_console 1`, `sv_logscores_console 1`) before the game's own commands.
+* **The name in the game comes from a LANCommander script.** Alanbix gives each player, in LANCommander, an alias equal to their Alanbix name; the game's **Name Change** script (the game's page in LANCommander, Scripts tab) copies it into the game's settings, and the launcher runs it at start whenever the alias changed. Without that script the player keeps the name of their own settings and no score is proposed ("not in the table"). For Xonotic, this script does it:
+
+  ```powershell
+  $cfg = Join-Path (Join-Path $InstallDirectory 'data') 'autoexec.cfg'
+  New-Item -ItemType Directory -Force -Path (Split-Path $cfg) | Out-Null
+  $keep = @()
+  if (Test-Path $cfg) { $keep = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*seta?\s+_cl_name\s' }) }
+  $name = ($NewPlayerAlias -replace '[";]', '')
+  Set-Content -Path $cfg -Value ($keep + ('seta _cl_name "' + $name + '"'))
+  ```
+* Players are recognised **by their name**: the name in the game must be the Alanbix name (colour codes and case do not count). A player of the match missing from the table, a draw where draws are not allowed, or a match where nobody scored give no score: the proposal says so, and the score is typed by hand.
+* **In teams**, each side of the match must have played in one team of the game, and two sides in different teams. Otherwise there is no score: the proposal shows the team each player played in, and the match is played again with the right teams (or the score is typed by hand). When the game gives a team score (Xonotic, and Quake III games in team mode), that is what counts (captured flags, for instance); otherwise the members' points add up.
+* **Restarting a match** that went wrong is fine: a server only prints its final table at the real end of a match (time or score limit reached). A restart, a map change or the warm-up print nothing, and the replayed match's table replaces the earlier proposal along with the agreements already given (checked in Xonotic 0.8.6's code and on the bench).
+* In win / loss mode, the best total wins. If the tournament counts "lower is better", the proposal gives the places (1 = first). A negative score (suicide) counts as 0.
+* In a free-for-all, the score goes in at the first agreement, but a player only fixes their own line; an organiser accepts all of it from Live control.
+* Tried with LANCommander 2.2.1: a real player in an Ubuntu virtual machine (Alanbix Pilote, "Join", the Name Change script run by the Linux launcher, a match against a bot, score proposed then accepted), and with bots: Xonotic 0.8.6 end to end (server started by Alanbix, table read, score accepted, server stopped), OpenArena 0.8.8 and Urban Terror 4.3.4 for the Quake III format (both print the same table). Other games of that family, such as Call of Duty, print variants that were not tried.
 
 ---
 

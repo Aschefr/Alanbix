@@ -12,6 +12,7 @@ export const SETUP_STEPS = [
 	{ id: 'network', icon: 'wifi' },
 	{ id: 'info', icon: 'book-open' },
 	{ id: 'games', icon: 'gamepad' },
+	{ id: 'lancommander', icon: 'server', optional: true },
 	{ id: 'ai', icon: 'bot', optional: true },
 	{ id: 'knowledge', icon: 'lightbulb', optional: true },
 	{ id: 'map', icon: 'map', optional: true },

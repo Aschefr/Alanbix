@@ -7,6 +7,7 @@
 	import { SETUP_STEPS, loadSetup, saveSetup } from '$lib/adminSetup';
 	import StepInfo from './StepInfo.svelte';
 	import StepGames from './StepGames.svelte';
+	import StepLanCommander from './StepLanCommander.svelte';
 	import StepAI from './StepAI.svelte';
 	import StepKnowledge from './StepKnowledge.svelte';
 	import StepMap from './StepMap.svelte';
@@ -204,6 +205,9 @@
 
 				{:else if step.id === 'games'}
 					<StepGames bind:this={stepRef} toast={stepToast} />
+
+				{:else if step.id === 'lancommander'}
+					<StepLanCommander bind:this={stepRef} toast={stepToast} />
 
 				{:else if step.id === 'ai'}
 					<StepAI bind:this={stepRef} />

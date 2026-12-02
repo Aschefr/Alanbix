@@ -9,6 +9,8 @@
 
 	let step = 1;
 	let user = null;
+	// The LAN is linked to LANCommander: the player's PC has to be set up before the games
+	let preparationEnabled = false;
 	
 	// Step 1: Team
 	let teamName = '';
@@ -45,6 +47,7 @@
 		} catch {}
 
 		try { allUsers = await api.get('/room/users'); } catch {}
+		try { preparationEnabled = !!(await api.get('/lancommander/me')).enabled; } catch {}
 	});
 
 	async function saveTeam() {
@@ -283,14 +286,27 @@
 
 		{:else if step === 3}
 			<div class="step-panel tutorial-panel" style="text-align: center;">
-				<h2 style="font-size: 2rem; margin-bottom: 1rem;">{$t("welcome_step3_title")} 🚀</h2>
+				<h2 style="font-size: 2rem; margin-bottom: 1rem;">{$t("welcome_step3_title")}</h2>
 				<p class="text-dim mb-6" style="font-size: 1.1rem;">
 					{$t("welcome_step3_desc")}
 				</p>
-				
+
+				{#if preparationEnabled}
+					<div class="prep-card">
+						<span class="prep-icon"><Icon name="monitor" size={20} /></span>
+						<div class="prep-text">
+							<strong>{$t('welcome_prep_title')}</strong>
+							<span>{$t('welcome_prep_desc')}</span>
+						</div>
+						<button class="btn-primary" on:click={() => goto('/dashboard/preparation')}>
+							<Icon name="download" size={16} /> {$t('welcome_prep_btn')}
+						</button>
+					</div>
+				{/if}
+
 				<div class="wizard-actions mt-6" style="justify-content: center;">
-					<button class="btn-primary btn-large" style="max-width: 300px;" on:click={finishWizard}>
-						{$t("welcome_btn_guided")} 🔦
+					<button class="{preparationEnabled ? 'btn-secondary' : 'btn-primary'} btn-large" style="max-width: 300px;" on:click={finishWizard}>
+						<Icon name="play" size={18} /> {$t("welcome_btn_guided")}
 					</button>
 				</div>
 				<div style="margin-top: 1rem;">
@@ -331,7 +347,14 @@
 	.btn-team-select.active { background: var(--accent); border-color: var(--accent); color: white; }
 
 	.wizard-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
-	.btn-large { padding: 1rem 2rem; font-size: 1.1rem; width: 100%; }
+	.btn-large { padding: 1rem 2rem; font-size: 1.1rem; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+
+	.prep-card { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; text-align: left; padding: 1rem 1.1rem; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); margin-bottom: 0.5rem; }
+	.prep-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-raised); color: var(--accent); }
+	.prep-text { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+	.prep-text strong { color: var(--text-main); }
+	.prep-text span { font-size: 0.88rem; color: var(--text-dim); line-height: 1.45; }
+	.prep-card .btn-primary { display: inline-flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; justify-content: center; }
 
 	.btn-link {
 		background: transparent;

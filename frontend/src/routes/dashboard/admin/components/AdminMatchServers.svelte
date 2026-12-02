@@ -9,6 +9,7 @@
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import AdminMatchWaitingRow from './AdminMatchWaitingRow.svelte';
+	import MatchScoreProposal from '$lib/components/MatchScoreProposal.svelte';
 
 	let board = null; // { enabled, error, games, waiting }
 	let busy = '';    // what is being asked: a server id, or "w-<tournament>-<s>-<r>-<m>"
@@ -104,6 +105,7 @@
 								{$t(`match_servers_state_${state}`)}
 							{/if}
 						</span>
+						{#if s.match?.proposal}<MatchScoreProposal server={s.match} organiser />{/if}
 					</div>
 					{#if s.match}
 						<div class="ms-actions">
