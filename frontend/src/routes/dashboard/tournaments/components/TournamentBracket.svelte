@@ -29,7 +29,9 @@
 	const dispatch = createEventDispatcher();
 
 	// Bracket pan/zoom
-	let scale = 1, panX = 0, panY = 0, isDragging = false, startX = 0, startY = 0;
+	let scale = 1, panX = 0, panY = 0, isDragging = false, hasDragged = false, startX = 0, startY = 0;
+	let downX = 0, downY = 0;
+	let livePanX = 0, livePanY = 0;
 	let dragBounds = null;
 	let isAnimating = false;
 	let animTimer = null;
@@ -252,15 +254,20 @@
 			ch: canvasEl.scrollHeight,
 		};
 	}
-	function clampPan() {
+	function clampCoords(x, y) {
 		const b = readBounds();
-		if (!b) return;
+		if (!b) return [x, y];
 		const cw = b.cw * scale;
 		const ch = b.ch * scale;
 		// Free movement, as long as a slice of the bracket stays on screen
 		const keepX = Math.min(cw, b.vw) * 0.3, keepY = Math.min(ch, b.vh) * 0.3;
-		panX = Math.min(b.vw - keepX, Math.max(panX, keepX - cw));
-		panY = Math.min(b.vh - keepY, Math.max(panY, keepY - ch));
+		return [
+			Math.min(b.vw - keepX, Math.max(x, keepX - cw)),
+			Math.min(b.vh - keepY, Math.max(y, keepY - ch)),
+		];
+	}
+	function clampPan() {
+		[panX, panY] = clampCoords(panX, panY);
 	}
 
 	function onWheel(e) {
@@ -307,9 +314,15 @@
 	}
 
 	function onMouseDown(e) {
+		if (e.button !== 0) return;
 		stopAnimation();
 		captureDragBounds();
 		isDragging = true;
+		hasDragged = false;
+		downX = e.clientX;
+		downY = e.clientY;
+		livePanX = panX;
+		livePanY = panY;
 		startX = e.clientX - panX;
 		startY = e.clientY - panY;
 		// Follow the mouse even outside the frame, until the button is released
@@ -319,13 +332,29 @@
 
 	function onMouseMove(e) {
 		if (!isDragging) return;
-		panX = e.clientX - startX;
-		panY = e.clientY - startY;
-		clampPan();
+		const [nx, ny] = clampCoords(e.clientX - startX, e.clientY - startY);
+		if (!hasDragged && Math.hypot(e.clientX - downX, e.clientY - downY) > 3) {
+			hasDragged = true;
+			hoveredPlayerId = null;
+			panX = nx;
+			panY = ny;
+		}
+		if (!hasDragged) return;
+		// Drive the DOM transform directly while dragging so 1000 Hz mice never queue Svelte re-renders
+		livePanX = nx;
+		livePanY = ny;
+		if (canvasEl) {
+			canvasEl.style.transform = `translate3d(${livePanX}px, ${livePanY}px, 0) scale(${scale})`;
+		}
 	}
 
 	function onMouseUp() {
+		if (hasDragged) {
+			panX = livePanX;
+			panY = livePanY;
+		}
 		isDragging = false;
+		hasDragged = false;
 		dragBounds = null;
 		window.removeEventListener('mousemove', onMouseMove);
 		window.removeEventListener('mouseup', onMouseUp);
@@ -337,11 +366,18 @@
 		if (e.touches.length === 1) {
 			touchMode = 'pan';
 			isDragging = true;
+			hasDragged = false;
+			downX = e.touches[0].clientX;
+			downY = e.touches[0].clientY;
+			livePanX = panX;
+			livePanY = panY;
 			startX = e.touches[0].clientX - panX;
 			startY = e.touches[0].clientY - panY;
 		} else if (e.touches.length >= 2) {
+			if (hasDragged) { panX = livePanX; panY = livePanY; }
 			touchMode = 'pinch';
 			isDragging = false;
+			hasDragged = false;
 			initialPinchDist = getTouchDist(e.touches[0], e.touches[1]);
 			initialScale = scale;
 			pinchCenter = getTouchCenter(e.touches[0], e.touches[1]);
@@ -352,9 +388,17 @@
 		if (touchMode === 'pan' && e.touches.length === 1 && isDragging) {
 			if (e.cancelable) e.preventDefault();
 			e.stopPropagation();
-			panX = e.touches[0].clientX - startX;
-			panY = e.touches[0].clientY - startY;
-			clampPan();
+			const [nx, ny] = clampCoords(e.touches[0].clientX - startX, e.touches[0].clientY - startY);
+			if (!hasDragged && Math.hypot(e.touches[0].clientX - downX, e.touches[0].clientY - downY) > 3) {
+				hasDragged = true;
+				panX = nx;
+				panY = ny;
+			}
+			livePanX = nx;
+			livePanY = ny;
+			if (canvasEl) {
+				canvasEl.style.transform = `translate3d(${livePanX}px, ${livePanY}px, 0) scale(${scale})`;
+			}
 		} else if (touchMode === 'pinch' && e.touches.length >= 2) {
 			if (e.cancelable) e.preventDefault();
 			e.stopPropagation();
@@ -376,14 +420,24 @@
 	}
 
 	function onTouchEnd(e) {
+		if (hasDragged) {
+			panX = livePanX;
+			panY = livePanY;
+		}
 		if (e.touches.length === 1) {
 			touchMode = 'pan';
 			isDragging = true;
+			hasDragged = false;
+			downX = e.touches[0].clientX;
+			downY = e.touches[0].clientY;
+			livePanX = panX;
+			livePanY = panY;
 			startX = e.touches[0].clientX - panX;
 			startY = e.touches[0].clientY - panY;
 		} else if (e.touches.length === 0) {
 			touchMode = 'none';
 			isDragging = false;
+			hasDragged = false;
 			dragBounds = null;
 			initialPinchDist = 0;
 		}
@@ -528,7 +582,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						<div class="ffa-tree" style="width: {ffaLayout.width}px; height: {ffaLayout.height}px;">
 							<svg class="ffa-edges" width={ffaLayout.width} height={ffaLayout.height} aria-hidden="true">
 								{#each ffaLayout.edges as e (e.key)}
@@ -598,7 +652,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper" bind:clientWidth={rrViewportW}>
 			<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-			<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
+			<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 			<div class="rr-container">
 				<div class="rr-groups-grid" style="grid-template-columns: repeat({rrColumns}, {RR_CARD_W}px);">
 				{#each orderedGroups as group (group.id)}
@@ -747,7 +801,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={isDragging || touchMode !== 'none'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						{#if bracketType === 'double_elim' && lbRounds.length > 0}
 							<div class="de-label">{$t('tourneys_bracket_winners')}</div>
 						{/if}
@@ -979,7 +1033,7 @@
 	.bracket-viewport:active { cursor: grabbing; }
 	.bracket-canvas { transform-origin: 0 0; padding: 2rem; display: inline-block; min-width: 100%; min-height: 100%; }
 	.bracket-canvas.smooth { transition: transform 0.14s ease-out; }
-	.bracket-canvas.dragging { will-change: transform; }
+	.bracket-canvas.dragging { will-change: transform; pointer-events: none; }
 	.rounds-container { display: flex; gap: 3rem; }
 	.round-col.finale-col { margin-left: 2rem; }
 	.finale-header { font-size: 0.85rem !important; color: #fbbf24 !important; }
