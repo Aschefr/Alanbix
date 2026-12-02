@@ -125,7 +125,7 @@ Good to know: that account can then do everything a LANCommander administrator c
 
 In the same place, each linked game that has servers shows:
 
-* **the mode**: "The organisers start the servers from Live control" (the default), or "A server is started as soon as a match is ready". In the second case Alanbix serves the ready matches in the order of the rounds, as long as a server is free;
+* **the mode**: "The organisers start the servers from Live control" (the default), or "A server is started as soon as a match is ready". In the second case Alanbix serves the ready matches in the order of the rounds, as long as a server is free, and never calls a player to two servers at once: in a championship, where every match is known from the start, each player has one at a time;
 * **the commands** sent to the server when each match starts, one per line. A line starting with `#` is a note. These words are replaced:
 
 | Word | Replaced by |
@@ -154,7 +154,11 @@ Good to know:
 
 * a server started by hand in LANCommander is marked as such and Alanbix leaves it alone;
 * a match replayed with other players, a tournament finished or deleted: the server is stopped and freed;
+* a hidden tournament gets no server by itself, and its servers are shown to the organisers only;
 * if a server stops under its match (a crash, LANCommander restarting), the block says so; stop it in the block to free the match, which can then get another one;
+* a server LANCommander could not stop stays with its match, marked "stopped or in error": Alanbix tries the stop again by itself and does not give it to another match meanwhile;
+* when LANCommander no longer answers, the block stays on screen with the message and the servers already given;
+* a free-for-all is over once all its scores are in (a 0 counts), or once you move on to the next round;
 * "match settings not received": the server runs and can be joined, but its console did not take the commands. The resend button sends them again;
 * the address shown to the players is the one typed in the server's page (Host and Port). Without a Host, it is the address of the LANCommander server.
 
@@ -282,14 +286,15 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 | The launcher asks for the server address again | It was installed some other way than by Alanbix Pilote, in another folder. Start Alanbix Pilote again. |
 | The "Match servers" block does not show in Live control | In LANCommander, the server is attached to the linked game; in Alanbix's settings, Alanbix's account is an administrator of LANCommander. |
 | "Join the match" opens the launcher without starting the game | The game is installed on that PC, and it has in LANCommander an action of type Join with `{ServerHost}` and `{ServerPort}`. |
+| On Linux, a click on a link to the launcher does nothing | A browser installed as a snap or a flatpak (Ubuntu's Firefox) goes through the desktop "portal" to open another program. Install `xdg-desktop-portal` and its companion for your desktop (`xdg-desktop-portal-gtk` for example), then start the browser again. Full desktops ship it. |
 | Alanbix Pilote fails at "Game launcher" without Internet | The launcher is not stored on the LANCommander server (see "What you need"). |
 
 ---
 
 ## ⚠️ Known limits
 
-* The match servers were tried with LANCommander 2.2.1 and fake servers (a program that reads its console): start, commands received, stop when the score comes in, the "by itself" mode. Not with a real game server nor over RCON. The "Join the match" button was tried with the launcher on Linux, not yet on Windows.
-* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window; `firewalld` was installed there for the trial. Other distributions (Fedora for example, where `firewalld` is the stock firewall), Wi-Fi and downloading from a browser on Linux were not tried.
+* The match servers were tried with LANCommander 2.2.1 and fake servers (a program that reads its console): start, commands received, stop when the score comes in, the "by itself" mode. Not with a real game server nor over RCON. The "Join the match" button was tried on Linux, from Firefox, with the real launcher; not yet on Windows.
+* On Linux, the trial was run on Ubuntu 24.04 with the XFCE desktop, from a terminal and with the window, then from Firefox (downloading Alanbix Pilote, links to the launcher); `firewalld` was installed there for the trial. Other distributions (Fedora for example, where `firewalld` is the stock firewall), other browsers and Wi-Fi were not tried.
 * On Windows, the watch on the games folder was tried with programs copied into a test game's folder, not with a second game installed from the launcher. It only sees the games folders the launcher knows when Alanbix Pilote runs: after changing the folder in the launcher, start Alanbix Pilote again.
 * A game's percentage is an estimate: the launcher says nothing while it installs, so Alanbix Pilote compares the room taken on the games disk with the size the server gives. Another program writing on that disk at the same moment blurs it, and a game reinstalled over its own files stays near 0%. Without a known size, or with games kept on a network folder, the window only says "game 2 of 3".
 * The trial used a test game with no prerequisites. LANCommander installing DirectX or Visual C++ was not tried through Alanbix Pilote.

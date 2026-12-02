@@ -10,6 +10,7 @@ LANCommander only lets administrators run servers: Alanbix's own account there m
 import asyncio
 import datetime
 import logging
+import time
 from typing import List, Optional
 from urllib.parse import urlparse
 
@@ -33,10 +34,14 @@ STARTING_MAX = datetime.timedelta(minutes=3)
 COMMAND_TRIES = 5
 COMMAND_PAUSE = 3.0
 # Characters a name may carry into a server's console: no quote, no separator, nothing a console reads as a command
-_SAFE_PUNCTUATION = " -_.#()[]!?+,:@"
+# (nor @ and #, which some consoles read as "everybody" or as a player number)
+_SAFE_PUNCTUATION = " -_.()[]!?+,:"
 
 # One launch or release at a time: two would pick the same free server
 _lock = asyncio.Lock()
+# After LANCommander refused Alanbix's account, the loop waits this long before trying a launch again
+AUTO_PAUSE = 120.0
+_auto_pause_until = 0.0
 
 
 class ServerError(Exception):
@@ -66,6 +71,14 @@ async def _admin_call(db: Session, config: dict, method: str, path: str, body=No
             raise ServerError(exc.code, exc.detail)
 
 
+async def _admin_json(db: Session, config: dict, kind: type, method: str, path: str, body=None):
+    """The same, with the answer read: one that is not LANCommander's is an error of the same family."""
+    try:
+        return lc._json(await _admin_call(db, config, method, path, body), kind)
+    except lc.LanCommanderError as exc:
+        raise ServerError(exc.code, exc.detail)
+
+
 def _default_host(config: dict) -> str:
     """A server with no address of its own runs on LANCommander's machine."""
     return urlparse(config["url"]).hostname or ""
@@ -73,7 +86,7 @@ def _default_host(config: dict) -> str:
 
 async def list_servers(db: Session, config: dict) -> List[dict]:
     """The game servers LANCommander knows, with the game each belongs to."""
-    data = lc._json(await _admin_call(db, config, "GET", "/api/Server"), list)
+    data = await _admin_json(db, config, list, "GET", "/api/Server")
     servers = []
     for item in data:
         if not isinstance(item, dict) or not item.get("id"):
@@ -89,13 +102,13 @@ async def list_servers(db: Session, config: dict) -> List[dict]:
 
 
 async def server_statuses(db: Session, config: dict) -> dict:
-    data = lc._json(await _admin_call(db, config, "GET", "/api/Server/Status"), dict)
+    data = await _admin_json(db, config, dict, "GET", "/api/Server/Status")
     return {str(key).lower(): STATUSES.get(value, "unknown") for key, value in data.items()}
 
 
 async def _send_command(db: Session, config: dict, server_id: str, text: str) -> str:
     """'' when the server took the command, else why not."""
-    result = lc._json(await _admin_call(db, config, "POST", f"/api/Server/{server_id}/Command", {"text": text}), dict)
+    result = await _admin_json(db, config, dict, "POST", f"/api/Server/{server_id}/Command", {"text": text})
     return "" if result.get("sent") else str(result.get("error") or "not sent")
 
 
@@ -109,18 +122,24 @@ def _signature(match: dict) -> str:
     return ",".join(str(p) for p in (match.get("p") or []))
 
 
-def is_played(match: dict) -> bool:
-    """The score is in. Same reading as the players' page: 0-0 is a match still to play."""
+def is_played(match: dict, bracket=None) -> bool:
+    """The score is in. For two opponents, the reading of the players' page: 0-0 is a match still to play.
+    A free-for-all is over once every score is in (a 0 counts: someone who did not show up), or once the
+    organisers moved on to the next round (bracket: the tournament's, to see that)."""
     players, score = match.get("p") or [], match.get("score") or []
     if len(players) > 2:
-        return len(score) >= len(players) and all(s is not None and s > 0 for s in score)
+        if len(score) >= len(players) and all(s is not None for s in score):
+            return True
+        section, round_number, _ = match_key(match)
+        return any(isinstance(m, dict) and match_key(m)[0] == section and match_key(m)[1] > round_number
+                   for m in (bracket if isinstance(bracket, list) else []))
     return len(score) >= 2 and score[0] is not None and score[1] is not None and bool(score[0] or score[1])
 
 
-def is_ready(match: dict) -> bool:
+def is_ready(match: dict, bracket=None) -> bool:
     """Every opponent is known and the match is still to play."""
     players = match.get("p") or []
-    return len(players) >= 2 and 0 not in players and not is_played(match)
+    return len(players) >= 2 and 0 not in players and not is_played(match, bracket)
 
 
 def find_match(tournament: models.Tournament, key: tuple) -> Optional[dict]:
@@ -197,7 +216,8 @@ def servers_of_player(db: Session, user_id: int) -> List[dict]:
     for row in db.query(models.LanCommanderMatchServer).order_by(models.LanCommanderMatchServer.id).all():
         tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
         match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
-        if not match or user_id not in match_facts(db, tournament, match)["user_ids"]:
+        # Not for a tournament hidden from the players: its page does not show them the server either
+        if not match or tournament.is_hidden or user_id not in match_facts(db, tournament, match)["user_ids"]:
             continue
         mine.append({"match": row.label, "name": row.name, "status": row.status,
                      "address": f"{row.host}:{row.port}" if row.port else row.host})
@@ -242,18 +262,22 @@ async def _configure(db: Session, config: dict, row: models.LanCommanderMatchSer
 
 
 async def launch(db: Session, config: dict, tournament: models.Tournament, match: dict,
-                 server_id: Optional[str] = None) -> models.LanCommanderMatchServer:
-    """Gives the match a free server of its game, starts it and sends it the game's commands."""
+                 server_id: Optional[str] = None) -> tuple:
+    """Gives the match a free server of its game, starts it and sends it the game's commands.
+    Returns (the match's server, whether this call gave it): a match that already has one keeps it."""
     game = tournament.game
     if not game or not game.lancommander_id:
         raise ServerError("no_server", "the game is not tied to LANCommander")
-    if not is_ready(match):
-        raise ServerError("not_ready", "the match is not ready, or already played")
     key = match_key(match)
     async with _lock:
+        # The match as it is now: a score may have come in while this call waited for its turn
+        db.refresh(tournament)
+        match = find_match(tournament, key)
+        if not match or tournament.status != "RUNNING" or not is_ready(match, tournament.bracket):
+            raise ServerError("not_ready", "the match is not ready, or already played")
         existing = row_for(db, tournament.id, key)
         if existing:
-            return existing
+            return existing, False
         pool = [s for s in await list_servers(db, config) if s["lc_game_id"] == game.lancommander_id.lower()]
         taken = {row[0] for row in db.query(models.LanCommanderMatchServer.lc_server_id)}
         states = await server_statuses(db, config)
@@ -280,34 +304,42 @@ async def launch(db: Session, config: dict, tournament: models.Tournament, match
             if states.get(chosen["id"]) != "running":
                 await _admin_call(db, config, "POST", f"/api/Server/{chosen['id']}/Start", timeout=START_TIMEOUT)
             await _configure(db, config, row, render_commands(game.lancommander_commands, facts, chosen["name"]))
-        except (ServerError, lc.LanCommanderError) as exc:
+        except ServerError as exc:
             row.status, row.detail = "failed", (exc.detail or exc.code)[:200]
             db.commit()
+        return row, True
+
+
+async def resend_commands(db: Session, config: dict, row_id: int) -> models.LanCommanderMatchServer:
+    """Sends the game's commands to the match's server again. Under the same lock as the launches: the
+    server must not go to another match while its commands are on their way."""
+    async with _lock:
+        row = db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.id == row_id).first()
+        tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first() if row else None
+        match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
+        if not match or not tournament.game:
+            raise ServerError("not_ready", "the match is gone")
+        facts = match_facts(db, tournament, match)
+        await _configure(db, config, row, render_commands(tournament.game.lancommander_commands, facts, row.name))
         return row
 
 
-async def resend_commands(db: Session, config: dict, row: models.LanCommanderMatchServer) -> None:
-    tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
-    match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
-    if not tournament or not match or not tournament.game:
-        raise ServerError("not_ready", "the match is gone")
-    facts = match_facts(db, tournament, match)
-    try:
-        await _configure(db, config, row, render_commands(tournament.game.lancommander_commands, facts, row.name))
-    except lc.LanCommanderError as exc:
-        raise ServerError(exc.code, exc.detail)
-
-
-async def release(db: Session, config: dict, row: models.LanCommanderMatchServer) -> None:
-    """Stops the match's server and frees it for another match. The match is freed even when the stop fails."""
+async def release(db: Session, config: dict, row_id: int) -> None:
+    """Stops the match's server and frees it for another match. A server that could not be stopped keeps
+    its row: forgotten while it runs, it would be taken for one started by hand and never used again."""
     async with _lock:
-        server_id = row.lc_server_id
+        row = db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.id == row_id).first()
+        if not row:
+            return
+        try:
+            await _admin_call(db, config, "POST", f"/api/Server/{row.lc_server_id}/Stop", timeout=START_TIMEOUT)
+        except ServerError as exc:
+            logger.info("LANCommander server %s not stopped: %s", row.lc_server_id, exc.detail or exc.code)
+            row.status, row.detail = "failed", "stop failed"
+            db.commit()
+            raise
         db.delete(row)
         db.commit()
-        try:
-            await _admin_call(db, config, "POST", f"/api/Server/{server_id}/Stop", timeout=START_TIMEOUT)
-        except (ServerError, lc.LanCommanderError) as exc:
-            logger.info("LANCommander server %s not stopped: %s", server_id, exc.detail)
 
 
 # ------------------------------------------------------------------ what there is to do
@@ -320,8 +352,9 @@ def waiting_matches(db: Session) -> List[dict]:
     tournaments = visible_tournaments(db).join(models.Game).filter(
         models.Tournament.status == "RUNNING", models.Game.lancommander_id.isnot(None)).order_by(models.Tournament.id).all()
     for tournament in tournaments:
-        matches = [m for m in (tournament.bracket if isinstance(tournament.bracket, list) else [])
-                   if isinstance(m, dict) and is_ready(m) and (tournament.id, *match_key(m)) not in given]
+        bracket = tournament.bracket if isinstance(tournament.bracket, list) else []
+        matches = [m for m in bracket
+                   if isinstance(m, dict) and is_ready(m, bracket) and (tournament.id, *match_key(m)) not in given]
         for match in sorted(matches, key=lambda m: (match_key(m)[1], match_key(m)[0], match_key(m)[2])):
             waiting.append({"tournament": tournament, "match": match})
     return waiting
@@ -334,38 +367,69 @@ def stale_rows(db: Session) -> List[models.LanCommanderMatchServer]:
         tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
         match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
         if (not tournament or tournament.status != "RUNNING" or not match
-                or _signature(match) != row.players or is_played(match)):
+                or _signature(match) != row.players or is_played(match, tournament.bracket)):
             stale.append(row)
     return stale
+
+
+def _busy_players(db: Session) -> set:
+    """The players of the matches that have a server: they are playing, or about to."""
+    busy = set()
+    for row in db.query(models.LanCommanderMatchServer).all():
+        tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
+        match = find_match(tournament, (row.section, row.round, row.number)) if tournament else None
+        if match:
+            busy |= set(match_facts(db, tournament, match)["user_ids"])
+    return busy
 
 
 async def reconcile(db: Session) -> dict:
     """Frees the servers of finished matches, and gives one to each ready match of the games set to do so
     by themselves. Returns {changed, launched: the rows of the servers just given}."""
+    global _auto_pause_until
     config = lc.get_config(db)
     if not lc.is_enabled(config):
         return {"changed": False, "launched": []}
     changed, launched = False, []
     for row in stale_rows(db):
-        await release(db, config, row)
-        changed = True
+        was = row.status
+        try:
+            await release(db, config, row.id)
+            changed = True
+        except ServerError:
+            changed = changed or was != "failed"   # tried again at the next round, said once
     exhausted = set()   # games with no free server left, this round
     auto = db.query(models.Game.id).filter(models.Game.lancommander_auto_server == True,  # noqa: E712
                                            models.Game.lancommander_id.isnot(None)).first()
-    for item in (waiting_matches(db) if auto else []):
-        tournament = item["tournament"]
-        game = tournament.game
-        if not game.lancommander_auto_server or game.id in exhausted:
-            continue
-        try:
-            launched.append(await launch(db, config, tournament, item["match"]))
-            changed = True
-        except ServerError as exc:
-            if exc.code == "no_server":
-                exhausted.add(game.id)
+    if auto and time.monotonic() >= _auto_pause_until:
+        # A player plays one match at a time: in a championship every match is "ready" from the start,
+        # and serving them all would call the same players to several servers at once
+        busy = _busy_players(db)
+        for item in waiting_matches(db):
+            tournament = item["tournament"]
+            game = tournament.game
+            if not game.lancommander_auto_server or game.id in exhausted:
                 continue
-            logger.info("LANCommander servers: %s", exc.detail or exc.code)
-            break   # LANCommander does not answer, or does not let Alanbix in: no use trying the other matches
+            players = set(match_facts(db, tournament, item["match"])["user_ids"])
+            if players & busy:
+                continue
+            try:
+                row, given = await launch(db, config, tournament, item["match"])
+            except ServerError as exc:
+                if exc.code == "no_server":
+                    exhausted.add(game.id)
+                    continue
+                if exc.code == "not_ready":
+                    continue   # played or changed since the list was made
+                if exc.code == "forbidden":
+                    # Not an administrator there: asking again every ten seconds would sign in every ten seconds
+                    _auto_pause_until = time.monotonic() + AUTO_PAUSE
+                logger.info("LANCommander servers: %s", exc.detail or exc.code)
+                break   # LANCommander does not answer, or does not let Alanbix in: no use trying the other matches
+            busy |= players
+            if given:
+                launched.append(row)
+                changed = True
     # A launch cut short by a restart of Alanbix would stay "starting" for ever
     for row in db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.status == "starting").all():
         if row.created_at and utcnow() - row.created_at > STARTING_MAX:
@@ -373,14 +437,16 @@ async def reconcile(db: Session) -> dict:
             changed = True
     db.commit()
     # A server that died under its match is said so
-    rows = db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.status == "running").all()
-    if rows:
+    running = [row.id for row in db.query(models.LanCommanderMatchServer).filter(
+        models.LanCommanderMatchServer.status == "running").all()]
+    if running:
         try:
             states = await server_statuses(db, config)
-        except (ServerError, lc.LanCommanderError):
+        except ServerError:
             states = {}
-        for row in rows:
-            if states.get(row.lc_server_id) in ("stopped", "error"):
+        # Read again: an organiser may have taken a server back while LANCommander was answering
+        for row in db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.id.in_(running)).all():
+            if row.status == "running" and states.get(row.lc_server_id) in ("stopped", "error"):
                 row.status, row.detail = "failed", "stopped"
                 changed = True
         db.commit()
