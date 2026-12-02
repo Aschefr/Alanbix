@@ -68,7 +68,7 @@
 <button class="admin-btn edit full-width create" onclick={() => run(onCreate)}><Icon name="plus" size={15} /> {$t('tourneys_add_btn')}</button>
 
 <style>
-	.admin-btn { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
+	.admin-btn { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; border-radius: var(--radius-md); border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
 	.admin-btn.full-width { width: 100%; justify-content: center; padding: 0.7rem; font-size: 0.85rem; }
 	.admin-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 	.admin-btn.start { border-color: rgba(34,197,94,0.3); color: var(--success); }

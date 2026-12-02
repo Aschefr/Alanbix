@@ -70,7 +70,7 @@
 	.searx-row { flex-wrap: wrap; }
 	.searx-row input { flex: 1 1 180px !important; min-width: 0; }
 	.searx-row button { flex: 0 1 auto; }
-	.searx-result-box { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; font-family: var(--font-main); margin-top: 0.5rem; width: 100%; border: 1px solid transparent; box-sizing: border-box; }
+	.searx-result-box { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; font-family: var(--font-main); margin-top: 0.5rem; width: 100%; border: 1px solid transparent; box-sizing: border-box; }
 	.searx-result-box.success { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: var(--success); }
 	.searx-result-box.error { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
 </style>

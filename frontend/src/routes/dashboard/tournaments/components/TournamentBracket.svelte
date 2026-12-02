@@ -29,7 +29,12 @@
 	const dispatch = createEventDispatcher();
 
 	// Bracket pan/zoom
-	let scale = 1, panX = 0, panY = 0, isDragging = false, startX = 0, startY = 0;
+	let scale = 1, panX = 0, panY = 0, isDragging = false, hasDragged = false, startX = 0, startY = 0;
+	let downX = 0, downY = 0;
+	let livePanX = 0, livePanY = 0;
+	let dragBounds = null;
+	let isAnimating = false;
+	let animTimer = null;
 	let viewportEl, canvasEl;
 	let hoveredPlayerId = null;
 	let ffaKeepCount = 1;
@@ -42,6 +47,7 @@
 
 	onDestroy(() => {
 		onMouseUp();
+		if (animTimer) clearTimeout(animTimer);
 		Object.values(pendingScores).forEach(p => {
 			if (p?.timer) clearTimeout(p.timer);
 			if (p?.interval) clearInterval(p.interval);
@@ -229,20 +235,44 @@
 
 	// Pan & Zoom
 	const ZOOM_MIN = 0.4, ZOOM_MAX = 2.5;
-	function clampPan() {
-		if (!viewportEl || !canvasEl) return;
-		const vw = viewportEl.clientWidth;
-		const vh = viewportEl.clientHeight;
-		const cw = canvasEl.scrollWidth * scale;
-		const ch = canvasEl.scrollHeight * scale;
+	function animateNextTransform() {
+		isAnimating = true;
+		if (animTimer) clearTimeout(animTimer);
+		animTimer = setTimeout(() => { isAnimating = false; animTimer = null; }, 160);
+	}
+	function stopAnimation() {
+		isAnimating = false;
+		if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+	}
+	function readBounds() {
+		if (dragBounds) return dragBounds;
+		if (!viewportEl || !canvasEl) return null;
+		return {
+			vw: viewportEl.clientWidth,
+			vh: viewportEl.clientHeight,
+			cw: canvasEl.scrollWidth,
+			ch: canvasEl.scrollHeight,
+		};
+	}
+	function clampCoords(x, y) {
+		const b = readBounds();
+		if (!b) return [x, y];
+		const cw = b.cw * scale;
+		const ch = b.ch * scale;
 		// Free movement, as long as a slice of the bracket stays on screen
-		const keepX = Math.min(cw, vw) * 0.3, keepY = Math.min(ch, vh) * 0.3;
-		panX = Math.min(vw - keepX, Math.max(panX, keepX - cw));
-		panY = Math.min(vh - keepY, Math.max(panY, keepY - ch));
+		const keepX = Math.min(cw, b.vw) * 0.3, keepY = Math.min(ch, b.vh) * 0.3;
+		return [
+			Math.min(b.vw - keepX, Math.max(x, keepX - cw)),
+			Math.min(b.vh - keepY, Math.max(y, keepY - ch)),
+		];
+	}
+	function clampPan() {
+		[panX, panY] = clampCoords(panX, panY);
 	}
 
 	function onWheel(e) {
 		e.preventDefault();
+		stopAnimation();
 		const rect = e.currentTarget.getBoundingClientRect();
 		const mx = e.clientX - rect.left, my = e.clientY - rect.top;
 		const oldScale = scale;
@@ -272,8 +302,27 @@
 		};
 	}
 
+	function captureDragBounds() {
+		if (viewportEl && canvasEl) {
+			dragBounds = {
+				vw: viewportEl.clientWidth,
+				vh: viewportEl.clientHeight,
+				cw: canvasEl.scrollWidth,
+				ch: canvasEl.scrollHeight,
+			};
+		}
+	}
+
 	function onMouseDown(e) {
+		if (e.button !== 0) return;
+		stopAnimation();
+		captureDragBounds();
 		isDragging = true;
+		hasDragged = false;
+		downX = e.clientX;
+		downY = e.clientY;
+		livePanX = panX;
+		livePanY = panY;
 		startX = e.clientX - panX;
 		startY = e.clientY - panY;
 		// Follow the mouse even outside the frame, until the button is released
@@ -283,26 +332,52 @@
 
 	function onMouseMove(e) {
 		if (!isDragging) return;
-		panX = e.clientX - startX;
-		panY = e.clientY - startY;
-		clampPan();
+		const [nx, ny] = clampCoords(e.clientX - startX, e.clientY - startY);
+		if (!hasDragged && Math.hypot(e.clientX - downX, e.clientY - downY) > 3) {
+			hasDragged = true;
+			hoveredPlayerId = null;
+			panX = nx;
+			panY = ny;
+		}
+		if (!hasDragged) return;
+		// Drive the DOM transform directly while dragging so 1000 Hz mice never queue Svelte re-renders
+		livePanX = nx;
+		livePanY = ny;
+		if (canvasEl) {
+			canvasEl.style.transform = `translate3d(${livePanX}px, ${livePanY}px, 0) scale(${scale})`;
+		}
 	}
 
 	function onMouseUp() {
+		if (hasDragged) {
+			panX = livePanX;
+			panY = livePanY;
+		}
 		isDragging = false;
+		hasDragged = false;
+		dragBounds = null;
 		window.removeEventListener('mousemove', onMouseMove);
 		window.removeEventListener('mouseup', onMouseUp);
 	}
 
 	function onTouchStart(e) {
+		stopAnimation();
+		captureDragBounds();
 		if (e.touches.length === 1) {
 			touchMode = 'pan';
 			isDragging = true;
+			hasDragged = false;
+			downX = e.touches[0].clientX;
+			downY = e.touches[0].clientY;
+			livePanX = panX;
+			livePanY = panY;
 			startX = e.touches[0].clientX - panX;
 			startY = e.touches[0].clientY - panY;
 		} else if (e.touches.length >= 2) {
+			if (hasDragged) { panX = livePanX; panY = livePanY; }
 			touchMode = 'pinch';
 			isDragging = false;
+			hasDragged = false;
 			initialPinchDist = getTouchDist(e.touches[0], e.touches[1]);
 			initialScale = scale;
 			pinchCenter = getTouchCenter(e.touches[0], e.touches[1]);
@@ -313,9 +388,17 @@
 		if (touchMode === 'pan' && e.touches.length === 1 && isDragging) {
 			if (e.cancelable) e.preventDefault();
 			e.stopPropagation();
-			panX = e.touches[0].clientX - startX;
-			panY = e.touches[0].clientY - startY;
-			clampPan();
+			const [nx, ny] = clampCoords(e.touches[0].clientX - startX, e.touches[0].clientY - startY);
+			if (!hasDragged && Math.hypot(e.touches[0].clientX - downX, e.touches[0].clientY - downY) > 3) {
+				hasDragged = true;
+				panX = nx;
+				panY = ny;
+			}
+			livePanX = nx;
+			livePanY = ny;
+			if (canvasEl) {
+				canvasEl.style.transform = `translate3d(${livePanX}px, ${livePanY}px, 0) scale(${scale})`;
+			}
 		} else if (touchMode === 'pinch' && e.touches.length >= 2) {
 			if (e.cancelable) e.preventDefault();
 			e.stopPropagation();
@@ -337,19 +420,31 @@
 	}
 
 	function onTouchEnd(e) {
+		if (hasDragged) {
+			panX = livePanX;
+			panY = livePanY;
+		}
 		if (e.touches.length === 1) {
 			touchMode = 'pan';
 			isDragging = true;
+			hasDragged = false;
+			downX = e.touches[0].clientX;
+			downY = e.touches[0].clientY;
+			livePanX = panX;
+			livePanY = panY;
 			startX = e.touches[0].clientX - panX;
 			startY = e.touches[0].clientY - panY;
 		} else if (e.touches.length === 0) {
 			touchMode = 'none';
 			isDragging = false;
+			hasDragged = false;
+			dragBounds = null;
 			initialPinchDist = 0;
 		}
 	}
 
 	export function zoomIn() {
+		animateNextTransform();
 		const newScale = Math.min(scale * 1.25, ZOOM_MAX);
 		if (viewportEl) {
 			const mx = viewportEl.clientWidth / 2;
@@ -362,6 +457,7 @@
 	}
 
 	export function zoomOut() {
+		animateNextTransform();
 		const newScale = Math.max(scale * 0.8, ZOOM_MIN);
 		if (viewportEl) {
 			const mx = viewportEl.clientWidth / 2;
@@ -375,6 +471,7 @@
 
 	export function resetZoom() {
 		if (!viewportEl || !canvasEl) return;
+		animateNextTransform();
 		const vw = viewportEl.clientWidth;
 		const vh = viewportEl.clientHeight;
 		// The canvas is stretched to at least the frame (min-width / min-height: 100%), which hid the
@@ -405,7 +502,7 @@
 		clampPan();
 	}
 
-	function panTo(dx, dy) { panX += dx; panY += dy; clampPan(); }
+	function panTo(dx, dy) { animateNextTransform(); panX += dx; panY += dy; clampPan(); }
 
 	// ---- Free-for-all tree: rounds left to right, lobbies stacked, links from the lobbies players came from
 	const FFA_COL_W = 250, FFA_GAP_X = 90, FFA_ROW_H = 30, FFA_BOX_HEAD = 30, FFA_BOX_PAD = 10, FFA_GAP_Y = 22, FFA_HDR_H = 48, FFA_ACTIONS_H = 150;
@@ -461,9 +558,15 @@
 	}
 
 	$: arrowLeft = panX < -10;
-	$: arrowRight = viewportEl && canvasEl ? (panX + canvasEl.scrollWidth * scale > viewportEl.clientWidth + 10) : false;
+	$: arrowRight = (() => {
+		const b = dragBounds || (viewportEl && canvasEl ? { vw: viewportEl.clientWidth, cw: canvasEl.scrollWidth } : null);
+		return b ? (panX + b.cw * scale > b.vw + 10) : false;
+	})();
 	$: arrowUp = panY < -10;
-	$: arrowDown = viewportEl && canvasEl ? (panY + canvasEl.scrollHeight * scale > viewportEl.clientHeight + 10) : false;
+	$: arrowDown = (() => {
+		const b = dragBounds || (viewportEl && canvasEl ? { vh: viewportEl.clientHeight, ch: canvasEl.scrollHeight } : null);
+		return b ? (panY + b.ch * scale > b.vh + 10) : false;
+	})();
 </script>
 
 <div class="bracket-section glass" class:bracket-expanded={hasBracket} class:large={large && hasBracket}>
@@ -479,7 +582,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						<div class="ffa-tree" style="width: {ffaLayout.width}px; height: {ffaLayout.height}px;">
 							<svg class="ffa-edges" width={ffaLayout.width} height={ffaLayout.height} aria-hidden="true">
 								{#each ffaLayout.edges as e (e.key)}
@@ -549,7 +652,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper" bind:clientWidth={rrViewportW}>
 			<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-			<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+			<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 			<div class="rr-container">
 				<div class="rr-groups-grid" style="grid-template-columns: repeat({rrColumns}, {RR_CARD_W}px);">
 				{#each orderedGroups as group (group.id)}
@@ -698,7 +801,7 @@
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div class="bracket-viewport-wrapper">
 				<div class="bracket-viewport" bind:this={viewportEl} on:wheel={onWheel} on:mousedown={onMouseDown} on:touchstart={onTouchStart} on:touchmove={onTouchMove} on:touchend={onTouchEnd} on:touchcancel={onTouchEnd}>
-					<div class="bracket-canvas" bind:this={canvasEl} style="transform: translate({panX}px, {panY}px) scale({scale});">
+					<div class="bracket-canvas" class:smooth={isAnimating} class:dragging={hasDragged || touchMode === 'pinch'} bind:this={canvasEl} style="transform: translate3d({panX}px, {panY}px, 0) scale({scale});">
 						{#if bracketType === 'double_elim' && lbRounds.length > 0}
 							<div class="de-label">{$t('tourneys_bracket_winners')}</div>
 						{/if}
@@ -905,7 +1008,7 @@
 	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
 
 	/* Bracket Section */
-	.bracket-section { padding: 1rem; border-radius: 14px; display: flex; flex-direction: column; min-height: 0; }
+	.bracket-section { padding: 1rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-height: 0; }
 	.bracket-section.bracket-expanded { flex-grow: 1; min-height: 400px; }
 	.bracket-section.large { position: relative; padding: 0.4rem; }
 	/* bottom right: at the top it sat on the last group's header */
@@ -928,7 +1031,9 @@
 		cursor: grabbing;
 	}
 	.bracket-viewport:active { cursor: grabbing; }
-	.bracket-canvas { transform-origin: 0 0; transition: transform 0.1s ease-out; padding: 2rem; display: inline-block; min-width: 100%; min-height: 100%; }
+	.bracket-canvas { transform-origin: 0 0; padding: 2rem; display: inline-block; min-width: 100%; min-height: 100%; }
+	.bracket-canvas.smooth { transition: transform 0.14s ease-out; }
+	.bracket-canvas.dragging { will-change: transform; pointer-events: none; }
 	.rounds-container { display: flex; gap: 3rem; }
 	.round-col.finale-col { margin-left: 2rem; }
 	.finale-header { font-size: 0.85rem !important; color: #fbbf24 !important; }
@@ -936,7 +1041,7 @@
 	.round-col { display: flex; flex-direction: column; gap: 0.75rem; }
 	.round-header { text-align: center; font-weight: 700; color: var(--accent); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; margin-bottom: 0.5rem; }
 	.matches-col { display: flex; flex-direction: column; justify-content: space-around; flex-grow: 1; gap: 1.5rem; position: relative; }
-	.bracket-match { width: 240px; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+	.bracket-match { width: 240px; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
 	.player-row { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.85rem; font-size: 0.85rem; background: var(--surface-sunken); color: var(--text-muted); cursor: default; }
 	.player-row.filled { color: var(--text-main); background: var(--accent-soft); }
 	.my-player-highlight {
@@ -962,7 +1067,7 @@
 	.match-divider { height: 1px; background: var(--glass-border); }
 	.score-input { width: 42px; padding: 0.2rem 0.3rem; text-align: center; font-size: 0.75rem; font-weight: 700; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 4px; color: var(--accent); -moz-appearance: textfield; }
 	.score-input::-webkit-inner-spin-button, .score-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-	.score-input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 6px var(--accent-glow); }
+	.score-input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
 	.score-display { font-size: 0.82rem; font-weight: 700; color: var(--accent); min-width: 20px; text-align: center; }
 	.score-locked { font-size: 0.75rem; color: var(--text-muted); opacity: 0.7; cursor: not-allowed; transition: opacity 0.2s; display: flex; align-items: center; gap: 0.15rem; }
 	.score-locked:hover { opacity: 1; }
@@ -977,8 +1082,8 @@
 	@keyframes panArrowPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.85; } }
 
 	/* Score Pending */
-	.score-pending { position: relative; width: 100%; height: 16px; background: rgba(0,0,0,0.2); border-radius: 0 0 8px 8px; overflow: hidden; display: flex; align-items: center; }
-	.score-pending-bar { position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 0 0 0 8px; transition: width 0.1s linear; }
+	.score-pending { position: relative; width: 100%; height: 16px; background: rgba(0,0,0,0.2); border-radius: 0 0 var(--radius-md) var(--radius-md); overflow: hidden; display: flex; align-items: center; }
+	.score-pending-bar { position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 0 0 0 var(--radius-md); transition: width 0.1s linear; }
 	.score-pending-cancel { position: relative; z-index: 2; width: 100%; background: none; border: none; color: rgba(255,255,255,0.8); font-size: 0.6rem; font-weight: 600; cursor: pointer; text-align: center; padding: 0; line-height: 16px; transition: color 0.2s; }
 	.score-pending-cancel:hover { color: #f87171; }
 	.rr-pending { border-radius: 6px; margin-top: 0.25rem; }
@@ -997,11 +1102,11 @@
 		.bool-pick { width: 30px; height: 30px; }
 	}
 	.rr-groups-grid.single { grid-template-columns: minmax(0, 1fr); }
-	.rr-group { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--surface-raised); min-width: 0; }
+	.rr-group { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: var(--surface-raised); min-width: 0; }
 	.rr-group.mine-group { border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border)); }
 	.rr-group-head { display: flex; align-items: center; gap: 0.6rem; }
 	.rr-group-title { margin: 0; font-family: var(--font-title); font-size: var(--fs-section); font-weight: 700; color: var(--text-main); }
-	.rr-mine-tag { font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; padding: 0.1rem 0.55rem; }
+	.rr-mine-tag { font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; }
 	.rr-group-progress { margin-left: auto; font-size: 0.8125rem; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 	.rr-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
 	.rr-table th { text-align: center; font-weight: 600; color: var(--text-dim); padding: 0.25rem 0.3rem; border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
@@ -1024,12 +1129,12 @@
 	}
 	.rr-round-name { font-family: var(--font-title); font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
 	.rr-round.current .rr-round-hdr { border-bottom-color: var(--accent); }
-	.rr-round-live { font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--accent-solid); border-radius: 999px; padding: 0.1rem 0.5rem; }
+	.rr-round-live { font-size: 0.72rem; font-weight: 700; color: #fff; background: var(--accent-solid); border-radius: var(--radius-sm); padding: 0.1rem 0.5rem; }
 	.rr-round-count { margin-left: auto; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 	.rr-match {
 		display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.6rem;
 		padding: 0.5rem 0.7rem; margin-bottom: 0.3rem; background: var(--surface-sunken);
-		border-radius: 8px; border: 1px solid transparent; border-left: 3px solid transparent; font-size: 0.875rem;
+		border-radius: var(--radius-md); border: 1px solid transparent; border-left: 3px solid transparent; font-size: 0.875rem;
 	}
 	/* win buttons sit right next to the player they credit */
 	.rr-match.bool-row .rr-p:first-child { justify-content: flex-end; text-align: right; }
@@ -1046,13 +1151,13 @@
 	.rr-vs { color: var(--text-dim); }
 	.rr-score, .rr-score-text { font-weight: 800; color: var(--text-main); min-width: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 	.rr-score-text { min-width: 3.2rem; }
-	.rr-edit .score-input { width: 52px; height: 36px; font-size: 1rem; text-align: center; border: 1px solid var(--glass-border); background: var(--input-bg); color: var(--input-color); border-radius: 8px; }
+	.rr-edit .score-input { width: 52px; height: 36px; font-size: 1rem; text-align: center; border: 1px solid var(--glass-border); background: var(--input-bg); color: var(--input-color); border-radius: var(--radius-md); }
 	.rr-edit .score-input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 	.bool-btns-rr { display: inline-flex; align-items: center; gap: 0.3rem; }
-	.bool-pick { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--surface-raised); color: var(--text-dim); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
+	.bool-pick { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-raised); color: var(--text-dim); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
 	.bool-pick:hover { color: var(--success); border-color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
 	.bool-pick.draw:hover { color: var(--warning); border-color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
-	.bool-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; }
+	.bool-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-md); }
 	.bool-badge.win { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
 	.bool-badge.draw { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
 	.bool-badge.lose { color: var(--text-muted); }
@@ -1077,13 +1182,13 @@
 	.ffa-tree { position: relative; }
 	.ffa-edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 	.ffa-edges path { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, var(--glass-border)); stroke-width: 2; }
-	.ffa-col-head { position: absolute; top: 0; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 0.6rem; border-radius: 8px; font-weight: 800; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); border: 1px solid var(--glass-border); background: var(--surface-sunken); }
+	.ffa-col-head { position: absolute; top: 0; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 0.6rem; border-radius: var(--radius-md); font-weight: 800; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); border: 1px solid var(--glass-border); background: var(--surface-sunken); }
 	.ffa-col-head.current { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 	.ffa-confirm { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; text-transform: none; letter-spacing: 0; font-weight: 600; }
 	.ffa-mini { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--glass-border); background: transparent; color: var(--text-dim); cursor: pointer; }
 	.ffa-mini.yes { color: var(--success); border-color: var(--success); }
 	.ffa-mini.no:hover { color: var(--danger); border-color: var(--danger); }
-	.ffa-match-box { position: absolute; box-sizing: border-box; padding: 0.35rem 0.4rem 0.4rem; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--surface-raised); }
+	.ffa-match-box { position: absolute; box-sizing: border-box; padding: 0.35rem 0.4rem 0.4rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-raised); }
 	.ffa-match-box.ffa-box-current { border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-border)); background: var(--surface-raised); }
 	.ffa-player-count { height: 22px; display: flex; align-items: center; padding: 0 0.3rem; font-weight: 700; color: var(--text-dim); font-size: 0.75rem; }
 	.ffa-players { display: flex; flex-direction: column; gap: 2px; }
@@ -1128,7 +1233,7 @@
 	}
 	.bool-reset-btn:hover { opacity: 1; transform: scale(1.2); }
 
-	.admin-btn { padding: 0.4rem 0.8rem; font-size: 0.72rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
+	.admin-btn { padding: 0.4rem 0.8rem; font-size: 0.72rem; font-weight: 700; border-radius: var(--radius-md); border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
 	.admin-btn:hover { transform: translateY(-1px); }
 	.admin-btn.stop { border-color: rgba(239,68,68,0.3); color: var(--danger); }
 	.admin-btn.stop:hover { background: rgba(239,68,68,0.15); }

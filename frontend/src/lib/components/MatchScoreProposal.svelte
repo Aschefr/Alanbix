@@ -111,7 +111,7 @@
 	.msp-sides li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; }
 	.msp-sides li.missing .msp-name { color: var(--text-muted); }
 	.msp-name { font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; min-width: 0; }
-	.msp-team { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
+	.msp-team { display: inline-block; margin-right: 0.35rem; padding: 0 0.4rem; border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
 	.team-red { color: #dc2626; }
 	.team-blue { color: #2563eb; }
 	.team-yellow { color: #ca8a04; }

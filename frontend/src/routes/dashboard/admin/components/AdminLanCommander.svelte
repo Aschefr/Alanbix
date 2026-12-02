@@ -171,11 +171,11 @@
 	.lc { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; }
 	.lc-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 	.lc-row input { flex: 1; min-width: 12rem; }
-	.lc-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+	.lc-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.8rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 	.lc-switch:disabled { opacity: 0.5; cursor: default; }
 	.lc-switch.active { border-color: var(--success); color: var(--success); }
 	.lc-switch-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
-	.lc-result { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.82rem; line-height: 1.4; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); }
+	.lc-result { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); font-size: 0.82rem; line-height: 1.4; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--danger); }
 	.lc-result.ok { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: var(--success); }
 	.lc-block { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.8rem; border-top: 1px solid var(--glass-border); }
 	.lc-block h4 { margin: 0; font-family: var(--font-title); font-size: 0.88rem; font-weight: 700; color: var(--text-main); }

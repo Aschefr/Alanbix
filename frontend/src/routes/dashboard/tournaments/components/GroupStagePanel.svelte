@@ -110,14 +110,14 @@
 
 <style>
 	.group-bar { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1rem; border-radius: var(--radius-lg); margin-bottom: 0.9rem; flex-wrap: wrap; }
-	.gs-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+	.gs-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.gs-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 	.gs-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
 	.gs-title h3 { margin: 0; font-size: var(--fs-section); }
 	.gs-sub { font-size: 0.8125rem; color: var(--text-dim); }
 	.gs-progress { display: flex; align-items: center; gap: 0.6rem; }
-	.gs-bar { flex: 1; min-width: 140px; max-width: 320px; height: 6px; border-radius: 999px; background: var(--surface-sunken); border: 1px solid var(--glass-border); box-sizing: content-box; overflow: hidden; }
-	.gs-fill { height: 100%; background: var(--accent-solid); border-radius: 999px; transition: width 0.3s; }
+	.gs-bar { flex: 1; min-width: 140px; max-width: 320px; height: 6px; border-radius: var(--radius-sm); background: var(--surface-sunken); border: 1px solid var(--glass-border); box-sizing: content-box; overflow: hidden; }
+	.gs-fill { height: 100%; background: var(--accent-solid); border-radius: var(--radius-sm); transition: width 0.3s; }
 	.gs-count { font-size: 0.8125rem; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 	.gs-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }
 	.gs-note { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: var(--text-dim); }

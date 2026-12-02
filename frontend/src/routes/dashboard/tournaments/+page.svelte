@@ -9,7 +9,6 @@
 	import { authStore } from '$lib/auth';
 	import CreateTournamentWizard from '$lib/components/CreateTournamentWizard.svelte';
 	import EditTournamentModal from '$lib/components/EditTournamentModal.svelte';
-	import { getWideTree, setWideTree } from '$lib/wideTree.js';
 	import TournamentTreeBar from './components/TournamentTreeBar.svelte';
 	import TournamentMatchServers from './components/TournamentMatchServers.svelte';
 	import TournamentMobileChips from './components/TournamentMobileChips.svelte';
@@ -35,16 +34,15 @@
 	let editingTournament = false;
 	let editConfig = {};
 
-	let showDetails = true;
 	let showMobileTourneyDrawer = false;
-	let isMobile = false;
-	$: isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+	let innerWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
+	$: isMobile = innerWidth <= 900;
 	let showLiveStandings = false;
-	// Tree in large (desktop): the phone layout widened, the bracket takes the whole page
-	let wideTree = getWideTree();
-	$: treeMode = !isMobile && wideTree && !!selected;
-	// In that layout the tournament list is the full view's own, shown on demand next to the page
-	let listOpen = false;
+	// Unified desktop layout: illustrated header + docked foldable rail + wide bracket (or open registration)
+	$: treeMode = !isMobile && !!selected;
+	// In that layout the tournament list is docked on the left, open by default and foldable on demand
+	let listOpen = true;
+	try { listOpen = localStorage.getItem('alanbix_tree_list_open') !== 'false'; } catch (e) {}
 	// Admin actions stay one click away in that layout: a row under the bar, shown unless the admin folds it
 	let adminRowOpen = true;
 	try { adminRowOpen = localStorage.getItem('alanbix_tree_admin_row') !== 'false'; } catch (e) {}
@@ -55,32 +53,21 @@
 	}
 	function toggleList() {
 		listOpen = !listOpen;
+		try { localStorage.setItem('alanbix_tree_list_open', String(listOpen)); } catch (e) {}
 		setTimeout(() => bracketRef?.resetZoom(), 60);
-	}
-	$: detailsOpen = showDetails && !treeMode;
-	function toggleWideTree() {
-		wideTree = !wideTree;
-		setWideTree(wideTree);
 	}
 	let bracketRef = null;
 
 	let loadingTournaments = true;
 	let lastLoadedForTourneyId = null;
 
-	// Mobile secondary modals for dedicated isolated views
+	// Secondary modals for dedicated isolated views (Rules / Players / mobile Standings & Admin)
 	let showMobileInfoModal = false;
 	let showMobilePlayersModal = false;
 	let showMobileStandingsModal = false;
 	let showMobileAdminModal = false;
 
 	$: if (selectedId) {
-		const savedShowDetails = localStorage.getItem('alanbix_show_details');
-		if (savedShowDetails !== null) {
-			showDetails = savedShowDetails === 'true';
-		} else {
-			showDetails = !isMobile && !!currentUser?.is_admin;
-		}
-
 		const isFinished = selected?.status === 'DONE' || selected?.status === 'CLOSED';
 		const key = isFinished ? 'alanbix_show_finished_standings' : 'alanbix_show_live_standings';
 		const savedShowLive = localStorage.getItem(key);
@@ -89,11 +76,6 @@
 		} else {
 			showLiveStandings = isFinished;
 		}
-	}
-
-	function toggleDetails() {
-		showDetails = !showDetails;
-		localStorage.setItem('alanbix_show_details', showDetails.toString());
 	}
 
 	function toggleLiveStandings() {
@@ -913,6 +895,8 @@
 	}
 </script>
 
+<svelte:window bind:innerWidth />
+
 <!-- Mobile Top Selector Bar (<= 900px) -->
 <div class="mobile-tourney-bar glass">
 	<button class="mobile-tourney-trigger" on:click={() => showMobileTourneyDrawer = true} title={$t('tourneys_title')}>
@@ -1007,17 +991,18 @@
 		{/if}
 		<div class="t-list">
 			{#each tournaments as tourney}
-				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)} style="background-image: url({mediaThumb(gameMap[tourney.game_id]?.image_url, 320)})">
-					{#if tourney.status === 'CLOSED'}<div class="t-item-checkered"></div>{/if}
-					<div class="t-item-overlay">
-						<div class="t-item-info">
-							<span class="t-item-name">{#if tourney.is_hidden}<Icon name="eye-off" size={13} />{/if} {tourney.name}</span>
-							<span class="t-item-meta">{gameMap[tourney.game_id]?.name || '—'}</span>
-						</div>
-						<span class="t-status-badge {tourney.status.toLowerCase()}">
-							{tourney.status === 'OPEN' ? $t('tourneys_status_open') : tourney.status === 'RUNNING' ? $t('tourneys_status_running') : tourney.status === 'CLOSED' ? $t('tourneys_status_closed') : $t('tourneys_status_done')}
-						</span>
+				{@const thumbUrl = gameMap[tourney.game_id]?.image_url ? mediaThumb(gameMap[tourney.game_id].image_url, 160) : ''}
+				<button class="t-item {String(selectedId) === String(tourney.id) ? 'active' : ''} {tourney.status.toLowerCase()}" on:click={() => selectTournament(tourney.id)}>
+					<span class="t-item-thumb" style={thumbUrl ? `background-image: url(${thumbUrl})` : ''}>
+						{#if !thumbUrl}<Icon name="trophy" size={14} />{/if}
+					</span>
+					<div class="t-item-info">
+						<span class="t-item-name">{#if tourney.is_hidden}<Icon name="eye-off" size={12} />{/if} {tourney.name}</span>
+						<span class="t-item-meta">{gameMap[tourney.game_id]?.name || '—'}</span>
 					</div>
+					<span class="t-status-badge {tourney.status.toLowerCase()}">
+						{tourney.status === 'OPEN' ? $t('tourneys_status_open') : tourney.status === 'RUNNING' ? $t('tourneys_status_running') : tourney.status === 'CLOSED' ? $t('tourneys_status_closed') : $t('tourneys_status_done')}
+					</span>
 				</button>
 			{:else}
 				<div class="t-empty-sidebar"><span class="text-dim text-xs">{$t("dash_no_tournament")}</span></div>
@@ -1026,12 +1011,14 @@
 	</aside>
 
 	<!-- Main Detail -->
-	<main class="t-detail" class:collapsed-layout={selected?.status !== 'OPEN' && !detailsOpen}>
+	<main class="t-detail" class:collapsed-layout={selected?.status !== 'OPEN'}>
 		{#if selected}
 			{#if treeMode}
 			<TournamentTreeBar
 				{selected}
 				gameName={selectedGame?.name || ''}
+				gameImage={selectedGame?.image_url ? mediaThumb(selectedGame.image_url, 640) : ''}
+				formatSummary={`${bracketLabel(selected.config?.bracket_type, selected.config)} · ${selected.config?.use_teams ? `${$t('admin_tourneys_wizard_mode_teams')} (x${selected.config?.team_size || 2})` : 'Solo'}`}
 				playerCount={participants.length}
 				tournamentCount={tournaments.length}
 				hasStandings={liveStandings.length > 0}
@@ -1047,62 +1034,11 @@
 				on:standings={toggleLiveStandings}
 				adminOpen={adminRowOpen}
 				on:admin={toggleAdminRow}
-				on:fullView={toggleWideTree}
 			/>
-			{:else if !isMobile}
-			<!-- Hero (Desktop only) -->
-			<div class="detail-hero" style="background-image: url({mediaThumb(selectedGame?.image_url, 640)})">
-				{#if selected.status === 'CLOSED'}<div class="hero-checkered"></div>{/if}
-				<div class="hero-overlay">
-					<div class="hero-content">
-						<span class="status-pill {selected.status.toLowerCase()}">
-							{selected.status === 'OPEN' ? $t('tourneys_status_open') : selected?.status === 'RUNNING' ? $t('tourneys_status_running') : selected.status === 'CLOSED' ? $t('tourneys_status_closed') : $t('tourneys_status_done')}
-						</span>
-						{#if selected.is_hidden}<span class="hidden-pill"><Icon name="eye-off" size={13} /> {$t('tourneys_hidden_badge')}</span>{/if}
-						<h1>{selected.name}</h1>
-						<span class="hero-game">{selectedGame?.name || '—'}</span>
-					</div>
-					{#if selected.status === 'OPEN'}
-						{#if isParticipant}
-							{#if confirmingLeave}
-								<span class="inline-confirm">
-									<span class="inline-confirm-label">{$t("tourneys_confirm_leave")}</span>
-									<button class="admin-btn confirm-yes" on:click={() => leaveTournament(selected.id)}><Icon name="check" size={15} /> {$t("tourneys_confirm_yes")}</button>
-									<button class="admin-btn confirm-no" on:click={() => confirmingLeave = false}><Icon name="x" size={16} /></button>
-								</span>
-							{:else}
-								<div class="hero-joined-wrapper" style="display: flex; gap: 0.6rem; align-items: center;">
-									<span class="hero-joined"><Icon name="check-circle" size={15} /> {$t("tourneys_hero_joined")}</span>
-									<button class="admin-btn stop btn-xs" on:click={() => confirmingLeave = true}><Icon name="x-circle" size={15} /> {$t("tourneys_btn_leave")}</button>
-								</div>
-							{/if}
-						{:else}
-							<button class="btn-primary hero-join" on:click={() => joinTournament(selected.id)}><Icon name="gamepad" size={15} /> {$t("tourneys_btn_join_text")}</button>
-						{/if}
-					{/if}
-				</div>
-				{#if selected.config?.custom_rules || selectedGame?.rules}
-					<div class="hero-rules">
-						<span class="hero-rules-label">{$t("tourneys_tab_rules")}</span>
-						<div class="hero-rules-text">{@html renderMarkdown(selected.config?.custom_rules || selectedGame?.rules)}</div>
-					</div>
-				{/if}
-				{#if useTeams}
-					<div class="hero-team-badge" style="margin-top: 0.5rem; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.6rem; border-radius: 6px; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); font-size: 0.75rem;">
-						{#if myTeam}
-							<span><Icon name="users" size={15} /> {$t('dash_team_lbl')} : <strong>{myTeam.name}</strong></span>
-							{#if myTeam.is_locked}<span title={$t('tourneys_team_locked')}><Icon name="lock" size={16} /></span>{/if}
-						{:else}
-							<span style="color: #f59e0b;"><Icon name="alert-triangle" size={15} /> {$t('profile_no_team')}</span>
-							<button class="admin-btn edit btn-xs" on:click={() => { showDetails = true; setTimeout(() => document.getElementById('teams-section')?.scrollIntoView({ behavior: 'smooth' }), 50); }} style="padding: 0.15rem 0.4rem; font-size: 0.65rem;">{$t('tourneys_btn_join_text')}</button>
-						{/if}
-					</div>
-				{/if}
-			</div>
 			{/if}
 
 			<!-- Info Cards -->
-			<div class="detail-body" class:collapsed-layout={selected?.status !== 'OPEN' && !detailsOpen}>
+			<div class="detail-body" class:collapsed-layout={selected?.status !== 'OPEN'}>
 				{#if myNextMatch}
 					<section class="my-match glass">
 						<div class="mm-head">
@@ -1155,26 +1091,8 @@
 					</div>
 				{/if}
 				{#if !isMobile}
-				{#if !treeMode || (currentUser?.is_admin && adminRowOpen)}
+				{#if currentUser?.is_admin && adminRowOpen}
 				<div class="controls-row">
-					{#if !treeMode}
-					<button class="toggle-details-btn glass" on:click={toggleWideTree} title={$t('tourneys_wide_tree_hint')}>
-						<Icon name="maximize" size={12} />
-						<span>{$t('tourneys_btn_wide_tree')}</span>
-					</button>
-					<button class="toggle-details-btn glass" on:click={toggleDetails}>
-						<Icon name={showDetails ? 'chevron-up' : 'chevron-down'} size={12} />
-						<span>{showDetails ? $t('tourneys_btn_hide_details') : $t('tourneys_btn_show_details')}</span>
-					</button>
-					{#if selected?.status === 'RUNNING' || selected?.status === 'DONE' || selected?.status === 'CLOSED'}
-						{#if liveStandings.length > 0}
-							<button class="toggle-live-btn glass" on:click={toggleLiveStandings}>
-								{showLiveStandings ? $t('tourneys_hide_standings') : $t('tourneys_show_standings')}
-							</button>
-						{/if}
-					{/if}
-					{/if}
-
 					{#if currentUser?.is_admin}
 						<div class="admin-bar glass">
 							<span class="admin-bar-label"><Icon name="gear" size={14} /> {$t("nav_administration")}</span>
@@ -1240,7 +1158,7 @@
 				</div>
 				{/if}
 
-				{#if detailsOpen || (!isMobile && selected.status === 'OPEN')}
+				{#if selected.status === 'OPEN'}
 					<div class="info-row">
 						<div class="info-card glass"><span class="info-label">{$t("admin_tourneys_wizard_format_lbl")}</span><span class="info-value">{bracketLabel(selected.config?.bracket_type, selected.config)}</span></div>
 						<div class="info-card glass"><span class="info-label">{$t("admin_tourneys_wizard_mode_lbl")}</span><span class="info-value">{selected.config?.use_teams ? `${$t('admin_tourneys_wizard_mode_teams')} (x${selected.config?.team_size || 2})` : 'Solo'}</span></div>
@@ -1251,15 +1169,11 @@
 						{/if}
 					</div>
 
-					<!-- Results Summary (after closing) -->
-					{#if selected.status === 'CLOSED'}
-						<TournamentStandings
-							mode="results"
-							{selected}
-							results={selected.results}
-							{teams}
-							{useTeams}
-						/>
+					{#if selected.config?.custom_rules || selectedGame?.rules}
+						<section class="open-rules-card glass">
+							<span class="hero-rules-label">{$t("tourneys_tab_rules")}</span>
+							<div class="hero-rules-text">{@html renderMarkdown(selected.config?.custom_rules || selectedGame?.rules)}</div>
+						</section>
 					{/if}
 
 					<!-- Participants Pool & Available Players -->
@@ -1321,7 +1235,7 @@
 							await selectTournament(selectedId);
 						}} />
 					{/if}
-				<div class="tournament-split-layout" class:split-active={showLiveStandings && liveStandings.length > 0} class:split-fill={selected?.status !== 'OPEN' && !detailsOpen}>
+				<div class="tournament-split-layout" class:split-active={showLiveStandings && liveStandings.length > 0} class:split-fill={selected?.status !== 'OPEN'}>
 					<TournamentBracket
 						bind:this={bracketRef}
 						{selected}
@@ -1391,19 +1305,19 @@
 					<div class="hero-rules-text" style="font-size:0.85rem; line-height:1.4; color:var(--text-main); margin-bottom:1rem;">{@html renderMarkdown(selected.config?.custom_rules || selectedGame?.rules || $t('tourneys_no_custom_rules'))}</div>
 				</div>
 				<div class="m-modal-cards-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-					<div class="info-card glass" style="padding:0.6rem; border-radius:8px;">
+					<div class="info-card glass" style="padding:0.6rem; border-radius:var(--radius-md);">
 						<span class="info-label" style="font-size:0.7rem; color:var(--text-dim); display:block;">{$t("admin_tourneys_wizard_format_lbl")}</span>
 						<span class="info-value" style="font-weight:700; font-size:0.85rem;">{bracketLabel(selected.config?.bracket_type, selected.config)}</span>
 					</div>
-					<div class="info-card glass" style="padding:0.6rem; border-radius:8px;">
+					<div class="info-card glass" style="padding:0.6rem; border-radius:var(--radius-md);">
 						<span class="info-label" style="font-size:0.7rem; color:var(--text-dim); display:block;">{$t("admin_tourneys_wizard_mode_lbl")}</span>
 						<span class="info-value" style="font-weight:700; font-size:0.85rem;">{selected.config?.use_teams ? `${$t('admin_tourneys_wizard_mode_teams')} (x${selected.config?.team_size || 2})` : 'Solo'}</span>
 					</div>
-					<div class="info-card glass" style="padding:0.6rem; border-radius:8px;">
+					<div class="info-card glass" style="padding:0.6rem; border-radius:var(--radius-md);">
 						<span class="info-label" style="font-size:0.7rem; color:var(--text-dim); display:block;">{$t("dash_stat_players")}</span>
 						<span class="info-value" style="font-weight:700; font-size:0.85rem;">{participants.length}</span>
 					</div>
-					<div class="info-card glass" style="padding:0.6rem; border-radius:8px; grid-column:span 2;">
+					<div class="info-card glass" style="padding:0.6rem; border-radius:var(--radius-md); grid-column:span 2;">
 						<span class="info-label" style="font-size:0.7rem; color:var(--text-dim); display:block;">{$t("admin_tourneys_wizard_points_lbl")}</span>
 						<span class="info-value accent" style="font-size:0.8rem; font-weight:700;">{$t('tourneys_pts_first')} {selected.config?.pts_winner ?? 1.5} · {$t('tourneys_pts_second')} {selected.config?.pts_second ?? 1.3} · {$t('tourneys_pts_third')} {selected.config?.pts_third ?? 1.0}<br>{$t('tourneys_pts_participation_short')} {selected.config?.pts_participation ?? 1.0}{$t('tourneys_per_match')} · {$t('tourneys_pts_score_bonus_short')} {selected.config?.pts_per_match ?? 0.5}</span>
 					</div>
@@ -1558,27 +1472,27 @@
 {/if}
 
 <style>
-	.sidebar-actions { padding: 0.5rem 0.5rem 0 0.5rem; display: flex; flex-direction: column; }
+	.sidebar-actions { padding: 0.45rem 0.5rem 0.1rem; display: flex; flex-direction: column; }
 	.add-tournament-btn-full {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.4rem;
-		padding: 0.6rem;
-		font-size: 0.8rem;
-		border-radius: 10px;
+		gap: 0.35rem;
+		padding: 0.42rem 0.6rem;
+		font-size: 0.78rem;
+		border-radius: var(--radius-md);
 		cursor: pointer;
 		font-weight: 700;
 		width: 100%;
-		border: 1px solid var(--glass-border);
+		border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--glass-border));
 		background: var(--accent-soft);
 		color: var(--accent);
-		transition: all 0.2s;
+		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 	}
 	.add-tournament-btn-full:hover {
-		background: var(--accent);
+		background: var(--accent-solid);
+		border-color: var(--accent-solid);
 		color: white;
-		box-shadow: 0 0 10px var(--accent-glow);
 	}
 
 	/* === LAYOUT === */
@@ -1598,84 +1512,80 @@
 	}
 
 	/* === SIDEBAR === */
-	.t-sidebar { width: 280px; min-width: 260px; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex-shrink: 0; margin-right: 1.5rem; position: relative; z-index: 2; }
-	.sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem; border-bottom: 1px solid var(--glass-border); }
-	.sidebar-header h2 { font-size: var(--fs-section); margin: 0; }
-	.t-count { font-size: 0.65rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 800; border: 1px solid rgba(59,130,246,0.15); }
-	.t-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; }
-	.t-item { position: relative; display: flex; align-items: flex-end; min-height: 84px; padding: 0; background-size: cover; background-position: center; background-color: rgba(0,0,0,0.4); border: 1px solid #1e293b; border-radius: 10px; cursor: pointer; transition: all 0.2s; text-align: left; color: white; width: 100%; overflow: hidden; }
-	.t-item::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit; transition: opacity 0.2s; opacity: 0; }
-	.t-item.open::before { background: radial-gradient(ellipse at center, transparent 20%, rgba(34,197,94,0.28) 100%); opacity: 1; }
-	.t-item.running::before { background: radial-gradient(ellipse at center, transparent 20%, rgba(59,130,246,0.3) 100%); opacity: 1; }
-	.t-item.done::before { background: radial-gradient(ellipse at center, transparent 10%, rgba(100,116,139,0.35) 100%); opacity: 1; }
-	.t-item.closed::before { background: radial-gradient(ellipse at center, transparent 10%, rgba(100,116,139,0.4) 100%); opacity: 1; }
-	.t-item:hover { border-color: rgba(71,85,105,0.7); transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-	.t-item.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(59,130,246,0.3); }
-	.t-item-checkered { position: absolute; top: 0; right: 0; width: 35%; height: 100%; z-index: 1; pointer-events: none;
-		background: repeating-conic-gradient(rgba(255,255,255,0.75) 0% 25%, rgba(20,20,20,0.75) 0% 50%) 0 0 / 14px 14px;
-		mask-image: linear-gradient(to left, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 50%, transparent 100%), linear-gradient(to top, transparent 0%, rgba(0,0,0,0.5) 25%, rgba(0,0,0,0.5) 75%, transparent 100%);
-		-webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 50%, transparent 100%), linear-gradient(to top, transparent 0%, rgba(0,0,0,0.5) 25%, rgba(0,0,0,0.5) 75%, transparent 100%);
-		mask-composite: intersect; -webkit-mask-composite: source-in;
+	.t-sidebar { width: 244px; min-width: 224px; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex-shrink: 0; margin-right: 1rem; position: relative; z-index: 2; }
+	.sidebar-header { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--glass-border); }
+	.sidebar-header h2 { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.92rem; margin: 0; }
+	.t-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.68rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+	.t-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.45rem; }
+	.t-item {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		padding: 0.42rem 0.5rem;
+		background: transparent;
+		border: 1px solid transparent;
+		border-radius: var(--radius-md);
+		cursor: pointer;
+		transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+		text-align: left;
+		color: var(--text-main);
+		width: 100%;
+		min-width: 0;
 	}
-	.t-item-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; padding: 0.6rem 0.75rem; background: linear-gradient(to top, rgba(10,15,30,0.94) 0%, rgba(10,15,30,0.8) 50%, rgba(10,15,30,0.35) 100%); }
-	.t-item-info { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-	.hidden-pill { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, rgba(0,0,0,0.5)); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); }
+	.t-item:hover { background: var(--hover-tint); border-color: var(--border-strong); }
+	.t-item.active {
+		background: var(--accent-soft);
+		border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+		box-shadow: inset 3px 0 0 var(--accent);
+	}
+	.t-item-thumb {
+		width: 34px;
+		height: 34px;
+		flex-shrink: 0;
+		border-radius: var(--radius-md);
+		background-color: var(--surface-sunken);
+		background-size: cover;
+		background-position: center;
+		border: 1px solid var(--glass-border);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--text-muted);
+	}
+	.t-item-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.08rem; }
+	.hidden-pill { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.5rem; padding: 0.15rem 0.55rem; border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 700; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); }
 	.admin-btn.hidden-on { color: var(--warning); border-color: var(--warning); }
-	.t-item-name { font-size: 0.95rem; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
-	.t-item-meta { font-size: 0.75rem; color: rgba(255,255,255,0.8); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
-	.t-item.active { outline: 2px solid var(--accent); outline-offset: -2px; }
-	.t-status-badge { flex-shrink: 0; padding: 0.15rem 0.45rem; border-radius: 6px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
-	.t-status-badge.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
-	.t-status-badge.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
-	.t-status-badge.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
-	.t-status-badge.closed { background: #065f46; color: #d1fae5; border: 1px solid #10b981; }
-	.t-empty-sidebar { padding: 2rem 1rem; text-align: center; }
+	.t-item-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.t-item.active .t-item-name { color: var(--accent); }
+	.t-item-meta { font-size: 0.71rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.t-status-badge { flex-shrink: 0; padding: 0.12rem 0.38rem; border-radius: var(--radius-sm); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; line-height: 1.25; }
+	.t-status-badge.open { background: rgba(34, 197, 94, 0.14); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 38%, transparent); }
+	.t-status-badge.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); }
+	.t-status-badge.done { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.t-status-badge.closed { background: var(--surface-sunken); color: var(--text-dim); border: 1px solid var(--glass-border); }
+	.t-empty-sidebar { padding: 1.5rem 0.75rem; text-align: center; }
 
 	/* === DETAIL === */
-	.t-detail { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; border-radius: var(--radius-lg); margin-left: -3rem; padding-left: 3rem; }
+	.t-detail { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; border-radius: var(--radius-lg); margin-left: -3rem; padding-left: 3rem; }
 	.phase-tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 0.9rem; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
 	.seg-tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.9rem; border: 1px solid transparent; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--text-dim); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 	.seg-tab:hover { color: var(--text-main); }
 	.seg-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-	.detail-hero { height: 150px; background-size: cover; background-position: center; background-color: var(--bg-secondary); border-radius: var(--radius-lg) var(--radius-lg) 0 0; position: relative; flex-shrink: 0; }
-	.hero-overlay { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; background: linear-gradient(to top, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0.7) 55%, rgba(15,23,42,0.2)); padding: 1.2rem 1.5rem; border-radius: inherit; }
-	.hero-content { display: flex; flex-direction: column; gap: 0.2rem; }
-	.hero-content h1 { font-size: var(--fs-page); margin: 0; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
-
-	.hero-checkered { position: absolute; top: 0; right: 0; width: 75%; height: 100%; z-index: 1; pointer-events: none;
-		background: repeating-conic-gradient(rgba(255,255,255,0.85) 0% 25%, rgba(20,20,20,0.85) 0% 50%) 0 0 / 22px 22px;
-		mask-image: linear-gradient(to left, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.35) 50%, transparent 100%), linear-gradient(to top, transparent 0%, rgba(0,0,0,0.5) 30%, rgba(0,0,0,0.5) 70%, transparent 100%);
-		-webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.35) 50%, transparent 100%), linear-gradient(to top, transparent 0%, rgba(0,0,0,0.5) 30%, rgba(0,0,0,0.5) 70%, transparent 100%);
-		mask-composite: intersect; -webkit-mask-composite: source-in;
-		border-radius: 0 var(--radius-lg) 0 0;
-		animation: checkered-reveal 0.6s ease-out;
-	}
-	@keyframes checkered-reveal { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-	.hero-game { color: rgba(255,255,255,0.85); font-weight: 600; font-size: 0.85rem; text-shadow: 0 1px 4px rgba(0,0,0,0.5); }
-	.hero-rules {
-		position: absolute; right: 1.5rem; top: 1rem; max-width: 280px; max-height: 140px;
-		overflow-y: auto; padding: 0.6rem 0.8rem; border-radius: 10px;
-		background: rgba(15,23,42,0.95);
-		border: 1px solid rgba(255,255,255,0.08);
-		z-index: 3;
-	}
-	.hero-rules-label { font-size: 0.55rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #60a5fa; margin-bottom: 0.25rem; display: block; }
-	.hero-rules-text { font-size: 0.7rem; color: rgba(255,255,255,0.75); margin: 0; line-height: 1.45; word-break: break-word; }
+	.open-rules-card { padding: 0.75rem 0.95rem; border-radius: var(--radius-lg); }
+	.hero-rules-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 0.3rem; display: block; }
+	.hero-rules-text { font-size: 0.8rem; color: var(--text-dim); margin: 0; line-height: 1.5; word-break: break-word; }
 	/* Rules are Markdown written by organisers: keep the rendering compact */
 	.hero-rules-text :global(p) { margin: 0 0 0.35em; }
 	.hero-rules-text :global(p:last-child) { margin-bottom: 0; }
 	.hero-rules-text :global(h1), .hero-rules-text :global(h2), .hero-rules-text :global(h3), .hero-rules-text :global(h4) { font-size: 1.1em; margin: 0.45em 0 0.2em; line-height: 1.3; }
 	.hero-rules-text :global(ul), .hero-rules-text :global(ol) { margin: 0.2em 0 0.35em; padding-left: 1.2em; }
 	.hero-rules-text :global(blockquote) { margin: 0.3em 0; padding-left: 0.6em; border-left: 2px solid currentColor; opacity: 0.85; }
-	.hero-rules-text :global(a) { color: #60a5fa; }
+	.hero-rules-text :global(a) { color: var(--accent); }
 	.hero-rules-text :global(img) { max-width: 100%; }
 	.hero-rules-text :global(table) { border-collapse: collapse; }
-	.hero-rules-text :global(th), .hero-rules-text :global(td) { border: 1px solid rgba(255,255,255,0.2); padding: 0.15em 0.4em; }
-	.hero-rules::-webkit-scrollbar { width: 3px; }
-	.hero-rules::-webkit-scrollbar-thumb { background: rgba(96,165,250,0.3); border-radius: 3px; }
-	.hero-join { align-self: flex-end; }
-	.hero-joined { align-self: flex-end; padding: 0.5rem 1.2rem; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #10b981; border-radius: 10px; font-weight: 700; font-size: 0.85rem; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
-	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-bottom: 0.2rem; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+	.hero-rules-text :global(th), .hero-rules-text :global(td) { border: 1px solid var(--glass-border); padding: 0.15em 0.4em; }
+	.status-pill { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; padding: 0.2rem 0.6rem; border-radius: var(--radius-md); font-size: 0.72rem; font-weight: 700; margin-bottom: 0.2rem; }
 	.status-pill.open { background: #166534; color: #dcfce7; border: 1px solid #22c55e; }
 	.status-pill.running { background: #1d4ed8; color: #ffffff; border: 1px solid #3b82f6; }
 	.status-pill.done { background: #334155; color: #e2e8f0; border: 1px solid #64748b; }
@@ -1683,7 +1593,7 @@
 
 	.detail-body { padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; flex-grow: 1; min-height: 0; }
 	.info-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.8rem; }
-	.info-card { padding: 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; border-radius: 10px; }
+	.info-card { padding: 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; border-radius: var(--radius-md); }
 	.info-label { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 	.info-value { font-size: 0.9rem; font-weight: 700; }
 	.info-value.accent { color: var(--accent); }
@@ -1691,18 +1601,14 @@
 	/* Controls row */
 	.controls-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; margin-bottom: 0.5rem; width: 100%; }
 	.controls-row .admin-bar { flex-grow: 1; margin-bottom: 0; padding: 0.4rem 1rem; }
-	.controls-row .toggle-details-btn, .controls-row .toggle-live-btn { margin-bottom: 0; flex-shrink: 0; align-self: stretch; border-radius: 10px; }
 	.detail-body.collapsed-layout { padding-bottom: 0; }
 	.t-detail.collapsed-layout { overflow-y: hidden; }
-	.toggle-details-btn, .toggle-live-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--glass-border); border-radius: 8px; cursor: pointer; transition: all 0.2s ease-in-out; align-self: flex-start; margin-bottom: 0.5rem; }
-	.toggle-details-btn:hover, .toggle-live-btn:hover { background: var(--accent); color: white; box-shadow: 0 0 10px var(--accent-glow); transform: translateY(-1px); }
-	.toggle-details-btn:active, .toggle-live-btn:active { transform: translateY(0); }
 
 	/* Admin bar */
-	.admin-bar { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; border-radius: 10px; border: 1px dashed rgba(59,130,246,0.2); background: rgba(59,130,246,0.04); }
+	.admin-bar { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; border-radius: var(--radius-md); border: 1px dashed rgba(59,130,246,0.2); background: rgba(59,130,246,0.04); }
 	.admin-bar-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); }
 	.admin-bar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-	.admin-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; font-size: 0.8125rem; font-weight: 700; border-radius: 8px; border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
+	.admin-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; font-size: 0.8125rem; font-weight: 700; border-radius: var(--radius-md); border: 1px solid var(--glass-border); cursor: pointer; transition: all 0.2s; background: var(--surface-raised); color: var(--text-dim); }
 	.admin-btn:hover { transform: translateY(-1px); }
 	.admin-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 	.admin-btn.start { border-color: rgba(34,197,94,0.3); color: var(--success); }
@@ -1744,9 +1650,7 @@
 	.edit-overlay {
 		position: fixed;
 		inset: 0;
-		background: rgba(0, 0, 0, 0.45);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
+		background: rgba(0, 0, 0, 0.55);
 		z-index: 9999;
 		display: flex;
 		align-items: center;
@@ -1759,14 +1663,14 @@
 		width: 580px;
 		max-width: 100%;
 		max-height: 85vh;
-		border-radius: 16px;
-		border: 1px solid var(--glass-border);
-		box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
-		background: var(--bg-primary);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--border-strong);
+		box-shadow: var(--modal-shadow);
+		background: var(--bg-secondary);
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+		animation: modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
 	@keyframes modalSlideUp { from { transform: translateY(20px) scale(0.97); } to { transform: translateY(0) scale(1); } }
 	.edit-modal-header {
@@ -1811,10 +1715,10 @@
 
 	/* Toasts */
 	.toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column-reverse; gap: 0.75rem; pointer-events: none; }
-	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: 12px; backdrop-filter: blur(16px); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0,0,0,0.4); font-size: 0.85rem; font-weight: 600; pointer-events: auto; min-width: 240px; }
-	.toast.success { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981; }
-	.toast.error { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
-	.toast.info { background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); color: var(--accent); }
+	.toast { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1.4rem; border-radius: var(--radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-strong); box-shadow: var(--popover-shadow); font-size: 0.85rem; font-weight: 600; pointer-events: auto; min-width: 240px; }
+	.toast.success { background: color-mix(in srgb, var(--success) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--success) 45%, var(--glass-border)); color: var(--success); }
+	.toast.error { background: color-mix(in srgb, var(--danger) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--danger) 45%, var(--glass-border)); color: var(--danger); }
+	.toast.info { background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)); border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border)); color: var(--accent); }
 	.toast-enter { animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 	.toast-leave { animation: toastOut 0.4s ease-in forwards; }
 	@keyframes toastIn { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: translateX(0); } }
@@ -1826,11 +1730,21 @@
 
 	/* === TREE IN LARGE (desktop) === */
 	.tournaments-layout.tree-mode:not(.list-open) .t-sidebar { display: none; }
+	.tournaments-layout.tree-mode .t-sidebar {
+		width: 234px;
+		min-width: 220px;
+		margin: -1.5rem 1rem -1.5rem -1.5rem;
+		height: calc(100% + 3rem);
+		border-radius: 0;
+		border: none;
+		border-right: 1px solid var(--glass-border);
+		background: var(--sidebar-bg);
+	}
+	.tournaments-layout.tree-mode .t-detail { margin-left: 0; padding-left: 0; }
 	.tournaments-layout.tree-mode .detail-body { padding: 0.6rem 0 0; gap: 0.6rem; }
 	.tournaments-layout.tree-mode .controls-row { margin-bottom: 0; }
 	.mobile-tourney-drawer-overlay {
 		position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
-		backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 		z-index: 1000; display: flex; justify-content: flex-start;
 	}
 	.mobile-tourney-drawer {

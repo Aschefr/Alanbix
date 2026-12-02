@@ -44,7 +44,7 @@
 					{:else}{$t('match_server_failed', { server: s.name })}{/if}
 				</span>
 				{#if link}
-					<a class="btn-primary tms-join" href={link} title={$t('match_server_join_hint')}><Icon name="play" size={12} /> {$t('match_server_join')}</a>
+					<a class="btn-success tms-join" href={link} title={$t('match_server_join_hint')}><Icon name="play" size={12} /> {$t('match_server_join')}</a>
 				{/if}
 				<!-- The score read on the server: for the match's players, and for an organiser -->
 				{#if s.proposal && (s.mine || currentUser?.is_admin)}

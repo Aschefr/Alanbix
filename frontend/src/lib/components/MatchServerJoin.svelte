@@ -38,7 +38,7 @@
 			{/if}
 		</span>
 		{#if link}
-			<a class="btn-primary msj-join" href={link} title={$t('match_server_join_hint')}>
+			<a class="btn-success msj-join" href={link} title={$t('match_server_join_hint')}>
 				<Icon name="play" size={13} /> {$t('match_server_join')}
 			</a>
 		{/if}

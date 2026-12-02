@@ -530,11 +530,11 @@
 	.btn-compact { padding: 0.4rem 0.8rem; font-size: 0.8125rem; }
 	.delete-text { margin: 0; font-size: 0.9375rem; color: var(--text-main); line-height: 1.5; }
 	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
-	.admin-item-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
+	.admin-item-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
 	.admin-item-card:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.05); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
-	.game-mini-thumb { width: 50px; height: 50px; border-radius: 8px; background-size: cover; background-position: center; border: 1px solid var(--glass-border); flex-shrink: 0; }
-	.thumb-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-dim); background: var(--surface-sunken); border-radius: 8px; }
+	.game-mini-thumb { width: 50px; height: 50px; border-radius: var(--radius-md); background-size: cover; background-position: center; border: 1px solid var(--glass-border); flex-shrink: 0; }
+	.thumb-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-md); }
 	.item-info { flex-grow: 1; min-width: 0; }
 	/* name and badges wrap onto several lines instead of running under the action buttons */
 	.item-info > .flex-row { flex-wrap: wrap; row-gap: 0.3rem; }
@@ -543,12 +543,12 @@
 	.item-name { font-weight: 700; font-size: 0.9375rem; }
 	.item-meta { font-size: 0.8125rem; color: var(--text-dim); margin-top: 0.2rem; }
 	.item-actions { display: flex; flex-direction: row; gap: 0.4rem; align-items: center; flex-shrink: 0; }
-	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: 20px; }
+	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: var(--radius-md); }
 	.status-pill-sm.open { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
 	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
 	.status-pill-sm.done { background: rgba(100,116,139,0.1); color: var(--text-muted); border: 1px solid rgba(100,116,139,0.2); }
 	.status-pill-sm.closed { background: rgba(139,92,246,0.1); color: #a78bfa; border: 1px solid rgba(139,92,246,0.2); }
-	.btn-icon-edit { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+	.btn-icon-edit { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: var(--radius-md); transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 	.hidden-pill { display: inline-flex; align-items: center; gap: 0.25rem; background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); }
 	.btn-icon-edit.is-on { color: var(--warning); border-color: var(--warning); }
 	/* Phone: one visible action (edit) and a "more" menu; delete is set apart at the bottom of the menu */
@@ -556,7 +556,7 @@
 	.more-wrap { position: relative; }
 	.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 230px; display: flex; flex-direction: column; padding: 0.3rem; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--glass-border-highlight, var(--glass-border)); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
 	.more-menu.up { top: auto; bottom: calc(100% + 6px); }
-	.more-menu button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.7rem 0.75rem; border: none; border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+	.more-menu button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.7rem 0.75rem; border: none; border-radius: var(--radius-md); background: transparent; color: var(--text-main); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
 	.more-menu button:hover { background: var(--hover-tint); }
 	.more-menu button.danger { color: var(--danger); }
 	.more-menu button.danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); }
@@ -571,16 +571,16 @@
 		.item-name { font-size: 0.9rem; }
 	}
 	.btn-icon-edit:hover { background: rgba(59, 130, 246, 0.2); color: var(--accent); border-color: var(--accent); }
-	.btn-icon-danger { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+	.btn-icon-danger { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--text-muted); cursor: pointer; padding: 0.6rem; border-radius: var(--radius-md); transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 	.btn-icon-danger:hover { background: rgba(239, 68, 68, 0.2); color: var(--danger); border-color: var(--danger); }
-	.confirm-delete-row { display: flex; align-items: center; gap: 0.4rem; background: rgba(239,68,68,0.05); padding: 0.3rem 0.5rem; border-radius: 8px; border: 1px dashed rgba(239,68,68,0.2); }
+	.confirm-delete-row { display: flex; align-items: center; gap: 0.4rem; background: rgba(239,68,68,0.05); padding: 0.3rem 0.5rem; border-radius: var(--radius-md); border: 1px dashed rgba(239,68,68,0.2); }
 	.btn-danger-sm { background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 	.btn-danger-sm:hover { background: rgba(239,68,68,0.35); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; }
 	.empty-icon { color: var(--text-muted); opacity: 0.6; display: inline-flex; }
 	.empty-list p { color: var(--text-dim); font-weight: 600; margin: 0; }
 	.game-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-top: 1rem; }
-	.game-card { overflow: hidden; border: 1px solid var(--glass-border); border-radius: 12px; transition: all 0.2s; }
+	.game-card { overflow: hidden; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); transition: all 0.2s; }
 	.game-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 	.game-thumb { height: 95px; background-size: cover; background-position: center; position: relative; display: flex; align-items: center; justify-content: center; }
 	.game-info { padding: 0.5rem; text-align: center; font-size: 0.8125rem; font-weight: 600; }
@@ -592,12 +592,12 @@
 	.game-action-btn.delete:hover { background: rgba(239,68,68,0.4); border-color: var(--danger); }
 	.game-action-btn.confirm { background: rgba(239,68,68,0.5); border-color: var(--danger); }
 	.game-action-btn.cancel { background: rgba(100,116,139,0.4); }
-	.prompt-preview-panel { margin-top: 0.75rem; border: 1px solid rgba(139,92,246,0.25); border-radius: 12px; background: rgba(139,92,246,0.04); overflow: hidden; }
+	.prompt-preview-panel { margin-top: 0.75rem; border: 1px solid rgba(139,92,246,0.25); border-radius: var(--radius-lg); background: rgba(139,92,246,0.04); overflow: hidden; }
 	.prompt-preview-header { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.8rem; background: rgba(139,92,246,0.08); border-bottom: 1px solid rgba(139,92,246,0.15); font-size: 0.75rem; font-weight: 700; color: #a78bfa; }
 	.prompt-token-badge { font-size: 0.75rem; font-weight: 800; background: rgba(139,92,246,0.15); color: #a78bfa; padding: 0.15rem 0.5rem; border-radius: 6px; border: 1px solid rgba(139,92,246,0.25); }
 	.prompt-preview-textarea { width: 100%; min-height: 200px; max-height: 400px; background: var(--surface-sunken); border: none; padding: 0.8rem; color: var(--text-main); font-size: 0.75rem; font-family: monospace; line-height: 1.5; resize: vertical; }
 	.prompt-preview-textarea:focus { outline: none; }
-	.danger-warning-box { background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 12px; padding: 1rem 1.1rem; }
+	.danger-warning-box { background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: var(--radius-lg); padding: 1rem 1.1rem; }
 	.danger-warning-box strong.warn-title { color: var(--danger); font-size: 0.9375rem; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
 	.danger-warning-box ul { margin: 0.8rem 0; padding-left: 1.5rem; }
 	.danger-warning-box li { color: var(--text-main); font-size: 0.875rem; margin-bottom: 0.3rem; }

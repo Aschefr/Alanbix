@@ -80,18 +80,18 @@
 	.tc-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 	.tc-card.mine { border-color: var(--accent); background: var(--accent-soft); }
 	.tc-card.finished { opacity: 0.7; }
-	.tc-thumb { flex-shrink: 0; width: 72px; align-self: stretch; min-height: 72px; border-radius: 8px; background-color: var(--surface-sunken); background-size: cover; background-position: center; }
+	.tc-thumb { flex-shrink: 0; width: 72px; align-self: stretch; min-height: 72px; border-radius: var(--radius-md); background-color: var(--surface-sunken); background-size: cover; background-position: center; }
 	.tc-body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; flex: 1; }
 	.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 	.tc-name { font-family: var(--font-title); font-weight: 800; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tc-status { flex-shrink: 0; padding: 0.1rem 0.5rem; border-radius: 20px; font-size: 0.68rem; font-weight: 700; }
+	.tc-status { flex-shrink: 0; padding: 0.1rem 0.5rem; border-radius: var(--radius-md); font-size: 0.68rem; font-weight: 700; }
 	.tc-status.open { background: #166534; color: #dcfce7; }
 	.tc-status.running { background: #1d4ed8; color: #fff; }
 	.tc-status.done, .tc-status.closed { background: #334155; color: #e2e8f0; }
 	.tc-meta { font-size: 0.78rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.tc-progress { display: flex; align-items: center; gap: 0.6rem; }
-	.tc-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--surface-sunken); overflow: hidden; }
-	.tc-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+	.tc-bar { flex: 1; height: 6px; border-radius: var(--radius-sm); background: var(--surface-sunken); overflow: hidden; }
+	.tc-fill { display: block; height: 100%; border-radius: var(--radius-sm); background: var(--accent); }
 	.tc-count { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.15rem; }
 	.tc-mine { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--accent); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

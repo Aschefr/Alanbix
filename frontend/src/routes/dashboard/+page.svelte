@@ -1233,10 +1233,8 @@
 			z-index: 50;
 			margin: -0.5rem -0.5rem 0.5rem;
 			padding: 0.4rem 0.5rem;
-			background: var(--mobile-bar-bg, rgba(15, 23, 42, 0.95));
-			backdrop-filter: blur(12px);
-			-webkit-backdrop-filter: blur(12px);
-			border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+			background: var(--bg-secondary);
+			border-bottom: 1px solid var(--glass-border);
 		}
 
 
@@ -1275,7 +1273,7 @@
 
 			padding: 0.55rem 0.8rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			border: none;
 
@@ -1319,7 +1317,7 @@
 
 			padding: 0.1rem 0.45rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-sm);
 
 		}
 
@@ -1354,7 +1352,7 @@
 			padding-bottom: 0;
 
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			overflow: hidden;
 
@@ -1410,7 +1408,7 @@
 
 			padding: 0.15rem 0.55rem;
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			background: rgba(59, 130, 246, 0.15);
 
@@ -1436,7 +1434,7 @@
 
 			padding: 2rem 1.2rem;
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 
 			border: 1px dashed var(--glass-border);
 
@@ -1468,7 +1466,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 14px;
+			border-radius: var(--radius-lg);
 			padding: 0.6rem 0.75rem;
 			display: flex;
 			flex-direction: column;
@@ -1562,7 +1560,7 @@
 
 			border: 1px solid var(--glass-border);
 
-			border-radius: 8px;
+			border-radius: var(--radius-md);
 
 			padding: 0.6rem 0.75rem;
 
@@ -1958,7 +1956,7 @@
 
 			padding: 0.75rem 0.9rem;
 
-			border-radius: 10px;
+			border-radius: var(--radius-md);
 
 			border: 1px solid var(--glass-border);
 
@@ -2053,12 +2051,12 @@
 		/* Mobile Podium */
 
 		.mobile-lb-toggle { display: inline-flex; align-items: center; gap: 0.25rem; background: none; border: none; color: var(--accent); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0.2rem 0; }
-		.mobile-lb-full { border-radius: 12px; overflow: hidden; }
+		.mobile-lb-full { border-radius: var(--radius-lg); overflow: hidden; }
 		/* the section header already says "Classement" */
 		.mobile-lb-full :global(.panel-header h2) { display: none; }
 		.mobile-podium {
 
-			border-radius: 12px;
+			border-radius: var(--radius-lg);
 
 			padding: 0.5rem 0.85rem;
 
@@ -2118,7 +2116,7 @@
 	.dash-right { min-height: 0; display: flex; flex-direction: column; position: relative; }
 	.dash-right > :global(*:not(.chat-resizer)) { flex: 1; min-height: 0; }
 	/* Grip in the gap between the panels: drag to resize the chat, double-click for the default width */
-	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: 7px; }
+	.chat-resizer { position: absolute; top: 0; bottom: 0; left: calc(-0.6rem - 7px); width: 14px; cursor: col-resize; touch-action: none; z-index: 5; border-radius: var(--radius-sm); }
 	.chat-resizer::before { content: ''; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 4px; background: var(--glass-border); transition: background 0.15s, height 0.15s; }
 	.chat-resizer:hover::before, .chat-resizer:focus-visible::before, .resizing .chat-resizer::before { background: var(--accent); height: 72px; }
 	.chat-resizer:focus-visible { outline: none; }
@@ -2127,7 +2125,7 @@
 	.my-matches { padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; flex-shrink: 0; max-height: 45%; min-height: 0; }
 	.mym-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 	.mym-header h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; }
-	.mym-count { font-family: var(--font-main); font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0.1rem 0.5rem; }
+	.mym-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; }
 	.mym-link { background: none; border: none; color: var(--accent); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.2rem; }
 	.mym-link:hover { text-decoration: underline; }
 	.mym-empty { margin: 0; color: var(--text-dim); display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
@@ -2137,8 +2135,10 @@
 	.mym-row {
 		display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
 		padding: 0.45rem 0.75rem; border-radius: var(--radius-md);
-		background: var(--surface-raised); border: 1px solid var(--glass-border);
+		background: var(--surface-sunken); border: 1px solid var(--glass-border);
+		transition: border-color 0.15s ease;
 	}
+	.mym-row:hover { border-color: var(--border-strong); }
 	.mym-row.ready { border-color: var(--accent); }
 	/* Game artwork thumbnail: tells the stacked match rows apart at a glance */
 	.mym-thumb {
@@ -2150,10 +2150,10 @@
 	.mym-versus { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
 	.mym-vs { color: var(--text-dim); font-size: 0.85rem; }
 	.mym-opponent { font-family: var(--font-title); font-weight: 700; font-size: 1rem; color: var(--text-main); }
-	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+	.mym-seat { display: inline-flex; align-items: center; gap: 0.2rem; background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
 	.mym-seat:hover { border-color: var(--accent); }
 	.mym-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.mym-status { font-size: 0.78rem; font-weight: 600; color: var(--text-dim); padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--glass-border); white-space: nowrap; }
+	.mym-status { font-size: 0.76rem; font-weight: 600; color: var(--text-dim); padding: 0.18rem 0.55rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); white-space: nowrap; }
 	.mym-status.ready { color: var(--success); border-color: var(--success); }
 	.mym-actions { display: flex; gap: 0.5rem; }
 	.mym-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap; }

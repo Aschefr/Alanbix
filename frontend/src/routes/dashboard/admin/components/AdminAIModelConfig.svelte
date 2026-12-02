@@ -125,8 +125,8 @@
 	.compact-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim);  margin: 0; }
 	.ctx-preset-mini-btn { flex: 1; padding: 0.25rem 0.5rem; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--glass-border); border-radius: 6px; background: var(--hover-tint); color: var(--text-dim); cursor: pointer; transition: all 0.15s; text-align: center; }
 	.ctx-preset-mini-btn:hover { border-color: var(--accent); background: rgba(59,130,246,0.05); }
-	.ctx-preset-mini-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
-	.inst-model-select-wide { width: 100%; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.35rem 0.5rem; color: var(--text-main); font-size: 0.75rem; transition: all 0.2s; }
+	.ctx-preset-mini-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+	.inst-model-select-wide { width: 100%; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.35rem 0.5rem; color: var(--text-main); font-size: 0.75rem; transition: all 0.2s; }
 	.inst-model-select-wide:focus { border-color: var(--accent); outline: none; }
 	.range-accent { width: 100%; accent-color: var(--accent); }
 	.temp-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin-top: 0.35rem; }
@@ -139,7 +139,7 @@
 	.thinking { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.25rem; }
 	.thinking-hint { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); }
 	.thinking-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.2rem; }
-	.option { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--hover-tint); border: 1px solid var(--glass-border); cursor: pointer; }
+	.option { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-md); background: var(--hover-tint); border: 1px solid var(--glass-border); cursor: pointer; }
 	.option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
 	.option-label { font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
 	.option-desc { font-size: 0.76rem; line-height: 1.45; color: var(--text-dim); }

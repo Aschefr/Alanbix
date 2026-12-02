@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
-	import { getWideTree, setWideTree } from '$lib/wideTree.js';
 	import { themeStore, setThemePref } from '$lib/theme';
 	import pkg from '../../../../package.json';
 	import { onMount, onDestroy } from 'svelte';
@@ -228,8 +227,6 @@
 		};
 		showModal = true;
 	}
-
-	let wideTree = getWideTree();
 
 	function toggleDemoMode() {
 		if (demoActive) {
@@ -507,17 +504,6 @@
 							</button>
 						</div>
 					</div>
-					<label class="row wide-only">
-						<span class="row-ic"><Icon name="maximize" size={18} /></span>
-						<span class="row-text">
-							<span class="row-title">{$t('settings_wide_tree_label')}</span>
-							<span class="row-desc">{$t('settings_wide_tree_desc')}</span>
-						</span>
-						<span class="switch">
-							<input type="checkbox" bind:checked={wideTree} on:change={() => setWideTree(wideTree)} />
-							<span class="slider"></span>
-						</span>
-					</label>
 					<div class="row static">
 						<span class="row-ic"><Icon name="globe" size={18} /></span>
 						<span class="row-text"><span class="row-title">{lbl($t('settings_lang_label'))}</span></span>
@@ -758,7 +744,7 @@
 		width: var(--tile);
 		height: var(--tile);
 		flex-shrink: 0;
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		background: var(--accent-soft);
 		color: var(--accent);
 	}
@@ -809,7 +795,7 @@
 		gap: 0.3rem;
 		font-size: 0.75rem;
 		padding: 0.2rem 0.6rem;
-		border-radius: 999px;
+		border-radius: var(--radius-sm);
 		font-weight: 600;
 		border: 1px solid transparent;
 		white-space: nowrap;

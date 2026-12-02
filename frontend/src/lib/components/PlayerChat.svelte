@@ -1093,7 +1093,7 @@
 		position: relative;
 		overflow: hidden;
 		background: transparent;
-		border-radius: 12px;
+		border-radius: var(--radius-lg);
 	}
 
 	/* Header */
@@ -1337,7 +1337,7 @@
 	.bubble-box {
 		position: relative;
 		padding: 0.55rem 0.75rem;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		word-break: break-word;
 		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 		font-size: 0.78rem;
@@ -1476,7 +1476,7 @@
 		align-items: center;
 		gap: 0.25rem;
 		padding: 0.1rem 0.35rem;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		font-size: 0.65rem;
 		background: rgba(0, 0, 0, 0.25);
 		border: 1px solid rgba(255, 255, 255, 0.15);
@@ -1501,7 +1501,7 @@
 		gap: 2px;
 		background: var(--bg-secondary, #1e293b);
 		border: 1px solid var(--glass-border);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		padding: 2px 4px;
 		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
 		z-index: 20;
@@ -1541,7 +1541,7 @@
 		width: 250px;
 		background: var(--bg-secondary, #1e293b);
 		border: 1px solid var(--glass-border);
-		border-radius: 10px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 		padding: 0.5rem;
 		z-index: 100;
@@ -1637,7 +1637,7 @@
 		left: 50%;
 		transform: translateX(-50%);
 		padding: 0.35rem 0.8rem;
-		border-radius: 20px;
+		border-radius: var(--radius-md);
 		font-size: 0.72rem;
 		font-weight: 700;
 		cursor: pointer;
@@ -1769,7 +1769,7 @@
 	.input-icon-btn {
 		background: var(--surface-raised);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		width: 32px;
 		height: 32px;
 		display: flex;
@@ -1795,7 +1795,7 @@
 		max-height: 100px;
 		background: var(--input-bg, var(--surface-sunken));
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		padding: 0.35rem 2.5rem 0.35rem 0.6rem;
 		color: var(--input-color, var(--text-main));
 		font-size: 0.78rem;
@@ -1819,7 +1819,7 @@
 	.send-btn {
 		width: 32px;
 		height: 32px;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		background: var(--accent);
 		color: white;
 		border: none;
@@ -1856,7 +1856,7 @@
 		margin-bottom: 6px;
 		background: var(--bg-secondary, #1e293b);
 		border: 1px solid var(--glass-border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 		overflow: hidden;
 		z-index: 100;
@@ -1893,7 +1893,6 @@
 		position: fixed;
 		inset: 0;
 		background: rgba(0, 0, 0, 0.85);
-		backdrop-filter: blur(6px);
 		z-index: 9999;
 		display: flex;
 		align-items: center;
@@ -1908,7 +1907,7 @@
 	.lightbox-img {
 		max-width: 90vw;
 		max-height: 85vh;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 	}
 	.lightbox-close-btn {

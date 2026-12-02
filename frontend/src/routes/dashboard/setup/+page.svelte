@@ -269,9 +269,9 @@
 
 	.progress-line { display: none; }
 
-	.panel { border: 1px solid var(--glass-border); border-radius: var(--radius-lg, 16px); background: var(--surface-raised); padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+	.panel { border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--bg-secondary); padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
 	.panel-head { display: flex; gap: 1rem; align-items: flex-start; }
-	.panel-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+	.panel-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
 	.panel-head h2 { margin: 0 0 0.3rem; font-size: 1.3rem; font-weight: 800; }
 	.panel-desc { margin: 0; color: var(--text-dim); line-height: 1.55; max-width: 65ch; }
 

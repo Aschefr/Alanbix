@@ -210,13 +210,13 @@
 
 	/* Cover picker grid */
 	.cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.5rem; max-height: 220px; overflow-y: auto; }
-	.cover-pick { overflow: hidden; border: 2px solid var(--glass-border); border-radius: 8px; cursor: pointer; transition: all 0.15s; background: none; padding: 0; position: relative; }
+	.cover-pick { overflow: hidden; border: 2px solid var(--glass-border); border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s; background: none; padding: 0; position: relative; }
 	.cover-pick:hover { border-color: var(--accent); transform: scale(1.03); }
 	.cover-pick img { width: 100%; height: 70px; object-fit: cover; display: block; }
 	.cover-name { display: block; padding: 0.2rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-sunken); font-family: var(--font-main); }
 
 	/* Image preview */
-	.img-preview { position: relative; width: 100%; max-height: 120px; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); }
+	.img-preview { position: relative; width: 100%; max-height: 120px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--glass-border); }
 	.img-preview img { width: 100%; height: 100px; object-fit: cover; display: block; }
 	.preview-clear { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(239, 68, 68, 0.8); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 </style>

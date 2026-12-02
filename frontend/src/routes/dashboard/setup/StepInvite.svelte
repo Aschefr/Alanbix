@@ -49,7 +49,7 @@
 
 <style>
 	.invite { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
-	.qr-box { padding: 0.6rem; border: 1px solid var(--glass-border); border-radius: 14px; background: #fff; }
+	.qr-box { padding: 0.6rem; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: #fff; }
 	.invite-side { flex: 1 1 260px; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 	code { align-self: flex-start; max-width: 100%; padding: 0.6rem 0.9rem; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--glass-border); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
 	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
