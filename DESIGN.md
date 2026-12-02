@@ -102,7 +102,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - **Violet Distillat** (#a855f7) : mise en avant uniquement (messages qui te mentionnent, surlignage, boutons de chat d'équipe qui pulsent). Fond `--highlight-bg` translucide.
 
 ### Tertiary
-- **Ambre Admin** (`--zone` : #fbbf24 sombre / #b45309 clair) : repère de zone uniquement. Il marque l'espace d'administration (lien « Administration » du menu, icône du titre, mention « Organisateurs ») mais n'est jamais un bouton plein ni un onglet actif : dans l'administration, les actions restent bleues. Aussi les avertissements et les coéquipiers sur le plan de salle.
+- **Ambre Admin** (`--zone` : #fbbf24 sombre / #b45309 clair) : repère de zone uniquement. Il marque l'espace d'administration et tout ce qui y dit « où je suis » : lien « Administration » du menu, icône du titre, mention « Organisateurs », soulignement de l'onglet actif, section active des Réglages. Il n'est jamais un bouton plein ni un lien d'action : dans l'administration, les actions restent bleues. Aussi les avertissements et les coéquipiers sur le plan de salle.
 
 ### Neutral
 - **Ardoise Nuit** (#0f172a) : fond de page sombre ; texte principal en clair.
@@ -112,7 +112,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - États : **Vert Victoire** (#22c55e / #16a34a), **Rouge Alerte** (#ef4444 / #dc2626).
 
 ### Named Rules
-**La Règle du Liquide Unique.** Le bleu est la seule couleur d'action. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil ; l'ambre situe, il n'agit pas.
+**La Règle du Liquide Unique.** Le bleu est la seule couleur d'action. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil ; l'ambre situe (où je suis), le bleu agit (ce que je fais).
 
 **La Règle de la Lueur Unique.** Une seule chose luit dans l'appli : la fiole de l'écran de connexion. Panneaux, boutons, badges et textes sont mats.
 
@@ -138,7 +138,7 @@ Une seule échelle, en variables dans `app.css` ; chaque page s'y réfère au li
 
 ## Layout
 
-Bureau : barre latérale fixe ancrée au bord gauche (`220px`, fond `--sidebar-bg`, séparée par un filet `1px`) avec logo, navigation icônes au trait + libellé, lien Administration ambre séparé, carte utilisateur et actions en bas ; contenu à droite. L'administration a deux niveaux : une rangée d'onglets simples (l'actif souligné en bleu), puis dans Réglages une liste de sections à gauche (Événement, Tournois, Chat, Assistant IA et ses sous-sections, Services, Langues, Zone dangereuse) qui devient une barre défilante en haut sur téléphone.
+Bureau : barre latérale fixe ancrée au bord gauche (`220px`, fond `--sidebar-bg`, séparée par un filet `1px`) avec logo, navigation icônes au trait + libellé, lien Administration ambre séparé, carte utilisateur et actions en bas ; contenu à droite. L'administration a deux niveaux : une rangée d'onglets simples (l'actif souligné d'ambre), rangés par usage — à gauche ce qui sert pendant la LAN (Régie, Tournois & Jeux, Joueurs, Conversations IA, Prix & Distinctions), poussés à droite derrière un filet ce qui sert à préparer ou réparer (Réglages, Diagnostic) —, puis dans Réglages une liste de sections à gauche (Événement, Tournois, Chat, Assistant IA et ses sous-sections, Services, Langues, Zone dangereuse) qui devient une barre défilante en haut sur téléphone.
 
 Mobile (≤ 900px) : barre du haut de 52px (`--mobile-top-h`, plus la zone sûre) avec le logo et trois boutons de 44px (plan de salle, notifications, « Plus » qui regroupe Infos, Préparation, Thème et Réglages ; l'Administration s'y ajoute pour les organisateurs) et barre d'onglets en bas (44px : Accueil, Tournois, Messages, Assistant, Profil) en surfaces mates opaques. Respect des zones sûres (`--safe-*`). Densité resserrée, coins tendus (`2/3/4px`).
 
@@ -187,7 +187,7 @@ Coins tendus et architecturaux inspirés de LANCommander v2.2 : badges `2px` (`-
 
 ### Navigation
 - **Bureau:** icône au trait + libellé Onest sur barre ancrée `--sidebar-bg`, élément actif sur fond bleu léger, texte bleu ; Administration en ambre, séparée par un trait.
-- **Onglets:** texte simple, l'actif souligné de `2px` bleu par-dessous (seul trait épais permis, il est horizontal).
+- **Onglets:** texte simple, l'actif souligné de `2px` par-dessous (bleu dans l'appli, ambre `--zone` en administration ; seul trait épais permis, il est horizontal).
 - **Mobile:** onglets du bas avec icônes au trait et libellé court ; actif en bleu. Barre du haut : trois boutons, le reste dans « Plus ».
 
 ### Plan de salle
@@ -209,5 +209,5 @@ Logo `logo-alambic` : contour bleu 2px, liquide bleu à 60 % d'opacité ; versio
 - **Don't** abandonner la fiole/alambic ni le thème sombre : ce sont des engagements d'identité.
 - **Don't** utiliser le violet comme couleur d'action ; il reste réservé à la mise en avant.
 - **Don't** remettre de verre fumé, de halo derrière les panneaux, de trait coloré épais sur un côté, de pastille sous 12px ni de libellé en capitales espacées.
-- **Don't** colorer en ambre un bouton ou un onglet : l'ambre situe l'administration, il n'agit pas.
+- **Don't** colorer en ambre un bouton, un lien ou un interrupteur : l'ambre situe (onglet ou section active de l'administration), il n'agit pas.
 - **Don't** introduire une police chargée depuis internet : l'appli doit fonctionner hors ligne.

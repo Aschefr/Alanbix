@@ -1559,7 +1559,8 @@
 	.gnav::-webkit-scrollbar { display: none; }
 	.gnav-chip { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; padding: 0.4rem 0.8rem; border-radius: var(--radius-md); border: 1px solid transparent; background: none; color: var(--text-dim); font-family: var(--font-main); font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
 	.gnav-chip:hover { color: var(--text-main); background: var(--hover-tint); }
-	.gnav-chip.active { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+	/* the section you are in, in the administration's amber like the active tab (actions stay blue) */
+	.gnav-chip.active { color: var(--zone); background: var(--zone-soft); border-color: color-mix(in srgb, var(--zone) 40%, transparent); }
 	.gnav-chip.danger { margin-left: auto; }
 	.gnav-chip.sub { font-weight: 500; }
 	a.gnav-chip { text-decoration: none; }
