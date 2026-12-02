@@ -11,6 +11,7 @@
 ### 🐛 Fixes
 - **Pannable tournament brackets and room maps no longer lag behind the pointer while dragging**: dragging the tournament bracket (`TournamentBracket.svelte`) or panning the room map (`/dashboard/map`, `/dashboard/welcome`) previously forced CSS transitions, synchronous layout/CTM reads, Svelte reactive flushes, and child hover hit-testing on every pixel moved. Panning now drives the DOM (`translate3d` / SVG `viewBox`) directly with cached bounds/scale and paused child hit-testing during drag while preserving mobile touch pan, pinch-to-zoom, and discrete button transitions.
 - **Phones: closing and reopening a tournament ask first**: in the phone "Administration" sheet, "Close & award" and "Reopen" acted on the first tap, while the computer asked once more. They now ask in place ("Award the points?", "Take back the awarded points?"), like "Finish" and "Reset". The sheet's actions moved to a component of their own (`TournamentAdminActions.svelte`).
+- **Quieter accents in the bracket**: the signed-in player's row is outlined all round instead of carrying a thick bar on its left side, and a free-for-all's podium shows its place numbers in gold, silver and bronze instead of side bars; the tinted backgrounds stay. The tournaments guide describes the new page header (the large bracket and full view modes are gone), and four translation texts of those modes were removed.
 - **A line icon on the reset arrow of win/loss matches**: the bracket's reset button used an emoji; it now uses the app's undo icon.
 
 ## [1.49.0] - 2026-12-02
