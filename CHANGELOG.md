@@ -4,6 +4,7 @@
 
 ### ✨ Improvements
 - **An address given by hand for a match (LANCommander)**: a match whose server LANCommander does not run (a machine of the room hosting the game, a server started elsewhere) can be given its address from the "Match servers" block of Live control. Its players get the address, the notification and the "Join the match" button as for a LANCommander server; Alanbix starts and stops nothing, and forgets the address once the score is in. The ready matches of a linked game without any LANCommander server are listed under a folded line of the same block. The address is a name or an IPv4 address with its port, nothing else, since it goes into the link handed to the launcher.
+- **Projector: a "Matches to play" view**: between the brackets and the information page, the Projector now lists the matches the players are called to (every opponent known, score not in yet), one per player, so a championship shows each player's next match rather than all of them. A match that has a game server, started through LANCommander or given by hand, shows its name and address and comes first. The view is skipped while there is nothing to play; hidden tournaments are left out.
 
 ## [1.47.0] - 2026-12-02
 

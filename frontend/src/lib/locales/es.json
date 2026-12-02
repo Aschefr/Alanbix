@@ -2302,5 +2302,6 @@
   "match_servers_waiting_other": "Partidas listas de juegos sin servidor LANCommander ({count})",
   "match_servers_waiting_other_hint": "Para un servidor que LANCommander no gestiona: dé su dirección a la partida, sus jugadores la reciben con el botón «Unirse a la partida».",
   "lancommander_error_bad_address": "Escriba la dirección como nombre-o-ip:puerto, por ejemplo 192.168.1.50:27015.",
-  "match_server_at": "Su partida se juega en esta dirección"
+  "match_server_at": "Su partida se juega en esta dirección",
+  "spec_tab_matches": "Partidas por jugar"
 }

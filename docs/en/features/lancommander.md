@@ -178,6 +178,8 @@ Under their ready match, the player sees "Your match is played on…", the addre
 
 A tournament's page shows, above the bracket, the servers of its current matches: everyone sees which match is played where, and the players of a match find the **Join the match** button there too.
 
+On the **Projector**, the "Matches to play" view shows the matches being called, with the name and address of the server for those that have one.
+
 The AI assistant knows as well: on a LAN linked to LANCommander, it knows the games go through the Get ready page, how many the player has installed, and which server their match is played on. A player can ask it "where is my match played?".
 
 ---
