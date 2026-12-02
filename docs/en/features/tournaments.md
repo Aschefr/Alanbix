@@ -81,21 +81,20 @@ Players out after the groups rank behind the knockout players. Once the tourname
 
 ## ⚙️ Match & Score Mechanics
 
-### The large bracket (on a computer)
-On a computer, the bracket takes the whole tournaments page. Above it there is only a bar with the tournament name and, for a player with a match to play, the quick entry of their score.
+### A tournament's page (on a computer)
+At the top, a header illustrated with the game's picture gives the tournament's name, its state, the game and the format; for a player with a match to play, the quick entry of their score comes just under it, then the bracket fills the rest of the page.
 
-* **Switching tournament**: the `Tournaments` button of the bar shows the list of tournaments on the left of the page, the same one as in the full view. It stays there while you go from one tournament to another; a second click closes it and gives the room back to the bracket.
-* **`Rules`, `Players`, `Live standings`**: the information no longer shown at all times opens from the bar. An administrator also gets a row of direct actions under the bar (start, finish, reset, hide, edit; finishing and resetting ask for a confirmation in place); the `Admin` button of the bar folds it to give the room back to the bracket.
-* **`Full view`**: goes back to the previous page, with the tournament list on the left, the game banner and the details. The `Large bracket` button there brings the bracket back.
-* **Setting**: the choice is kept per browser. It can also be set in `Settings` → `Appearance & Language` → `Large tournament bracket`, on by default.
+* **Switching tournament**: the list of tournaments sits on the left of the page. The header's `Tournaments` button folds it to give the bracket the whole width, and opens it again; the choice is kept per browser.
+* **`Rules`, `Players`, `Live standings`**: this information opens from the header.
+* **Administration**: an administrator gets a row of direct actions under the header (start, finish, reset, hide, edit; finishing and resetting ask for a confirmation in place). The header's `Admin` button folds it; that choice is kept too.
 
-A tournament still open for registration keeps the same bar, with the `Join` (or `Leave`) button, and shows the registered players and the teams under it in place of the bracket. On a phone nothing changes: the display there already gave the room to the bracket.
+A tournament still open for registration keeps the same header, with the `Join` button (or `Leave`, which asks for a confirmation), and shows the registered players and the teams under it in place of the bracket. On a phone, chips under the selector open the rules, the players, the standings and the administration.
 
 ### Tournaments on the home page
 On a computer, the **Running tournaments** tab of the home page shows one card per tournament: the game, the number of players, the progress (matches played out of the total) and, for the signed-in player, whether they have a match to play and against whom. A click on the card opens the tournament bracket. Running tournaments come first, then those open for registration, then the finished ones.
 
 ### Visual Player Highlight
-The connected player's username (or their global/tournament team name) is highlighted in the tournament tree with a blue accent background and a distinctive side border, adapted for both light and dark themes across all bracket formats (Single/Double Elim, Round Robin, FFA).
+The connected player's username (or their global/tournament team name) is highlighted in the tournament tree with a tinted background and a thin outline, adapted for both light and dark themes across all bracket formats (Single/Double Elim, Round Robin, FFA).
 
 ### Score Entry and Automatic Lock (🔒)
 * **Who can enter scores?** Any player taking part in the match (once the opponent is known), or an Administrator. The home page and the Live control tab offer this entry too.

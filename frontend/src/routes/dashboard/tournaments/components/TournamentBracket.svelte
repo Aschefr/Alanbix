@@ -1044,10 +1044,10 @@
 	.bracket-match { width: 240px; background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.15); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
 	.player-row { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.85rem; font-size: 0.85rem; background: var(--surface-sunken); color: var(--text-muted); cursor: default; }
 	.player-row.filled { color: var(--text-main); background: var(--accent-soft); }
+	/* The signed-in player: a tinted row with a thin outline all round */
 	.my-player-highlight {
-		border-left: 4px solid var(--highlight-border, #d8b4fe) !important;
 		background: var(--highlight-bg, rgba(168, 85, 247, 0.28)) !important;
-		box-shadow: inset 0 0 6px var(--highlight-glow, rgba(168, 85, 247, 0.35)) !important;
+		box-shadow: inset 0 0 0 1px var(--highlight-border, #d8b4fe), inset 0 0 6px var(--highlight-glow, rgba(168, 85, 247, 0.35)) !important;
 	}
 	.my-player-highlight.rr-p,
 	.my-player-highlight .player-name,
@@ -1193,9 +1193,13 @@
 	.ffa-player-count { height: 22px; display: flex; align-items: center; padding: 0 0.3rem; font-weight: 700; color: var(--text-dim); font-size: 0.75rem; }
 	.ffa-players { display: flex; flex-direction: column; gap: 2px; }
 	.ffa-player-row { display: flex; align-items: center; gap: 0.5rem; height: 28px; box-sizing: border-box; padding: 0 0.5rem; border-radius: 6px; background: var(--surface-sunken); font-size: 0.8125rem; }
-	.ffa-gold { background: rgba(255,215,0,0.12) !important; border-left: 3px solid #ffd700; }
-	.ffa-silver { background: rgba(192,192,192,0.1) !important; border-left: 3px solid #c0c0c0; }
-	.ffa-bronze { background: rgba(205,127,50,0.1) !important; border-left: 3px solid #cd7f32; }
+	/* The podium: a tinted row and the place number in the medal's colour */
+	.ffa-gold { background: rgba(255,215,0,0.12) !important; }
+	.ffa-silver { background: rgba(192,192,192,0.1) !important; }
+	.ffa-bronze { background: rgba(205,127,50,0.1) !important; }
+	.ffa-gold .ffa-rank { color: #b8860b; }
+	.ffa-silver .ffa-rank { color: #8a8f98; }
+	.ffa-bronze .ffa-rank { color: #b0652a; }
 	.ffa-rank { font-weight: 800; min-width: 26px; text-align: center; color: var(--accent); font-size: 0.75rem; }
 	.ffa-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.ffa-input { width: 48px !important; text-align: center; }
