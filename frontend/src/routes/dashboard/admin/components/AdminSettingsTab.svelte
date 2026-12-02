@@ -813,7 +813,6 @@
 					<p class="sc-sub">{$t("admin_settings_danger_zone_sub")}</p>
 				</div>
 				<span class="dz-count">9</span>
-				<span class="dz-chevron"><Icon name="chevron-down" size={16} /></span>
 			</summary>
 			<div class="sc-body">
 				<div class="nuke-grid">
@@ -1549,8 +1548,6 @@
 	.danger-zone[open] > summary { border-bottom: 1px solid var(--glass-border); }
 	.dz-text { flex: 1; min-width: 0; }
 	.dz-count { font-size: 0.72rem; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-	.dz-chevron { display: inline-flex; color: var(--text-dim); transition: transform 0.2s; }
-	.danger-zone[open] .dz-chevron { transform: rotate(180deg); }
 	.nuke-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 	.nuke-card { padding: 0.55rem 0.8rem; flex-wrap: wrap; }
 	@media (max-width: 900px) { .nuke-grid { grid-template-columns: minmax(0, 1fr); } }

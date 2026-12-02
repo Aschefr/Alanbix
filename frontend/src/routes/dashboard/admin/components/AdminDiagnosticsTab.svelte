@@ -79,8 +79,13 @@
 				</div>
 				<div class="tile">
 					<span class="tile-label">{$t('diag_memory')}</span>
-					<strong>{$t('diag_used_of', { used: fmt(server.ram_used_mb / 1024), total: fmt(server.ram_total_mb / 1024) })}</strong>
-					<div class="bar" class:high={ramPercent >= 90} aria-hidden="true"><div style="width: {ramPercent}%"></div></div>
+					{#if server.ram_total_mb > 0}
+						<strong>{$t('diag_used_of', { used: fmt(server.ram_used_mb / 1024), total: fmt(server.ram_total_mb / 1024) })}</strong>
+						<div class="bar" class:high={ramPercent >= 90} aria-hidden="true"><div style="width: {ramPercent}%"></div></div>
+					{:else}
+						<!-- some systems (Windows, some containers) give no memory figures: say so instead of "NaN" -->
+						<strong class="unknown">{$t('diag_unavailable')}</strong>
+					{/if}
 				</div>
 				<div class="tile">
 					<span class="tile-label">{$t('diag_disk')}</span>
@@ -139,7 +144,8 @@
 </div>
 
 <style>
-	.diag { display: flex; flex-direction: column; gap: 1rem; max-width: 900px; }
+	.unknown { color: var(--text-dim); font-weight: 600; }
+	.diag { display: flex; flex-direction: column; gap: 1rem; max-width: 1200px; }
 	.card { display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1.1rem; border-radius: var(--radius-lg); }
 	.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 	h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main); }

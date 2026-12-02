@@ -235,7 +235,7 @@
 		{:else if activeTab === 'settings'}
 			<AdminSettingsTab bind:section={settingsSection} onDataReset={handleDataReset} {toast} />
 		{:else if activeTab === 'conversations'}
-			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} {toast} />
+			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} onOpenRegie={() => activeTab = 'regie'} {toast} />
 		{:else if activeTab === 'awards'}
 			<AdminAwardsTab bind:this={awardsTabRef} {toast} />
 		{:else if activeTab === 'diagnostics'}

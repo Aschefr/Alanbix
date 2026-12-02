@@ -1396,6 +1396,8 @@
   "admin_players_test_tools_hint": "Añade 20 jugadores falsos. Úselo solo fuera de un evento: aparecen en las clasificaciones y en el plano.",
   "admin_settings_autosave_note": "Los cambios se guardan automáticamente.",
   "admin_settings_section_event": "Evento",
+  "diag_unavailable": "No disponible en este servidor",
+  "admin_calls_in_regie": "Las llamadas de ayuda de los jugadores se atienden en",
   "admin_settings_lan_language": "Idioma de la LAN",
   "admin_settings_lan_language_sub": "El idioma de la página de inicio y de los mensajes comunes; cada jugador también puede elegir el suyo.",
   "admin_settings_translate_link": "Traducir los textos",
