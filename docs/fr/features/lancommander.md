@@ -24,6 +24,8 @@ Le parcours a été essayé de bout en bout avec LANCommander 2.2.1, sur un PC s
 
 ## 🔗 Relier Alanbix à LANCommander
 
+![Réglages du lien LANCommander](../../../screenshots/fr/lancommander_settings.png)
+
 Dans **Administration**, onglet **Réglages**, section **Services**, bloc **Serveur de jeux LANCommander** :
 
 1. Saisissez l'adresse du serveur.
@@ -68,6 +70,10 @@ Une coche verte : c'est en place. Un triangle : ça fonctionne, mais quelque cho
 
 ## 🧑‍💻 Côté joueur : la page « Ma préparation »
 
+![Page Ma préparation](../../../screenshots/fr/lancommander_preparation.png)
+
+![Ma préparation sur téléphone](../../../screenshots/fr/mobile_lancommander_preparation.png)
+
 La page **Préparation** montre trois blocs :
 
 * **Mes tournois** : le nombre de jeux à préparer. Seuls comptent les tournois ouverts ou en cours auxquels le joueur est inscrit, seul ou en équipe.
@@ -83,6 +89,8 @@ Ces liens fonctionnent dès qu'Alanbix Pilote a fini, même si le lanceur n'a en
 ---
 
 ## 🎚️ Côté organisateurs : « Préparation des joueurs »
+
+![Régie : préparation des joueurs et serveurs de match](../../../screenshots/fr/lancommander_regie.png)
 
 Dans **Administration**, onglet **Régie**, le bloc **Préparation des joueurs** apparaît dès que le lien est activé. Il liste les joueurs inscrits à un tournoi ouvert ou en cours dont le jeu est relié à LANCommander, ceux qui ont besoin d'un organisateur en premier :
 
@@ -174,11 +182,15 @@ Tous les serveurs ne passent pas par LANCommander : une machine de la salle qui 
 
 ### Côté joueur
 
+![Bouton Rejoindre le match sur l'accueil](../../../screenshots/fr/lancommander_join.png)
+
 Sous son match prêt, le joueur voit « Votre match se joue sur… », l'adresse du serveur, et le bouton **Rejoindre le match**. Le bouton lance le jeu par le lanceur LANCommander de son PC, directement sur le serveur. Sur un téléphone, seule l'adresse est affichée. Le joueur reçoit aussi une notification « Serveur prêt ».
 
 La page d'un tournoi montre de son côté, au-dessus de l'arbre, les serveurs de ses matchs en cours : tout le monde voit quel match se joue où, et les joueurs d'un match y retrouvent le bouton **Rejoindre le match**.
 
 Sur le **Projecteur**, la vue « Matchs à jouer » montre les matchs appelés, avec le nom et l'adresse du serveur de ceux qui en ont un.
+
+![Projecteur : matchs à jouer](../../../screenshots/fr/spectator_matches.png)
 
 L'assistant IA est au courant lui aussi : sur une LAN reliée à LANCommander, il sait que les jeux passent par la page Préparation, combien le joueur en a installé, et sur quel serveur se joue son match. Un joueur peut donc lui demander « où se joue mon match ? ».
 

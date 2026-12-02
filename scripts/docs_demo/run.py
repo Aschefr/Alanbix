@@ -25,9 +25,10 @@ def main(lang, image=IMAGE):
     name, port = f"alanbix_docs_{lang}", PORTS[lang]
     subprocess.run(["docker", "rm", "-f", name], capture_output=True)
     subprocess.run(["docker", "volume", "rm", name], capture_output=True)
-    docker("run", "-d", "--name", name, "-p", f"{port}:41481", "-v", f"{name}:/app/data",
-           "--add-host", "ollama.lan:127.0.0.1", "-e", f"DEMO_LANG={lang}", image, capture_output=True)
-    url = f"http://localhost:{port}"
+    docker("run", "-d", "--name", name, "-p", f"127.0.0.1:{port}:41481", "-v", f"{name}:/app/data",
+           "--add-host", "ollama.lan:127.0.0.1", "--add-host", "lancommander.lan:127.0.0.1",
+           "-e", f"DEMO_LANG={lang}", image, capture_output=True)
+    url = f"http://127.0.0.1:{port}"   # not "localhost": the port is only published on IPv4
     for _ in range(60):
         try:
             urllib.request.urlopen(url + "/health", timeout=2)
@@ -38,6 +39,9 @@ def main(lang, image=IMAGE):
         raise SystemExit("The server did not start")
     docker("cp", str(HERE / "mock_ollama.py"), f"{name}:/tmp/mock_ollama.py")
     docker("exec", "-d", name, "python", "/tmp/mock_ollama.py")
+    # A stand-in LANCommander too: the link stays off, capture.py switches it on for its own screenshots
+    docker("cp", str(HERE / "mock_lancommander.py"), f"{name}:/tmp/mock_lancommander.py")
+    docker("exec", "-d", name, "python", "/tmp/mock_lancommander.py")
     subprocess.run([sys.executable, str(HERE / "seed.py"), url, lang], check=True)
     docker("exec", "-i", "-w", "/app", "-e", "PYTHONPATH=/app", name, "python", "-",
            input=(HERE / "seed_in_container.py").read_bytes())

@@ -2304,5 +2304,6 @@
   "match_servers_waiting_other_hint": "For a server LANCommander does not run: give its address to the match, its players get it with the \"Join the match\" button.",
   "lancommander_error_bad_address": "Write the address as name-or-ip:port, for example 192.168.1.50:27015.",
   "match_server_at": "Your match is played at this address",
-  "spec_tab_matches": "Matches to play"
+  "spec_tab_matches": "Matches to play",
+  "prep_board_step_state": "{step}: {state}"
 }
