@@ -117,7 +117,7 @@
 				<button class="btn-secondary" on:click={triggerSync} disabled={awardsLoading}>
 					{$t('admin_awards_btn_recalc')}
 				</button>
-				<button class="btn-success" on:click={sendAwardsNotifications} disabled={awardsLoading}>
+				<button class="btn-primary" on:click={sendAwardsNotifications} disabled={awardsLoading}>
 					{$t('admin_awards_btn_broadcast')}
 				</button>
 			</div>

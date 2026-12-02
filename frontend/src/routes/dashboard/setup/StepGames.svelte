@@ -191,7 +191,7 @@
 	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
 	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: var(--radius-md); cursor: pointer; }
 	.seg button:hover:not(.active) { color: var(--text-main); }
-	.seg button.active { background: var(--accent-solid); color: white; box-shadow: var(--btn-inset); }
+	.seg button.active { background: var(--accent-solid); color: var(--on-accent, white); box-shadow: var(--btn-inset); }
 	.example { padding: 0.8rem 1rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); font-size: 0.88rem; line-height: 1.55; }
 	.example :global(h1), .example :global(h2), .example :global(h3) { font-size: 0.95rem; margin: 0.4rem 0; }
 	.example :global(ul), .example :global(ol) { margin: 0.3rem 0; padding-left: 1.2rem; }

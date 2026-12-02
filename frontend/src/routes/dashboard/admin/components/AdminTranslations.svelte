@@ -979,7 +979,7 @@
 	.toolbar-btn:disabled { opacity: 0.5; cursor: wait; }
 	.toolbar-btn.primary {
 		background: var(--accent-solid);
-		color: #fff;
+		color: var(--on-accent, #fff);
 		border-color: var(--accent-solid);
 	}
 	.toolbar-btn.primary:hover:not(:disabled) {
@@ -1027,14 +1027,14 @@
 		padding: 0.12rem 0.5rem;
 		border-radius: 6px;
 		border: 1px solid var(--accent);
-		background: rgba(59, 130, 246, 0.06);
+		background: color-mix(in srgb, var(--accent) 6%, transparent);
 		color: var(--accent);
 		font-size: 0.7rem;
 		font-weight: 600;
 		cursor: pointer;
 		transition: background 0.15s;
 	}
-	.btn-sync:hover:not(:disabled) { background: rgba(59, 130, 246, 0.15); }
+	.btn-sync:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 	.btn-sync:disabled { opacity: 0.5; cursor: wait; }
 	.progress-mini-bar {
 		flex: 1;
@@ -1047,7 +1047,7 @@
 	}
 	.progress-mini-fill {
 		height: 100%;
-		background: linear-gradient(90deg, #4ade80, #3b82f6);
+		background: linear-gradient(90deg, #4ade80, var(--accent));
 		border-radius: 2px;
 		transition: width 0.5s ease;
 	}
@@ -1244,13 +1244,13 @@
 		align-items: center;
 		gap: 0.3rem;
 		font-size: 0.75rem;
-		color: #3b82f6;
-		background: rgba(59, 130, 246, 0.1);
+		color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
 		padding: 0.1rem 0.4rem;
 		border-radius: 4px;
 	}
 	.custom-dot {
-		width: 4px; height: 4px; border-radius: 50%; background: #3b82f6;
+		width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
 	}
 	.btn-restore {
 		background: none; border: none; color: inherit; cursor: pointer;
@@ -1419,7 +1419,7 @@
 	.toggle-switch-mini input { opacity: 0; width: 0; height: 0; }
 	.toggle-switch-mini .toggle-slider { position: absolute; inset: 0; background: var(--surface-sunken); border-radius: 8px; transition: 0.2s; }
 	.toggle-switch-mini .toggle-slider::before { content: ''; position: absolute; height: 12px; width: 12px; left: 2px; bottom: 2px; background: var(--text-dim); border-radius: 50%; transition: 0.2s; }
-	.toggle-switch-mini input:checked + .toggle-slider { background: rgba(59,130,246,0.35); }
+	.toggle-switch-mini input:checked + .toggle-slider { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 	.toggle-switch-mini input:checked + .toggle-slider::before { transform: translateX(12px); background: var(--accent); }
 
 	/* ─── Instances badge ──────────────────────────────────── */

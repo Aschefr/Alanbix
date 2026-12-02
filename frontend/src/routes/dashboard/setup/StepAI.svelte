@@ -243,5 +243,5 @@
 	.seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--glass-border); align-self: flex-start; max-width: 100%; }
 	.seg button { border: none; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.75rem; border-radius: var(--radius-md); cursor: pointer; font-variant-numeric: tabular-nums; }
 	.seg button:hover:not(.active) { color: var(--text-main); }
-	.seg button.active { background: var(--accent-solid); color: white; box-shadow: var(--btn-inset); }
+	.seg button.active { background: var(--accent-solid); color: var(--on-accent, white); box-shadow: var(--btn-inset); }
 </style>

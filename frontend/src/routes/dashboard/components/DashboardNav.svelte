@@ -176,9 +176,9 @@
 		position: absolute; top: 50%; transform: translateY(-50%); right: 8px;
 		min-width: 18px; height: 18px; line-height: 18px;
 		padding: 0 5px; border-radius: var(--radius-sm);
-		background: var(--accent-solid); color: white;
-		font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-		font-size: 0.64rem; font-weight: 700; text-align: center;
+		background: var(--accent-solid); color: var(--on-accent, white);
+		font-variant-numeric: tabular-nums;
+		font-size: 0.75rem; font-weight: 700; text-align: center;
 	}
 	.ai-count-badge.bounce {
 		animation: notif-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1);

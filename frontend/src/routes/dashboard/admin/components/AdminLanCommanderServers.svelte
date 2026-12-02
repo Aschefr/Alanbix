@@ -110,7 +110,7 @@
 	.ls-block h4 { margin: 0; font-family: var(--font-title); font-size: 0.88rem; font-weight: 700; color: var(--text-main); }
 	.ls-hint { margin: 0; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45; }
 	.ls-note { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); font-size: 0.8rem; line-height: 1.4; }
-	.ls-note.warn { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--text-main); }
+	.ls-note.warn { background: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); color: var(--text-main); }
 	.ls-note.ok { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success); }
 	.ls-games { display: flex; flex-direction: column; gap: 0.6rem; }
 	.ls-game { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--glass-bg); min-width: 0; }

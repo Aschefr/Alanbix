@@ -37,7 +37,7 @@ La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN 
 
 ![Régie](../../../screenshots/fr/admin_regie.png)
 
-Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois & Jeux**, **Joueurs**, **Conversations IA** et **Prix & Distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'onglet ouvert et la section ouverte des Réglages sont marqués en ambre, la couleur de l'administration ; les boutons et les liens d'action restent bleus.
+Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois & Jeux**, **Joueurs**, **Conversations IA** et **Prix & Distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre (le reste de l'appli reste bleu). Les avertissements y sont en orange.
 
 ---
 

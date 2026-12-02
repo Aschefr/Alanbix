@@ -151,8 +151,8 @@
 	.pmg-insert-btn { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 5px; border: 1px solid rgba(139,92,246,0.3); background: rgba(139,92,246,0.08); color: #a78bfa; cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
 	.pmg-insert-btn:hover { background: rgba(139,92,246,0.2); border-color: #a78bfa; }
 	.pmg-block-desc { font-size: 0.75rem; color: var(--text-muted); margin: 0; line-height: 1.4; }
-	.pmg-tips { border-color: rgba(245,158,11,0.2); background: rgba(245,158,11,0.03); }
-	.pmg-tips .pmg-section-title { color: #f59e0b; }
+	.pmg-tips { border-color: color-mix(in srgb, var(--warning) 20%, transparent); background: color-mix(in srgb, var(--warning) 3%, transparent); }
+	.pmg-tips .pmg-section-title { color: var(--warning); }
 	.pmg-tip-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 	.pmg-tip-list li { font-size: 0.75rem; color: var(--text-dim); line-height: 1.4; }
 	.prompt-modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.8rem 1.2rem; border-top: 1px solid var(--glass-border); background: var(--hover-tint); flex-shrink: 0; }

@@ -307,7 +307,7 @@
 	.rg-more.open { border-color: var(--accent); color: var(--accent); }
 	.rg-drawer { flex: 1 1 100%; display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.5rem; border-top: 1px solid var(--glass-border); }
 	.rg-drawer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-	.rg-warn { color: var(--warning, #f59e0b); }
+	.rg-warn { color: var(--warning); }
 	.rg-score input { width: 52px; height: 34px; text-align: center; font-weight: 700; padding: 0; }
 	.rg-search { width: 100%; padding: 0.45rem 0.7rem; font-size: 0.9rem; }
 	.rg-progress { display: flex; flex-direction: column; gap: 0.35rem; }
