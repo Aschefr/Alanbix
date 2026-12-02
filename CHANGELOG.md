@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.50.0] - 2026-12-02
 
 ### ✨ Improvements
 - **Modernised theme inspired by LANCommander (dark and light)**: keeps Alanbix's slate-blue palette, text-colouring hierarchy (gradient page titles, blue team and chat accents, amber Administration) and signature flask, while replacing glassmorphism, radial mesh backgrounds, `backdrop-filter` blurs, oversized corners and button glow halos across every page, chat panel, modal and tournament view with matte opaque surfaces (`#0f172a` canvas, `#131d33` docked sidebar, `#1b263b` cards, `#111a2e` sunken fields in dark; `#f1f5f9` / `#ffffff` / `#f8fafc` in light), consistent `2px / 4px / 6px` radii (`--radius-sm` / `--radius-md` / `--radius-lg`), flat buttons with a crisp top highlight, a 3-level hairline border scale, unified 2 px keyboard focus rings, thin themed scrollbars and tabular numerals. Also docks the desktop sidebar and the compact Tournaments list rail to the left edge (open by default, with compact game thumbnails), replaces the dual Full view / Wide tree toggle with a single unified ~92 px illustrated tournament header (with dark/light artwork scrims, finished checkered flag, direct in-page registration/rules/participants when open, and full-height bracket once running), fits all 8 Administration tabs on a single desktop row, colours the LANCommander "Join the match" button in Play green (`btn-success`), and strengthens card opacity on the Projector (`/spectator`).
