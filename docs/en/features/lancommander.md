@@ -312,6 +312,7 @@ Mount that folder in a volume, next to `/app/Data`. If the keys are already lost
 | "Join the match" opens the launcher without starting the game | The game is installed on that PC, and it has in LANCommander an action of type Join with `{ServerHost}` and `{ServerPort}`. |
 | On Linux, a click on a link to the launcher does nothing | A browser installed as a snap or a flatpak (Ubuntu's Firefox) goes through the desktop "portal" to open another program. Install `xdg-desktop-portal` and its companion for your desktop (`xdg-desktop-portal-gtk` for example), then start the browser again. Full desktops ship it. |
 | On Linux, the launcher opens but the game does not start, with no message | The LANCommander launcher reads the screens with the `xrandr` program before it starts a game, and gives up silently when it is missing (seen with LANCommander 2.2.1 on Fedora 45, which does not ship it). Alanbix Pilote says so at the end of the setup. Install it: `sudo dnf install xrandr` on Fedora, `sudo apt install x11-xserver-utils` on Ubuntu and Debian. |
+| The Alanbix Pilote window shows something odd, or a button does nothing | An error in the display no longer closes the window nor stops the setup. On Windows it is written to the file `%TEMP%\AlanbixPilote-errors.log`; on Linux it shows in the terminal the file was run from. Send that text along if you report the problem. |
 | Alanbix Pilote fails at "Game launcher" without Internet | The launcher is not stored on the LANCommander server (see "What you need"). |
 
 ---

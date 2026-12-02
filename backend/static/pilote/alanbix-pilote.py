@@ -38,6 +38,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -947,7 +948,7 @@ def run_window(app):
     provider = Gtk.CssProvider()
     provider.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    ui = {'tick': 0, 'captured': False, 'cleanup': 0, 'settle': 0}
+    ui = {'tick': 0, 'captured': False, 'cleanup': 0, 'settle': 0, 'errors': 0}
 
     def label(text='', css=None, width=48):
         widget = Gtk.Label(label=text, xalign=0)
@@ -1268,7 +1269,18 @@ def run_window(app):
     window.show_all()
     for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button):
         widget.hide()
-    GLib.timeout_add(150, tick)
+
+    def safe_tick():
+        # A refresh that raises would end the timer: the window would stay on screen and never move again
+        try:
+            return tick()
+        except Exception:
+            if ui['errors'] < 20:
+                ui['errors'] += 1
+                traceback.print_exc()
+            return True
+
+    GLib.timeout_add(150, safe_tick)
     app.start()
     Gtk.main()
     return 0 if app.finished == 'ok' else 1

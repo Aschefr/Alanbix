@@ -911,9 +911,31 @@ $Window = [Windows.Markup.XamlReader]::Load((New-Object Xml.XmlNodeReader $Xaml)
 # On a small screen the window grows with its panels: it never gets taller than the screen (its content
 # scrolls then), and it moves up rather than let its buttons slip under the taskbar
 $Window.MaxHeight = [Windows.SystemParameters]::WorkArea.Height
+
+# With errors set to stop, any error inside one of the window's handlers (a refresh, a click) leaves ShowDialog
+# and ends the script: the window vanished without a word while the work went on behind. Each handler goes
+# through here: what failed is kept in a file (the first ones only: a refresh runs eight times a second)
+# and the window stays.
+$ErrorLog = Join-Path $env:TEMP 'AlanbixPilote-errors.log'
+$script:ErrorsKept = 0
+function Invoke-Safely([string]$Where, [scriptblock]$Action) {
+    try { & $Action }
+    catch {
+        $script:ErrorsKept++
+        if ($script:ErrorsKept -le 20) {
+            try {
+                $line = '{0}  {1}: {2} | {3}' -f (Get-Date).ToString('s'), $Where, $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ')
+                Add-Content -LiteralPath $ErrorLog -Value $line -Encoding UTF8
+            } catch {}
+        }
+    }
+}
+
 $Window.Add_SizeChanged({
-    $area = [Windows.SystemParameters]::WorkArea
-    if ($Window.Top + $Window.ActualHeight -gt $area.Bottom) { $Window.Top = [math]::Max($area.Top, $area.Bottom - $Window.ActualHeight) }
+    Invoke-Safely 'size' {
+        $area = [Windows.SystemParameters]::WorkArea
+        if ($Window.Top + $Window.ActualHeight -gt $area.Bottom) { $Window.Top = [math]::Max($area.Top, $area.Bottom - $Window.ActualHeight) }
+    }
 })
 $UI = @{}
 foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'CodePanel', 'CodeLabel', 'CodeBox', 'Footer', 'Retry', 'Open', 'Close',
@@ -1186,28 +1208,34 @@ function Start-Work {
 }
 
 $UI.Close.Add_Click({ $Window.Close() })
-$UI.NetApply.Add_Click({ Send-NetworkAnswer 'apply' })
-$UI.NetSkip.Add_Click({ Send-NetworkAnswer 'skip' })
+$UI.NetApply.Add_Click({ Invoke-Safely 'apply' { Send-NetworkAnswer 'apply' } })
+$UI.NetSkip.Add_Click({ Invoke-Safely 'skip' { Send-NetworkAnswer 'skip' } })
 $UI.Details.Add_Click({
-    $open = $UI.DetailsPanel.Visibility -ne 'Visible'
-    $UI.DetailsPanel.Visibility = if ($open) { 'Visible' } else { 'Collapsed' }
-    $UI.Details.Content = if ($open) { $T.btn_details_hide } else { $T.btn_details }
+    Invoke-Safely 'details' {
+        $open = $UI.DetailsPanel.Visibility -ne 'Visible'
+        $UI.DetailsPanel.Visibility = if ($open) { 'Visible' } else { 'Collapsed' }
+        $UI.Details.Content = if ($open) { $T.btn_details_hide } else { $T.btn_details }
+    }
 })
-$UI.Clean.Add_Click({ Show-CleanPanel })
+$UI.Clean.Add_Click({ Invoke-Safely 'clean panel' { Show-CleanPanel } })
 $UI.CleanCancel.Add_Click({ $UI.CleanPanel.Visibility = 'Collapsed' })
-$UI.CleanGo.Add_Click({ Start-Clean })
+$UI.CleanGo.Add_Click({ Invoke-Safely 'clean' { Start-Clean } })
 $UI.Retry.Add_Click({
-    if ($S.NeedCode) { if (-not $UI.CodeBox.Text.Trim()) { $UI.CodeBox.Focus(); return }; $S.Code = $UI.CodeBox.Text.Trim() }
-    Start-Work
+    Invoke-Safely 'retry' {
+        if ($S.NeedCode) { if (-not $UI.CodeBox.Text.Trim()) { $UI.CodeBox.Focus(); return }; $S.Code = $UI.CodeBox.Text.Trim() }
+        Start-Work
+    }
 })
 $UI.Open.Add_Click({
-    Start-Process -FilePath (Join-Path $LauncherDir 'LANCommander.Launcher.exe') -WorkingDirectory $LauncherDir
-    $Window.Close()
+    Invoke-Safely 'open' {
+        Start-Process -FilePath (Join-Path $LauncherDir 'LANCommander.Launcher.exe') -WorkingDirectory $LauncherDir
+        $Window.Close()
+    }
 })
 
 $Timer = New-Object Windows.Threading.DispatcherTimer
 $Timer.Interval = [TimeSpan]::FromMilliseconds(120)
-$Timer.Add_Tick({ Update-Window })
+$Timer.Add_Tick({ Invoke-Safely 'refresh' { Update-Window } })
 $Window.Add_ContentRendered({
     if (-not $KeepConsole) {
         # The console that started this script has nothing to show: the window does the talking
@@ -1216,7 +1244,7 @@ $Window.Add_ContentRendered({
             [void][AlanbixPilote.Console]::ShowWindow([AlanbixPilote.Console]::GetConsoleWindow(), 0)
         } catch {}
     }
-    $Timer.Start(); Start-Work
+    $Timer.Start(); Invoke-Safely 'start' { Start-Work }
 })
 $Window.Add_Closed({ $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() } })
 [void]$Window.ShowDialog()
