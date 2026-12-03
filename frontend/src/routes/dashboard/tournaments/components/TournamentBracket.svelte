@@ -1221,11 +1221,14 @@
 	}
 	.bool-btn:hover { opacity: 1; transform: scale(1.15); border-color: rgba(59,130,246,0.4); }
 	.bool-btn.bool-draw:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
-	/* Empty box that shows a centred check on hover: same size and shape as the result badge, no zoom. */
-	.bool-btn.bool-check { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border-radius: var(--radius-md); color: var(--success); opacity: 1; border-color: color-mix(in srgb, var(--text-dim) 50%, transparent); }
+	/* 23 px button (the result badge's size) that draws a smaller empty box at rest; on hover the whole
+	   button lights up with a centred check. The box is a pseudo-element so the row never moves. */
+	.bool-btn.bool-check { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border-radius: var(--radius-md); border-color: transparent; color: var(--success); opacity: 1; }
+	.bool-btn.bool-check::before { content: ''; position: absolute; top: 50%; left: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); border: 1.5px solid color-mix(in srgb, var(--text-dim) 60%, transparent); border-radius: 4px; box-sizing: border-box; }
 	.bool-btn.bool-check :global(svg) { visibility: hidden; }
 	.bool-btn.bool-check:hover :global(svg), .bool-btn.bool-check:focus-visible :global(svg) { visibility: visible; }
-	.bool-btn.bool-check:hover { transform: none; border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
+	.bool-btn.bool-check:hover::before, .bool-btn.bool-check:focus-visible::before { display: none; }
+	.bool-btn.bool-check:hover, .bool-btn.bool-check:focus-visible { transform: none; border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
 
 	.bool-badge { font-size: 0.85rem; min-width: 1.5rem; text-align: center; }
 	.bool-badge.win { filter: none; }
