@@ -333,4 +333,6 @@
 	.rg-player strong { color: var(--text-main); }
 	.rg-warn { color: var(--warning); }
 	@media (max-width: 1100px) { .regie { grid-template-columns: 1fr; } }
+	/* phone: the sections are flat, a line separates the to-do list from what is followed */
+	@media (max-width: 900px) { .rg-side { border-top: 1px solid var(--glass-border); padding-top: 1rem; } }
 </style>
