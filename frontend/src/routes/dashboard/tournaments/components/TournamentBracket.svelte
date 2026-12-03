@@ -1221,11 +1221,11 @@
 	}
 	.bool-btn:hover { opacity: 1; transform: scale(1.15); border-color: rgba(59,130,246,0.4); }
 	.bool-btn.bool-draw:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
-	/* Empty box that shows a centred check on hover: fixed size so nothing shifts. */
-	.bool-btn.bool-check { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; color: var(--success); opacity: 1; border-color: color-mix(in srgb, var(--text-dim) 50%, transparent); }
+	/* Empty box that shows a centred check on hover: same size and shape as the result badge, no zoom. */
+	.bool-btn.bool-check { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border-radius: var(--radius-md); color: var(--success); opacity: 1; border-color: color-mix(in srgb, var(--text-dim) 50%, transparent); }
 	.bool-btn.bool-check :global(svg) { visibility: hidden; }
 	.bool-btn.bool-check:hover :global(svg), .bool-btn.bool-check:focus-visible :global(svg) { visibility: visible; }
-	.bool-btn.bool-check:hover { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
+	.bool-btn.bool-check:hover { transform: none; border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
 
 	.bool-badge { font-size: 0.85rem; min-width: 1.5rem; text-align: center; }
 	.bool-badge.win { filter: none; }
