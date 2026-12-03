@@ -126,8 +126,9 @@
 	.pb-item.state-running .pb-icon { color: var(--accent); }
 	.pb-item.state-ready .pb-icon { color: var(--success); }
 	.pb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-	.pb-name { display: flex; align-items: baseline; gap: 0.35rem; min-width: 0; }
-	.pb-player { padding: 0; border: 0; background: none; color: var(--text-main); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+	/* the team goes under the name when both do not fit: the pseudo is never cut to its first letter */
+	.pb-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.35rem; min-width: 0; }
+	.pb-player { padding: 0; border: 0; background: none; color: var(--text-main); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
 	.pb-player:hover { color: var(--accent); text-decoration: underline; }
 	.pb-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; }
 	.pb-detail { color: var(--text-muted); font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; }

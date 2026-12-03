@@ -338,19 +338,20 @@
 		/* Flat sections: the content gets the full width instead of a card inside a card, and the page scrolls once */
 		.tab-content :global(section.glass),
 		.tab-content :global(.players-view.glass) {
-			background: transparent; border: none; box-shadow: none; backdrop-filter: none; border-radius: 0;
+			/* !important: the phone theme frames every .glass card with an !important border, which left a frame hugging the content */
+			background: transparent; border: none !important; box-shadow: none; backdrop-filter: none; border-radius: 0 !important;
 			padding: 0.25rem 0 !important;
 			max-height: none !important; overflow: visible !important;
 		}
 		.tab-content :global(section.glass + section.glass),
 		.tab-content :global(section.glass + .players-view.glass) {
-			border-top: 1px solid var(--glass-border); padding-top: 1rem !important;
+			border-top: 1px solid var(--glass-border) !important; padding-top: 1rem !important;
 		}
 		.tab-content :global(.rg-list) { max-height: none; overflow: visible; }
 		/* Exception: the AI conversations list stays in its own scrolling frame so the admin calls below stay close */
 		.tab-content :global(section.glass.conv-list) {
 			max-height: min(55vh, 460px) !important; overflow-y: auto !important; overscroll-behavior: contain;
-			border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 0.5rem 0.6rem !important;
+			border: 1px solid var(--glass-border) !important; border-radius: var(--radius-lg) !important; padding: 0.5rem 0.6rem !important;
 			background: var(--surface-sunken);
 		}
 	}

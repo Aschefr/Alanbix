@@ -13,6 +13,7 @@
 - **Translations open on the interface's texts**: the assistant's default instructions come last, with a note saying they prepare each language and that the ones in use are edited in Settings › AI assistant › Prompts; "Add" a language is a secondary button.
 
 ### 🐛 Fixes
+- **Administration on a phone, no more frames hugging their content**: the phone theme forces a border on every card, which beat the administration's flat sections and left a frame with no inner margin around each block (control room, players, settings...); the sections are flat again, separated by a line. In the players' preparation, the team name goes under a long pseudo instead of cutting it to its first letter.
 - **Amber in the administration's windows**: the windows opened from the administration (player, tournament, game, prompts...) are attached outside the page and fell back to the app's blue; they now take the administration's amber too.
 - **Tab badges from the start**: the control room's count only showed once its tab had been opened, and the AI chats count blinked off and back each time its tab was opened; both are now counted by the administration page itself.
 - **Last labels under 12 px**: the bracket's "Recenter" button and the game name on profile history cards.
