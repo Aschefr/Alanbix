@@ -78,3 +78,17 @@ def test_a_hidden_tournament_is_not_shown(client, db_session):
     cup.is_hidden = True
     db_session.commit()
     assert client.get(f"/room/player/{_player(db_session, 'Player1').id}/matches").json()["matches"] == []
+
+
+def test_the_player_card_cannot_put_a_player_on_a_taken_seat(client, db_session):
+    # The administration's player card edits the seat as text: it is refused like on the map
+    _seat(db_session, "Player1", "T1_S1")
+    mover = _player(db_session, "Player2")
+    res = client.put(f"/admin/users/{mover.id}", json={"seat_id": "T1_S1"})
+    assert res.status_code == 409 and res.json()["detail"]["code"] == "seat_taken"
+    assert res.json()["detail"]["occupant"] == "Player1"
+    assert _seats(db_session, "Player1", "Player2") == ["T1_S1", None]
+    # Its own seat, or another field saved with it, needs nothing
+    assert client.put(f"/admin/users/{mover.id}", json={"seat_id": "T1_S2"}).status_code == 200
+    assert client.put(f"/admin/users/{mover.id}", json={"seat_id": "T1_S2", "team_name": "Les Zorg"}).status_code == 200
+    assert _seats(db_session, "Player1", "Player2") == ["T1_S1", "T1_S2"]

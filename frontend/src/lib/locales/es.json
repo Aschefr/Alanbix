@@ -933,6 +933,7 @@
   "admin_players_modal_no_team": "Ningun equipo",
   "admin_players_modal_seat": "Sitio",
   "admin_players_modal_no_seat": "Sin sitio",
+  "admin_player_seat_taken": "El sitio {seat} ya lo ocupa {name}. Para intercambiar o reemplazar, usa el plano de la sala.",
   "admin_players_modal_points": "Puntos acumulados",
   "admin_players_modal_block_ai": "Cortar el acceso al asistente y a @Alanbix",
   "admin_players_modal_new_pwd": "Nueva contrasena",

@@ -52,7 +52,8 @@
 			await onChanged();
 			return true;
 		} catch (e) {
-			toast(e.message || $t('regie_error_generic'), 'error');
+			toast(e.code === 'seat_taken' ? $t('admin_player_seat_taken', { seat: e.seat, name: e.occupant })
+				: e.message || $t('regie_error_generic'), 'error');
 			return false;
 		}
 	}
