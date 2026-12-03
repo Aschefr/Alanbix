@@ -3,11 +3,14 @@
 ## [Unreleased]
 
 ### ✨ Improvements
+- **AI servers and the model's settings on one page**: the model is chosen on each server, so its settings (temperature, memory, thinking) now follow on the same page, "Servers and model"; the menu loses an entry and the old address of the Model page lands there.
 - **Control room: validate the entered scores in one go**: once two or more matches have both scores typed, "Validate the N entered scores" sends them together, handy at the end of a round.
 - **Administration, after a design review**: amber stays on what can be clicked (progress bars, counts and the players' points column are in ink again); the help call "Dismiss" is a real button; the tab and setting labels drop their capital letters ("Tournaments and games", "Prizes and awards", "Total points"); the AI servers block under the menu is readable (12 px, sentence case); the chat settings say "Chat open / closed" next to their dot; the chat review choices are stacked with their long explanation folded; the AI chats list has one level of cards; page titles lose their gradient; the guided setup ends on "Finish" as its main button.
 - **Translations open on the interface's texts**: the assistant's default instructions come last, with a note saying they prepare each language and that the ones in use are edited in Settings › AI assistant › Prompts; "Add" a language is a secondary button.
 
 ### 🐛 Fixes
+- **Tab badges from the start**: the control room's count only showed once its tab had been opened, and the AI chats count blinked off and back each time its tab was opened; both are now counted by the administration page itself.
+- **Last labels under 12 px**: the bracket's "Recenter" button and the game name on profile history cards.
 - **Readable badges**: the white numbers on the green AI chats badge and on the red control room badges had too little contrast (2.3:1 and 3.8:1); the AI queue chips and server ping are coloured text on a neutral chip, without the glow around the server's dot.
 
 ## [1.50.0] - 2026-12-02

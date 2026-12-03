@@ -1177,6 +1177,7 @@
   "admin_players_test_tools_hint": "Añade 20 jugadores falsos. Úselo solo fuera de un evento: aparecen en las clasificaciones y en el plano.",
   "admin_settings_autosave_note": "Los cambios se guardan automáticamente.",
   "admin_settings_section_event": "Evento",
+  "admin_ai_nav_servers_model": "Servidores y modelo",
   "admin_settings_chat_state_on": "Chat abierto",
   "admin_settings_chat_state_off": "Chat cerrado",
   "admin_translations_prompts_note": "Son las instrucciones por defecto del asistente, en cada idioma: traducirlas aquí las prepara de antemano. Las que están en uso se editan en",

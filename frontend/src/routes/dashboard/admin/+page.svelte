@@ -8,13 +8,16 @@
 	import AdminPlayersTab from './components/AdminPlayersTab.svelte';
 	import AdminSettingsTab from './components/AdminSettingsTab.svelte';
 	import { replaceState } from '$app/navigation';
-	import { isSettingsPage, settingsPageFromLegacy } from './components/settingsPages';
+	import { isSettingsPage, settingsPageFromLegacy, settingsPageOf } from './components/settingsPages';
+	import { scoresToEnter } from './components/regieQueue';
 	import AdminConversationsTab from './components/AdminConversationsTab.svelte';
 	import AdminDiagnosticsTab from './components/AdminDiagnosticsTab.svelte';
 	import AdminAwardsTab from './components/AdminAwardsTab.svelte';
 	import AdminRegieTab from './components/AdminRegieTab.svelte';
 	import { SETUP_STEPS, loadSetupRaw, saveSetup } from '$lib/adminSetup';
-	let regiePending = 0;
+	// the control room's badge, counted here so it shows from the start: pending help calls + scores to enter
+	let pendingCalls = 0;
+	$: regiePending = pendingCalls + scoresToEnter(tournaments).length;
 
 	// Guided setup reminder: shown until the admin finishes or hides it
 	let setupState = undefined;
@@ -47,10 +50,10 @@
 	let activeTab = (typeof localStorage !== 'undefined' && localStorage.getItem('admin_tab')) || 'regie';
 	if (activeTab === 'games') activeTab = 'tournaments';
 	// the open settings page; on a phone the list of pages comes first (null), on a computer the last page used
-	const savedSection = typeof localStorage !== 'undefined' ? localStorage.getItem('admin_settings_section') : null;
+	const savedSection = typeof localStorage !== 'undefined' ? settingsPageOf(localStorage.getItem('admin_settings_section')) : null;
 	const phoneWidth = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
 	const startParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-	const urlSection = startParams && (startParams.get('section') || settingsPageFromLegacy(startParams.get('subtab')));
+	const urlSection = startParams && settingsPageOf(startParams.get('section') || settingsPageFromLegacy(startParams.get('subtab')));
 	let settingsSection = isSettingsPage(urlSection) ? urlSection : phoneWidth ? null : (isSettingsPage(savedSection) ? savedSection : 'gs-event');
 	let urlReady = false; // the address is only rewritten once the one we arrived with has been read
 	let selectedConvId = null;
@@ -120,6 +123,10 @@
 		try { tournaments = await api.get('/tournaments'); } catch {}
 	}
 
+	async function loadPendingCalls() {
+		try { pendingCalls = (await api.get('/ia/admin-calls?status=pending')).length; } catch {}
+	}
+
 	async function loadAdminUnreadCount() {
 		try {
 			const convs = await api.get('/ia/admin/conversations');
@@ -148,6 +155,7 @@
 		loadSetupRaw().then(s => setupState = s);
 		await loadGamesAndTournaments();
 		await loadAdminUnreadCount();
+		loadPendingCalls();
 
 		// URL query parameters routing
 		const params = new URLSearchParams(window.location.search);
@@ -174,6 +182,7 @@
 			if (msg.type === 'chat_updated' || msg.type === 'user_message_during_override') {
 				loadAdminUnreadCount();
 			}
+			if (msg.type === 'admin_calls_updated') loadPendingCalls();
 		});
 	});
 
@@ -227,7 +236,7 @@
 
 	<div class="tab-content animate-in">
 		{#if activeTab === 'regie'}
-			<AdminRegieTab {games} {tournaments} onReload={loadGamesAndTournaments} onOpenConversation={(id) => { selectedConvId = id; activeTab = 'conversations'; }} onOpenPlayer={(name) => { playersInitialQuery = name; activeTab = 'players'; }} bind:pendingCount={regiePending} {toast} />
+			<AdminRegieTab {games} {tournaments} onReload={loadGamesAndTournaments} onOpenConversation={(id) => { selectedConvId = id; activeTab = 'conversations'; }} onOpenPlayer={(name) => { playersInitialQuery = name; activeTab = 'players'; }} {toast} />
 		{:else if activeTab === 'tournaments'}
 			<AdminTournamentsTab {games} {tournaments} onReload={loadGamesAndTournaments} {toast} />
 		{:else if activeTab === 'players'}
@@ -235,7 +244,7 @@
 		{:else if activeTab === 'settings'}
 			<AdminSettingsTab bind:section={settingsSection} onDataReset={handleDataReset} {toast} />
 		{:else if activeTab === 'conversations'}
-			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} bind:unreadCount={adminUnreadConvsCount} onOpenRegie={() => activeTab = 'regie'} {toast} />
+			<AdminConversationsTab bind:this={conversationsTabRef} initialConvId={selectedConvId} onUnreadChange={(n) => adminUnreadConvsCount = n} onOpenRegie={() => activeTab = 'regie'} {toast} />
 		{:else if activeTab === 'awards'}
 			<AdminAwardsTab bind:this={awardsTabRef} {toast} />
 		{:else if activeTab === 'diagnostics'}

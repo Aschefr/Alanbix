@@ -1,4 +1,5 @@
 <script>
+	import { isDone, isFfaDone, runningTournaments, scoresToEnter } from './regieQueue';
 	// Régie: what needs the organiser's attention right now during the LAN
 	// (help calls, scores to enter, quick moderation, tournament progress).
 	import { onMount, onDestroy } from 'svelte';
@@ -17,7 +18,6 @@
 	export let onOpenConversation = (convId) => {};
 	export let onOpenPlayer = (username) => {};
 	export let toast = (msg, type) => {};
-	export let pendingCount = 0;
 
 	let calls = [];
 	let users = [];
@@ -54,11 +54,6 @@
 		catch (e) { toast(e.message || $t('regie_error_generic'), 'error'); }
 	}
 
-	const isDone = (m, cfg) => {
-		const a = m.score?.[0] ?? null, b = m.score?.[1] ?? null;
-		return a !== null && b !== null && (a !== 0 || b !== 0) && (a !== b || !!cfg?.allow_draws);
-	};
-	const roundOf = (m) => `${m.id?.s ?? 1}_${m.id?.r ?? 1}`;
 
 	function nameOf(pid, tourney, users) {
 		if (pid < 0) return tourney.config?._team_map?.[String(pid)] || `#${Math.abs(pid)}`;
@@ -76,23 +71,8 @@
 		return g?.image_url ? mediaThumb(g.image_url, 96) : '';
 	}
 
-	$: running = (tournaments || []).filter(tr => tr.status === 'RUNNING' && Array.isArray(tr.bracket));
-
-	// For each running tournament: the 1v1 matches of its current round that still need a score
-	// Free-for-all matches (3+ players) are scored on the tournament page: listed here with a shortcut
-	const isFfaDone = (m) => (m.score || []).length === m.p.length && m.score.every(s => s !== null && s !== undefined);
-	$: toScore = running.flatMap(tr => {
-		const ffa = tr.bracket.filter(m => (m.p || []).length > 2 && !m.p.includes(0) && !isFfaDone(m));
-		if (ffa.length) {
-			const current = roundOf(ffa[0]);
-			return ffa.filter(m => roundOf(m) === current).map(m => ({ tr, m, ffa: true, key: `${tr.id}_${m.id?.s}_${m.id?.r}_${m.id?.m}` }));
-		}
-		const playable = tr.bracket.filter(m => (m.p || []).length === 2 && !m.p.includes(0));
-		const pending = playable.filter(m => !isDone(m, tr.config));
-		if (!pending.length) return [];
-		const current = roundOf(pending[0]);
-		return pending.filter(m => roundOf(m) === current).map(m => ({ tr, m, key: `${tr.id}_${m.id?.s}_${m.id?.r}_${m.id?.m}` }));
-	});
+	$: running = runningTournaments(tournaments);
+	$: toScore = scoresToEnter(tournaments);
 
 	$: progress = running.map(tr => {
 		const playable = tr.bracket.filter(m => (m.p || []).length >= 2 && !m.p.includes(0));
@@ -102,7 +82,6 @@
 		return { tr, done, total: playable.length, current: firstPending ? roundLabel(firstPending, tr) : $t('regie_round_finished') };
 	});
 
-	$: pendingCount = calls.length + toScore.length;
 	$: for (const item of toScore) if (!scoreDraft[item.key]) scoreDraft[item.key] = { a: '', b: '' };
 
 	// both scores typed: what "Validate the entered scores" sends in one go (end of a round)

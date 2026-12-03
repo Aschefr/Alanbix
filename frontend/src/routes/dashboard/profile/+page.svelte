@@ -1030,7 +1030,7 @@
 	.hcard-rank { font-size: 1.3rem; flex-shrink: 0; }
 	.hcard-title-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
 	.hcard-title { font-weight: 700; font-size: 0.88rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hcard-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: var(--text-dim); flex-wrap: wrap; }
+	.hcard-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--text-dim); flex-wrap: wrap; }
 	.hcard-pts { font-size: 0.85rem; color: #fbbf24; flex-shrink: 0; }
 	.hcard-bottom { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--glass-border); }
 	.hcard-breakdown { display: flex; gap: 0.35rem; flex-wrap: wrap; }
