@@ -48,6 +48,7 @@
 			else if (editingGame) editingGame = null;
 			else if (gameToDeleteWithTournaments) gameToDeleteWithTournaments = null;
 			else if (editingTournament) editingTournament = null;
+			else if (wizardOpen) wizardOpen = false;
 		}
 	}
 
@@ -194,6 +195,7 @@
 	// On a phone the creation card is folded to a single header line above the list of tournaments
 	// the creation form opens from "Create a tournament"; the list keeps the whole width the rest of the time
 	let wizardOpen = false;
+	let wizardMouseDown = false;
 
 	function liveState(tr) {
 		const cfg = tr.config || {};
@@ -218,29 +220,6 @@
 <svelte:window on:keydown={(e) => { if (e.key === 'Escape') menuOpenId = null; handleKeydown(e); }} on:click={() => menuOpenId = null} />
 
 <div class="admin-grid">
-	<section class="wizard glass" class:folded={!wizardOpen}>
-		<div class="list-header">
-			<div>
-				<h2>{$t("admin_tourneys_wizard")}</h2>
-				<span class="list-sub">{$t("admin_tourneys_wizard_subtitle")}</span>
-			</div>
-			<button type="button" class="wizard-close" on:click={() => wizardOpen = false} title={$t('common_close')} aria-label={$t('common_close')}><Icon name="x" size={18} /></button>
-		</div>
-		<div class="wizard-body">
-		<CreateTournamentWizard 
-			{games} 
-			onSuccess={() => {
-				toast(get(t)('tourneys_toast_joined'), 'success');
-				wizardOpen = false;
-				onReload();
-			}} 
-			onGameCreated={async () => {
-				await onReload();
-			}}
-			on:toast={(e) => toast(e.detail.message, e.detail.type)}
-		/>
-		</div>
-	</section>
 
 	<div class="flex-col gap-6" style="display:flex; flex-direction:column; gap:1.5rem;">
 		<section class="list glass">
@@ -249,9 +228,7 @@
 					<h2>{$t("admin_tourneys_mgmt")} <span class="list-count">{tournaments.length}</span></h2>
 					<span class="list-sub">{$t("admin_tourneys_mgmt_subtitle")}</span>
 				</div>
-				{#if !wizardOpen}
-					<button type="button" class="btn-primary btn-ic" on:click={() => { wizardOpen = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name="plus" size={15} /> {$t("admin_tourneys_wizard")}</button>
-				{/if}
+				<button type="button" class="btn-primary btn-ic" on:click={() => wizardOpen = true}><Icon name="plus" size={15} /> {$t("admin_tourneys_wizard")}</button>
 			</div>
 			
 			<div class="item-list">
@@ -501,21 +478,51 @@
 	on:toast={(e) => toast(e.detail.message, e.detail.type)}
 />
 
+<!-- creating a tournament: a window over the list, only hidden when closed so a half-filled form survives -->
+<!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+<!-- svelte-ignore a11y-click-events-have-key-events -->
+<div class="modal-overlay-global wz-overlay" class:wz-hidden={!wizardOpen} use:portal role="dialog" aria-modal="true" aria-labelledby="wz-title"
+	on:mousedown={(e) => { if (e.target === e.currentTarget) wizardMouseDown = true; }}
+	on:mouseup={(e) => { if (wizardMouseDown && e.target === e.currentTarget) wizardOpen = false; wizardMouseDown = false; }}>
+	<div class="modal-card-global wide glass" on:click|stopPropagation>
+		<header class="edit-modal-header">
+			<div class="mh-main">
+				<span class="mh-ic"><Icon name="trophy" size={20} /></span>
+				<div class="mh-text">
+					<h3 id="wz-title">{$t("admin_tourneys_wizard")}</h3>
+					<span class="mh-sub">{$t("admin_tourneys_wizard_subtitle")}</span>
+				</div>
+			</div>
+			<button type="button" class="close-btn" on:click={() => wizardOpen = false} aria-label={$t('common_close')}><Icon name="x" size={18} /></button>
+		</header>
+		<div class="edit-modal-body">
+			<CreateTournamentWizard
+				{games}
+				onSuccess={() => {
+					toast(get(t)('tourneys_toast_joined'), 'success');
+					wizardOpen = false;
+					onReload();
+				}}
+				onGameCreated={async () => {
+					await onReload();
+				}}
+				on:toast={(e) => toast(e.detail.message, e.detail.type)}
+			/>
+		</div>
+	</div>
+</div>
+
 <style>
 	.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-	/* folded = hidden, its state kept (a half-filled form survives closing) */
-	.wizard.folded { display: none; }
-	.wizard { max-width: 760px; }
-	.wizard-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: none; color: var(--text-dim); cursor: pointer; }
-	.wizard-close:hover { color: var(--text-main); background: var(--hover-tint); }
+	/* hidden, its state kept (a half-filled form survives closing) */
+	.wz-overlay.wz-hidden { display: none; }
 	.list-count { margin-left: 0.35rem; font-family: var(--font-main); font-size: 0.875rem; font-weight: 600; color: var(--text-dim); }
 	@media (max-width: 640px) {
-		.wizard, .list { padding: 1rem; }
+		.list { padding: 1rem; }
 		.card-top-row { flex-wrap: wrap; gap: 0.6rem 0.8rem; }
 		.item-info { flex: 1 1 0; }
 		.item-actions { flex-basis: 100%; justify-content: flex-end; }
 	}
-	.wizard { padding: 1.5rem; display: flex; flex-direction: column; align-self: start; }
 	.list { padding: 1.5rem; display: flex; flex-direction: column; }
 	.list-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--glass-border); }
 	.list-icon { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); border-radius: var(--radius-lg); }

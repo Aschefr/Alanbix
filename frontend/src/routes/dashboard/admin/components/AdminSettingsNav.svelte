@@ -73,7 +73,7 @@
 	.snav-sum, .snav-chevron { display: none; }
 
 	@media (min-width: 1100px) {
-		.snav { position: sticky; top: 0; }
+		.snav { position: sticky; top: 3.75rem; } /* under the administration tabs, which stay on top too */
 	}
 	@media (max-width: 1099px) and (min-width: 901px) {
 		/* a tablet-wide computer: the list stays on top, in rows of buttons */

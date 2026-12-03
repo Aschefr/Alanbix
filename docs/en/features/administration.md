@@ -27,17 +27,19 @@ Progress is saved on the server (`admin_setup`). The administration shows a bann
 
 ## 🎚️ Live control (default tab)
 
-Live control gathers what needs the organiser's attention during the LAN:
+Live control has two columns. On the left, **To do**: what waits for the organiser, most urgent first. When there is nothing, a single line says so.
 * **Help calls**: escalations raised by the AI assistant. "View" opens the original conversation (or the player's latest one); otherwise "Message player" opens their private messages. "Resolved" and "Ignore" close the request.
+* **Reminders**: players stuck installing and ready matches waiting for a server, one line each; "View" scrolls down to the matching block on the right.
+* **Scores to enter**, grouped by running tournament: the round, the number of matches played and a progress bar, then the round's scores, entered in place; "View" opens the tournament. As soon as two or more scores are typed, "Validate the N entered scores" sends them at once, handy at the end of a round.
+
+On the right, what is followed:
 * **Players getting ready** (only when Alanbix is linked to a LANCommander server): who has installed the games of their tournaments, and who is stuck. See [LANCommander game server and Alanbix Pilote](lancommander.md).
 * **Match servers** (only when LANCommander has servers for a linked game): which game server runs which match, and the ready matches waiting for one. See the same page, "Game servers for the matches".
-* **Scores to enter**: current-round scores, entered in place; "View" opens the tournament. As soon as two or more scores are typed, "Validate the N entered scores" sends them at once, handy at the end of a round.
-* **Quick moderation**: search a player, then the "⋯" button: mute chat (15 min, 30 min, 1 h, 24 h) or unmute, block the AI, message the player, or open their full profile in Player Management.
-* **Running tournaments**: progress of each tournament.
+* **Players**: the players muted in public chat, and a search; clicking a player opens their card (see below).
 
 ![Live control](../../../screenshots/en/admin_regie.png)
 
-The tabs are ordered by use. After the Control room come those used during the LAN: **Tournaments & Games**, **Players**, **AI Chats** and **Prizes & Awards**. On the right, behind a thin line, those used to prepare or repair: **Settings** and **Diagnostics**. Amber is the administration's colour: the open tab and page, buttons, links and toggles are amber there (the rest of the app stays blue). Warnings there are orange.
+The tabs are ordered by use. After the Control room come those used during the LAN: **Tournaments & Games**, **Players**, **AI Chats** and **Prizes & Awards**. On the right, behind a thin line, those used to prepare or repair: **Settings** and **Diagnostics**. The tab strip stays at the top of the screen while the page scrolls. Amber is the administration's colour: the open tab and page, buttons, links and toggles are amber there, windows included (the rest of the app stays blue). Warnings there are orange.
 
 ---
 
@@ -46,9 +48,13 @@ The tabs are ordered by use. After the Control room come those used during the L
 Accessible via the **Administration › Players** tab.
 
 ### Individual Actions
-* **Manual Creation**: The administrator can register a player directly via the form by setting their username, initial password, and team.
-* **Editing & Resetting**: Ability to modify the username, reset a participant's password (in case of forgetfulness), edit their global team name, or grant them administrator privileges.
-* **AI Moderation**: The administrator can revoke a player's access to the AI assistant if they abuse it (which hides the AI chat from their interface).
+* **Manual Creation**: **Add a player** opens a window: username, initial password and team.
+* **Player card**: clicking a player's row (or **Manage**) opens their card, the same one as from Live control. It has three parts:
+  * **Profile**, saved with the **Save** button: username, team, seat, points, administrator rights, access to the AI assistant (cutting it hides the AI chat from their interface), and removing the avatar;
+  * **Immediate actions**, applied without saving: mute public chat (15 min, 30 min, 1 h, 24 h) or unmute, reset the password (in case it was forgotten), message the player;
+  * **Delete the player**, with a confirmation. An administrator account cannot be deleted: remove its rights first.
+
+  Your own account is not changed here, but from your profile.
 
 ![Player Management](../../../screenshots/en/admin_players.png)
 
@@ -62,7 +68,7 @@ To validate the correct behavior of tournament brackets or messaging without hav
 ## 🎮 Game Library (SearXNG Proxy)
 
 To associate an image and rules with tournaments, administrators manage a local game catalog.
-* **Creating a Game**: Go to **Administration › Tournaments & Games**, **Library** section, then **Add a Game**.
+* **Creating a Game**: Go to **Administration › Tournaments & Games**, **Library** section, then **Add a Game**. (In the same tab, the tournament list takes the full width; **Create a tournament** opens the creation wizard in a window. Closing it keeps what was filled in.)
 * **Automatic Cover Search**: To avoid having to download and host the game cover image yourself, enter the game's name and click the search magnifying glass button. The server queries a SearXNG engine (local proxy) in the background to retrieve the official cover and saves it locally in `/app/data/game_images/` (persistent volume) to ensure offline-first capability for the LAN.
 * **Manual Upload**: The administration panel also allows uploading a cover image directly from the administrator's computer.
 

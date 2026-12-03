@@ -8,6 +8,8 @@
 	import Icon from '$lib/components/Icon.svelte';
 
 	export let onOpenPlayer = (username) => {};
+	// the players stuck at installing, repeated in the control room's "to do" list
+	export let onBlocked = (names) => {};
 
 	let board = null; // { enabled, players, counts }
 	let showReady = false;
@@ -34,6 +36,7 @@
 	$: players = board?.players || [];
 	$: counts = board?.counts || {};
 	$: shown = showReady ? players : players.filter(p => p.state !== 'ready');
+	$: onBlocked(board?.enabled ? players.filter(p => p.state === 'blocked').map(p => p.username) : []);
 
 	// One line saying why the player is where they are
 	function detail(p, $t) {
@@ -54,7 +57,7 @@
 </script>
 
 {#if board?.enabled}
-	<section class="pb glass" class:alert={counts.blocked > 0}>
+	<section id="rg-prep" class="pb glass" class:alert={counts.blocked > 0}>
 		<header>
 			<h2><Icon name="gamepad" size={16} /> {$t('prep_board_title')}</h2>
 			<div class="pb-counts">

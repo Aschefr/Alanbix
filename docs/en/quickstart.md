@@ -146,7 +146,7 @@ For features to be usable, the administrator must prepare the environment:
 
 ## 🏆 Step 5: Launching the First Tournament
 
-1. Go to **Administration › Tournaments & Games**, **Create a tournament** block.
+1. Go to **Administration › Tournaments & Games**, **Create a tournament** button.
 2. Follow the 3-step wizard:
    * **General**: Name the tournament, link the pre-configured game.
    * **Format**: Choose individual or team play (and set the team size).
