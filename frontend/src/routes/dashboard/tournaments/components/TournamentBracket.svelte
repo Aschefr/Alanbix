@@ -825,7 +825,7 @@
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
-																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={16} /></button>
 															</div>
 														{:else if isDone}
 															<div class="bool-badge-container">
@@ -855,7 +855,7 @@
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
-																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={16} /></button>
 															</div>
 														{:else if isDone}
 															<div class="bool-badge-container">
@@ -912,7 +912,7 @@
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
-																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={16} /></button>
 																</div>
 															{:else if isDone}
 																<div class="bool-badge-container">
@@ -940,7 +940,7 @@
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
-																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={16} /></button>
 																</div>
 															{:else if isDone}
 																<div class="bool-badge-container">
@@ -1221,10 +1221,10 @@
 	}
 	.bool-btn:hover { opacity: 1; transform: scale(1.15); border-color: rgba(59,130,246,0.4); }
 	.bool-btn.bool-draw:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
-	.bool-btn.bool-check .bool-hover { display: none; }
-	.bool-btn.bool-check .bool-default { display: inline; }
-	.bool-btn.bool-check:hover .bool-hover { display: inline; }
-	.bool-btn.bool-check:hover .bool-default { display: none; }
+	/* Empty box that shows a centred check on hover: fixed size so nothing shifts. */
+	.bool-btn.bool-check { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; color: var(--success); opacity: 1; border-color: color-mix(in srgb, var(--text-dim) 50%, transparent); }
+	.bool-btn.bool-check :global(svg) { visibility: hidden; }
+	.bool-btn.bool-check:hover :global(svg), .bool-btn.bool-check:focus-visible :global(svg) { visibility: visible; }
 	.bool-btn.bool-check:hover { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
 
 	.bool-badge { font-size: 0.85rem; min-width: 1.5rem; text-align: center; }
