@@ -1,7 +1,7 @@
 <script>
 	import { t } from '$lib/i18nStore';
 	import { get } from 'svelte/store';
-	import { createEventDispatcher, onDestroy } from 'svelte';
+	import { createEventDispatcher, onDestroy, tick } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 
 	export let selected;
@@ -25,6 +25,8 @@
 	export let booleanMode = false;
 	// tree in large: the frame gives its title row and margins to the tree
 	export let large = false;
+	// "g_s_r_m" of a match to show (a link from the room map): it is outlined and the view moves onto it
+	export let focusMatch = null;
 
 	const dispatch = createEventDispatcher();
 
@@ -500,6 +502,22 @@
 		// groups read from the top like a list; centring them left an empty band above
 		panY = bracketType === 'round_robin' ? 0 : (vh - ch * scale) / 2;
 		clampPan();
+		if (focusMatch && Date.now() < focusUntil) tick().then(showFocusMatch);
+	}
+
+	// The fits that follow a tournament's opening would move the view off the match: it is shown again
+	// after each of them during the first seconds
+	let focusUntil = 0, focusSeen = null;
+	$: if (focusMatch !== focusSeen) { focusSeen = focusMatch; focusUntil = focusMatch ? Date.now() + 2500 : 0; }
+	function showFocusMatch() {
+		const el = focusMatch && canvasEl?.querySelector(`[data-match="${focusMatch}"]`);
+		if (!el || !viewportEl) return;
+		const c = canvasEl.getBoundingClientRect(), r = el.getBoundingClientRect();
+		const cx = (r.left - c.left + r.width / 2) / scale, cy = (r.top - c.top + r.height / 2) / scale;
+		animateNextTransform();
+		panX = viewportEl.clientWidth / 2 - cx * scale;
+		panY = viewportEl.clientHeight / 2 - cy * scale;
+		clampPan();
 	}
 
 	function panTo(dx, dy) { animateNextTransform(); panX += dx; panY += dy; clampPan(); }
@@ -728,7 +746,7 @@
 										{@const mKey = rrKey(match)}
 										{@const adminEditing = isAdmin && rrOpenKey === mKey}
 										<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-										<div class="rr-match" class:bool-row={booleanMode} class:match-done={isDone} class:mine class:admin-tap={isAdmin} class:editing={adminEditing} on:click={() => { if (isAdmin) rrOpenKey = adminEditing ? null : mKey; }}>
+										<div class="rr-match" data-match={mKey} class:focus-match={focusMatch === mKey} class:bool-row={booleanMode} class:match-done={isDone} class:mine class:admin-tap={isAdmin} class:editing={adminEditing} on:click={() => { if (isAdmin) rrOpenKey = adminEditing ? null : mKey; }}>
 											<span class="rr-p" class:winner={win0} class:loser={isDone && !win0 && win1}>{#if win0}<Icon name="check" size={13} />{/if}{getPlayerName(match.p[0], nameMap)}{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[0]] })}</a>{/if}</span>
 											<div class="rr-scores">
 												{#if booleanMode}
@@ -817,7 +835,7 @@
 											{@const isBye = match.p[0] === 0 && match.p[1] === 0}
 											{@const isAutoWin = (match.p[0] === 0 || match.p[1] === 0) && (s0 > 0 || s1 > 0)}
 											{#if !isBye && !isAutoWin}
-											<div class="bracket-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
+											<div data-match={rrKey(match)} class:focus-match={focusMatch === rrKey(match)} class="bracket-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
 												<!-- svelte-ignore a11y-no-static-element-interactions -->
 												<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 													<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
@@ -904,7 +922,7 @@
 												{@const isBye = match.p[0] === 0 && match.p[1] === 0}
 												{@const isAutoWin = (match.p[0] === 0 || match.p[1] === 0) && (s0 > 0 || s1 > 0)}
 												{#if !isBye && !isAutoWin}
-												<div class="bracket-match lb-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
+												<div data-match={rrKey(match)} class:focus-match={focusMatch === rrKey(match)} class="bracket-match lb-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
 													<!-- svelte-ignore a11y-no-static-element-interactions -->
 													<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 														<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
@@ -1304,4 +1322,8 @@
 			font-size: 0.85rem;
 		}
 	}
+	/* A match opened from the room map */
+	.focus-match { outline: 2px solid #fbbf24; outline-offset: 2px; border-radius: var(--radius-md); animation: focusMatch 1.2s ease-in-out 3; }
+	@keyframes focusMatch { 50% { outline-color: #38bdf8; } }
+	@media (prefers-reduced-motion: reduce) { .focus-match { animation: none; } }
 </style>

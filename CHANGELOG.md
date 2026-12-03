@@ -2,7 +2,12 @@
 
 ## [Unreleased]
 
+### ✨ Improvements
+- **Room map: drag and drop for admins**: an admin drags a seated player onto another seat (a long press then a slide on a phone): onto a free seat they move, onto a taken one the two players swap at once. Under the map, "Players to seat" lists everyone without a seat; dragged (or clicked, then a seat clicked) onto a taken seat, one of them first asks "Replace X with Y?" and the occupant goes back to the list. Dropping a seated player on that bar frees their seat. The ⚙ badge and the assignment panel are gone.
+- **Room map: a card for each seat**: clicking a seat opens a bubble beside it on a computer, or a panel at the bottom on a phone, with the player's avatar, online status, team and a "Teammate" tag, the match they are called to in each running tournament ("View" opens the tournament centred on that match, outlined for a few seconds) and "Send a message". Admins also get "Free the seat" and "Manage player" (the Players card of the administration); on a free seat, "Claim this seat" and the players to seat.
+
 ### 🐛 Fixes
+- **Room map: two players on one seat**: a player could take a seat someone else already held (two clicks at once, or a map not yet refreshed); the server now refuses it, and an admin moving a player onto a taken seat has to choose between swapping and replacing.
 - **Tournaments: winner checkbox off-centre on hover**: in score-less (win/lose) matches, the box swapped a text glyph for an emoji on hover, which widened the button and pushed the tick to one side; it is now a small empty box at rest that smoothly grows on hover to the size of the result badge, with a centred tick icon and a border that stays visible in the dark theme.
 - **Tournaments: result badges as icons**: once a win/lose match is played, its badges show the app's line icons (trophy, dash for a draw, cross) instead of emojis, at the same size as the checkbox.
 

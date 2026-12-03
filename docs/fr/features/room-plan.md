@@ -41,15 +41,26 @@ La barre d'outils ajoute les éléments suivants sur le canevas (**+ Table**, pu
 Le système gère l'association entre les comptes utilisateurs et les identifiants de sièges placés sur la carte.
 
 ### Choix en Libre-Service (Joueur)
-* Depuis la vue Plan de Salle publique, un joueur connecté peut cliquer sur un siège libre pour le réserver.
+* Depuis la vue Plan de Salle publique, un joueur connecté clique sur un siège libre : sa fiche s'ouvre avec **S'installer ici**. Une place déjà prise ne peut pas être réservée, même si deux joueurs cliquent en même temps.
 * Son pseudo et son avatar apparaissent immédiatement sur le plan pour tous les autres utilisateurs grâce à la synchronisation WebSocket.
 * Si le joueur change d'avis, le lien **Libérer ma place** en haut de la page lui rend sa liberté.
 * L'administrateur peut verrouiller le placement : les joueurs ne peuvent alors plus choisir ni quitter leur place.
 
 ![Plan de Salle Zoom](../../../screenshots/fr/room_plan_zoom.png)
 
+### La fiche d'une place
+Cliquer sur une place ouvre sa fiche : une bulle à côté de la chaise sur ordinateur, un panneau en bas de l'écran sur téléphone. Elle se ferme avec la croix, Échap ou un clic ailleurs ; cliquer sur une autre place ouvre directement la sienne.
+* **Le joueur assis** : avatar, pseudo, **En ligne / Hors ligne**, équipe, et l'étiquette **Coéquipier** s'il est dans votre équipe.
+* **Son match à jouer** : pour chaque tournoi en cours, le match prêt auquel il est appelé (« PixelHunter vs CyberWolf »). **Voir** ouvre le tournoi centré sur ce match, entouré en orange quelques secondes.
+* **Envoyer un message** ouvre la conversation avec lui ; sur sa propre place, le bouton devient **Libérer ma place**.
+
+![Fiche d'une place (administrateur)](../../../screenshots/fr/room_plan_card.png)
+
 ### Administration et Assignation Manuelle
-* L'administrateur peut cliquer sur n'importe quel siège et utiliser un menu déroulant contenant la liste des joueurs inscrits pour affecter manuellement un participant à un poste.
+* **Glisser-déposer** : l'administrateur prend un joueur assis et le lâche sur une autre place (sur téléphone, un appui long sur la place, puis glisser). Sur une place libre, le joueur s'y installe ; sur une place occupée, les deux joueurs **échangent leur place** aussitôt.
+* **Joueurs à placer** : sous le plan, la barre liste les joueurs sans place. On en glisse un sur une place, ou on clique sur lui puis sur la place. Lâché sur une place occupée, il demande d'abord « Remplacer DragonByte par Basalt ? » dans la fiche ; l'occupant revient alors dans la liste. Glisser un joueur assis sur cette barre libère sa place.
+* **Fiche, partie Administration** : sous ce que voit un joueur, **Libérer la place** et **Gérer le joueur**, qui ouvre la même fiche joueur que dans Administration › Joueurs. Sur une place libre, la fiche propose aussi la liste des joueurs à placer.
+* Le serveur refuse toujours deux joueurs sur une même place.
 * **Bouton "Libérer tout" (Bulk Unassign)** : Situé dans l'en-tête de l'éditeur d'administration. Ce bouton envoie une requête `POST /room/admin-unassign-all` au backend pour désassigner instantanément tous les joueurs de la salle d'un seul coup (pratique lors de la réinitialisation de l'événement). Une confirmation « Oui, tout libérer » est demandée avant l'action.
 * **Plan vide** : tant qu'aucune table ni aucun poste n'existe, la page affiche un message explicatif ; l'administrateur dispose d'un bouton « Dessiner le plan » qui ouvre directement l'éditeur.
 

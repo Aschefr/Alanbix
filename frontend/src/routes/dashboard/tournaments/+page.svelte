@@ -1273,6 +1273,7 @@
 						{myTeamSlotId}
 						{lowerIsBetter}
 						{booleanMode}
+						focusMatch={selected && String(selected.id) === $page?.url?.searchParams?.get('select') ? $page.url.searchParams.get('match') : null}
 					large={treeMode}
 						on:submitScore={(e) => doSubmitScore(e.detail.match, e.detail.score)}
 						on:advanceFFA={(e) => advanceFFA(e.detail.keepCount, e.detail.perMatch)}
