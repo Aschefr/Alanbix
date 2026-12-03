@@ -8,8 +8,8 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { wsMessageStore } from '$lib/ws';
 	import { SEAT_SIZE, SEAT_RING, TABLE_DEPTH, firstFreeSlot, autoSeatLayout, FURNITURE_TYPES as ROOM_ELEMENTS, furnitureIcon } from '$lib/roomLayout';
-	import { clip, teamColor } from '$lib/seatText';
 	import SeatCard from './SeatCard.svelte';
+	import SeatTile from './SeatTile.svelte';
 	import PlayerBench from './PlayerBench.svelte';
 	import PlayerSheet from '../admin/components/PlayerSheet.svelte';
 	import { pressToDrag, dropTargetAt } from './seatDrag';
@@ -1505,41 +1505,9 @@
 					}}
 					style="cursor: {editMode ? 'grab' : pickedUserId ? 'copy' : (isOccupied && user?.is_admin ? 'grab' : 'pointer')}"
 				>
-					<clipPath id="clip-{seat.id}">
-						<rect x={seat.x + 2} y={seat.y} width={SEAT_SIZE - 4} height={SEAT_SIZE}/>
-					</clipPath>
 					{#if occupant}<title>{occupant.username}{occupant.team_name ? ` · ${occupant.team_name}` : ''}</title>{/if}
 					<rect x={seat.x} y={seat.y} width={SEAT_SIZE} height={SEAT_SIZE} rx="8" class="seat-rect"/>
-					<g clip-path="url(#clip-{seat.id})">
-						{#if overview && !editMode}
-							<!-- whole room on screen: the number as large as the tile allows, the team as a chip -->
-							<text x={scx} y={seat.y + (occupant?.team_name ? 30 : 33)} text-anchor="middle" class="seat-label seat-label-big">{seatNumber(seat.id)}</text>
-							{#if occupant?.team_name}
-								<circle cx={scx} cy={seat.y + 41} r="4" fill={teamColor(occupant.team_name)} class="seat-team-chip" />
-							{/if}
-						{:else}
-						<text x={scx} y={seat.y + 11} text-anchor="middle" class="seat-label">{seatNumber(seat.id)}</text>
-						{#if occupant}
-							{@const shown = clip(occupant.username, 10)}
-							<!-- the name as large as the tile allows; a long one is cut, the full name is in the tooltip and the card -->
-							<text x={scx} y={seat.y + (occupant.team_name ? 27 : 31)} text-anchor="middle" class="seat-player"
-								textLength={shown.length > 7 ? SEAT_SIZE - 6 : null}
-								lengthAdjust="spacingAndGlyphs"
-							>{shown}</text>
-							{#if occupant.team_name}
-								{@const team = clip(occupant.team_name, 8)}
-								<!-- the team stays on a second line, behind a small chip of its colour -->
-								<circle cx={seat.x + 6} cy={seat.y + 38.5} r="2.6" fill={teamColor(occupant.team_name)} class="seat-team-chip" />
-								<text x={seat.x + 11} y={seat.y + 41.5} class="seat-team"
-									textLength={team.length > 6 ? SEAT_SIZE - 14 : null}
-									lengthAdjust="spacingAndGlyphs"
-								>{team}</text>
-							{/if}
-						{:else}
-							<text x={scx} y={seat.y + 32} text-anchor="middle" class="seat-free">{$t("map_legend_free")}</text>
-						{/if}
-						{/if}
-					</g>
+					<SeatTile {seat} {occupant} number={seatNumber(seat.id)} overview={overview && !editMode} mine={isMine} />
 
 					{#if editMode}
 						<!-- Rotation handle -->
@@ -1764,15 +1732,6 @@
 		50% { stroke: #38bdf8; stroke-width: 4; filter: drop-shadow(0 0 14px rgba(56,189,248,0.6)); }
 	}
 
-	.seat-label { fill: var(--text-dim); font-size: 8px; font-weight: 700; pointer-events: none; }
-	.seat-group.mine .seat-label { fill: var(--accent); }
-	.seat-player { fill: var(--map-seat-player-fill); font-size: 11px; font-weight: 700; pointer-events: none; }
-	.seat-team { fill: var(--text-dim); font-size: 8.5px; font-weight: 600; pointer-events: none; }
-	.seat-team-chip { pointer-events: none; }
-	.seat-label-big { font-size: 18px; font-weight: 700; }
-	.seat-group.occupied .seat-label-big, .seat-group.teammate .seat-label-big { fill: var(--map-seat-player-fill); }
-	.seat-free { fill: var(--text-muted); font-size: 9px; pointer-events: none; }
-	.seat-group.mine .seat-player { fill: var(--map-seat-player-fill); }
 
 	/* Remove btn */
 	.remove-btn { cursor: pointer; opacity: 0; transition: opacity 0.2s; }
