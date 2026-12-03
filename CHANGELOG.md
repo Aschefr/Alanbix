@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 ### 🐛 Fixes
-- **Tournaments: winner checkbox off-centre on hover**: in score-less (win/lose) matches, the box swapped a text glyph for an emoji on hover, which widened the button and pushed the tick to one side; it is now a fixed-size box showing a centred tick icon, with a border that stays visible in the dark theme.
+- **Tournaments: winner checkbox off-centre on hover**: in score-less (win/lose) matches, the box swapped a text glyph for an emoji on hover, which widened the button and pushed the tick to one side; it is now a fixed-size box, a little larger than before, showing a centred tick icon, with a border that stays visible in the dark theme.
+- **Tournaments: result badges as icons**: once a win/lose match is played, its badges show the app's line icons (trophy, dash for a draw, cross) instead of emojis, at the same size as the checkbox.
 
 ## [1.51.1] - 2026-12-03
 
