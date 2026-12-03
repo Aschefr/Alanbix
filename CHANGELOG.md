@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.51.0] - 2026-12-03
 
 ### ✨ Improvements
 - **Control room as a to-do list**: on the left, "To do" gathers what waits for the organiser, most urgent first: help calls, one-line reminders for players stuck installing and ready matches waiting for a server (with "View" scrolling to their block), and the scores to enter grouped by running tournament under its round, matches played and progress bar (the separate "Running tournaments" block is gone). On the right: player preparation, match servers and a player search. An empty list is one line instead of an empty box.
