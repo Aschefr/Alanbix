@@ -17,10 +17,13 @@
 	$: pickedPlayer = players.find(p => p.id === picked);
 </script>
 
+<!-- While a seated player is dragged, the drop message covers the bar instead of replacing its content:
+	 the bar keeps its height, so the map above does not resize under the pointer -->
 <div class="bench glass" data-bench class:unseat={unseatTarget} class:hovered>
 	{#if unseatTarget}
 		<span class="bench-drop"><Icon name="x-circle" size={15} /> {$t('map_bench_drop_unseat')}</span>
-	{:else}
+	{/if}
+	<div class="bench-body" aria-hidden={unseatTarget}>
 		<div class="bench-head">
 			<span class="bench-title">{$t('map_bench_title')} <span class="bench-count">{players.length}</span></span>
 			{#if pickedPlayer}
@@ -43,17 +46,22 @@
 				<span class="bench-hint">{$t('map_assign_all_occupied')}</span>
 			{/if}
 		</div>
-	{/if}
+	</div>
 </div>
 
 <style>
 	.bench {
-		display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem 0.9rem; border-radius: var(--radius-lg);
+		position: relative; padding: 0.6rem 0.9rem; border-radius: var(--radius-lg);
 		border: 1px solid var(--glass-border); transition: border-color 0.15s, background 0.15s;
 	}
-	.bench.unseat { min-height: 3.2rem; justify-content: center; align-items: center; border-style: dashed; border-color: var(--text-muted); }
+	.bench-body { display: flex; flex-direction: column; gap: 0.45rem; }
+	.bench.unseat { border-style: dashed; border-color: var(--text-muted); }
+	.bench.unseat .bench-body { visibility: hidden; }
 	.bench.unseat.hovered { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-	.bench-drop { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); }
+	.bench-drop {
+		position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+		font-size: 0.85rem; font-weight: 700; color: var(--text-dim); pointer-events: none;
+	}
 	.bench.hovered .bench-drop { color: var(--danger); }
 	.bench-head { display: flex; align-items: center; gap: 0.4rem 0.75rem; flex-wrap: wrap; }
 	.bench-title { font-size: 0.8rem; font-weight: 700; color: var(--text-main); white-space: nowrap; }
