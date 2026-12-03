@@ -1005,7 +1005,7 @@
 <style>
 	.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
 	.section-title h3 { font-size: var(--fs-sub); font-weight: 700; color: var(--text-dim); margin: 0; }
-	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
+	.btn-xs { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
 
 	/* Bracket Section */
 	.bracket-section { padding: 1rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-height: 0; }

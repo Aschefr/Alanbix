@@ -5,8 +5,8 @@ export const SETTINGS_PAGES = [
 	{ id: 'gs-event', icon: 'flag', label: 'admin_settings_section_event', block: 'event' },
 	{ id: 'gs-tournaments', icon: 'trophy', label: 'admin_settings_section_tournaments', block: 'event' },
 	{ id: 'gs-chat', icon: 'chat', label: 'admin_settings_section_chat', block: 'event' },
-	{ id: 'gi-servers', icon: 'server', label: 'admin_ai_nav_servers', block: 'ai' },
-	{ id: 'gi-model', icon: 'settings', label: 'admin_ai_nav_model', block: 'ai' },
+	// servers and the model's settings share one page: the model is chosen on each server, its settings follow
+	{ id: 'gi-servers', icon: 'server', label: 'admin_ai_nav_servers_model', block: 'ai' },
 	{ id: 'gi-behaviour', icon: 'shield-check', label: 'admin_ai_nav_behaviour', block: 'ai' },
 	{ id: 'gi-prompts', icon: 'pencil', label: 'admin_ai_nav_prompts', block: 'ai' },
 	{ id: 'gi-knowledge', icon: 'book-open', label: 'admin_ai_nav_knowledge', block: 'ai' },
@@ -16,6 +16,10 @@ export const SETTINGS_PAGES = [
 ];
 
 export const isSettingsPage = (id) => SETTINGS_PAGES.some(p => p.id === id);
+
+// Pages that were merged into another one (1.51): their old address lands on the page that holds them now.
+const MERGED = { 'gi-model': 'gi-servers' };
+export const settingsPageOf = (id) => MERGED[id] || id;
 
 // The page after this one, for the "Next page" link; none after the last tool (the danger zone is never "next").
 export function nextSettingsPage(id) {

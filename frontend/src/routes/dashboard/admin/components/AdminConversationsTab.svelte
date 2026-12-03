@@ -14,7 +14,8 @@
 
 	export let toast = (msg, type) => {};
 	export let initialConvId = null;
-	export let unreadCount = 0;
+	export let onUnreadChange = (n) => {}; // the tab's badge follows, once the list has been read
+	let listLoaded = false;
 	export let onOpenRegie = () => {}; // the help calls are answered in the control room
 
 	let wsUnsub = null;
@@ -57,7 +58,8 @@
 	})();
 
 	$: adminUnreadConvsCount = adminConversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
-	$: unreadCount = adminUnreadConvsCount;
+	// an empty list before the first load must not blank the badge (it used to flicker on each visit)
+	$: if (listLoaded) onUnreadChange(adminUnreadConvsCount);
 
 	let adminActiveConvId = null;
 	// Phone: an open conversation fills the screen like a messaging app; the back arrow returns to the list
@@ -226,6 +228,7 @@
 			} else {
 				adminConversations = fresh;
 			}
+			listLoaded = true;
 		} catch (e) { toast(get(t)('admin_conv_load_error'), 'error'); }
 	}
 

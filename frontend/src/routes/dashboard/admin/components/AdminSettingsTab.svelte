@@ -1076,7 +1076,7 @@
 
 		{/if}
 
-		{#if section === 'gi-model'}
+		{#if section === 'gi-servers'}
 		<h2 class="admin-section-title" id="gi-model" data-gsection>
 			<span class="ss-icon"><Icon name="settings" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_ai_model_cfg')}</span>
