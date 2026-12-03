@@ -1221,16 +1221,15 @@
 	}
 	.bool-btn:hover { opacity: 1; transform: scale(1.15); border-color: rgba(59,130,246,0.4); }
 	.bool-btn.bool-draw:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
-	/* 23 px button (the result badge's size) that draws a smaller empty box at rest; on hover the whole
-	   button lights up with a centred check. The box is a pseudo-element so the row never moves. */
-	.bool-btn.bool-check { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border-radius: var(--radius-md); border-color: transparent; color: var(--success); opacity: 1; }
-	.bool-btn.bool-check::before { content: ''; position: absolute; top: 50%; left: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); border: 1.5px solid color-mix(in srgb, var(--text-dim) 60%, transparent); border-radius: 4px; box-sizing: border-box; transition: transform 0.2s ease-out, opacity 0.2s ease-out; }
-	.bool-btn.bool-check :global(svg) { opacity: 0; transform: scale(0.6); transition: opacity 0.2s ease-out, transform 0.2s ease-out; }
+	/* One box, drawn by ::before inside a fixed 23 px button (the result badge's size, so the row never moves):
+	   15 px and empty at rest; on hover it grows to 23 px, turns green and the check appears at its centre. */
+	.bool-btn.bool-check { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border: 0; background: transparent; color: var(--success); opacity: 1; }
+	.bool-btn.bool-check::before { content: ''; position: absolute; inset: 0; margin: auto; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--text-dim) 60%, transparent); border-radius: 4px; background: transparent; transition: width 0.2s ease-out, height 0.2s ease-out, border-color 0.2s ease-out, border-width 0.2s ease-out, background-color 0.2s ease-out; }
+	.bool-btn.bool-check :global(svg) { position: relative; opacity: 0; transform: scale(0.5); transition: opacity 0.15s ease-out 0.05s, transform 0.2s ease-out 0.05s; }
+	.bool-btn.bool-check:hover, .bool-btn.bool-check:focus-visible { transform: none; background: transparent; }
+	.bool-btn.bool-check:hover::before, .bool-btn.bool-check:focus-visible::before { width: 23px; height: 23px; border-width: 1px; border-color: rgba(34,197,94,0.5); background-color: rgba(34,197,94,0.1); }
 	.bool-btn.bool-check:hover :global(svg), .bool-btn.bool-check:focus-visible :global(svg) { opacity: 1; transform: none; }
-	/* The small box grows into the button's frame while fading out, and the check fades in. */
-	.bool-btn.bool-check:hover::before, .bool-btn.bool-check:focus-visible::before { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
-	.bool-btn.bool-check:hover, .bool-btn.bool-check:focus-visible { transform: none; border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
-	@media (prefers-reduced-motion: reduce) { .bool-btn.bool-check:hover::before, .bool-btn.bool-check:focus-visible::before { transform: translate(-50%, -50%); } .bool-btn.bool-check :global(svg) { transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .bool-btn.bool-check::before { transition: border-color 0.2s, background-color 0.2s; } .bool-btn.bool-check :global(svg) { transform: none; } }
 
 	.bool-badge { font-size: 0.85rem; min-width: 1.5rem; text-align: center; }
 	.bool-badge.win { filter: none; }
