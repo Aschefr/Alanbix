@@ -8,6 +8,8 @@
 	import Icon from '$lib/components/Icon.svelte';
 
 	export let onOpenPlayer = (username) => {};
+	// the players stuck at installing, repeated in the control room's "to do" list
+	export let onBlocked = (names) => {};
 
 	let board = null; // { enabled, players, counts }
 	let showReady = false;
@@ -34,6 +36,7 @@
 	$: players = board?.players || [];
 	$: counts = board?.counts || {};
 	$: shown = showReady ? players : players.filter(p => p.state !== 'ready');
+	$: onBlocked(board?.enabled ? players.filter(p => p.state === 'blocked').map(p => p.username) : []);
 
 	// One line saying why the player is where they are
 	function detail(p, $t) {
@@ -54,7 +57,7 @@
 </script>
 
 {#if board?.enabled}
-	<section class="pb glass" class:alert={counts.blocked > 0}>
+	<section id="rg-prep" class="pb glass" class:alert={counts.blocked > 0}>
 		<header>
 			<h2><Icon name="gamepad" size={16} /> {$t('prep_board_title')}</h2>
 			<div class="pb-counts">
@@ -111,7 +114,7 @@
 	.pb-counts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 	.pb-count { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; color: var(--text-dim); background: var(--hover-tint); }
 	.pb-count-label { font-weight: 600; }
-	.pb-count.state-blocked { color: #fff; background: var(--danger); }
+	.pb-count.state-blocked { color: #fff; background: #dc2626; }
 	.pb-count.state-running { color: var(--accent); background: var(--accent-soft); }
 	.pb-count.state-ready { color: var(--success); background: rgba(16, 185, 129, 0.12); }
 	.pb-empty { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
@@ -123,8 +126,9 @@
 	.pb-item.state-running .pb-icon { color: var(--accent); }
 	.pb-item.state-ready .pb-icon { color: var(--success); }
 	.pb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-	.pb-name { display: flex; align-items: baseline; gap: 0.35rem; min-width: 0; }
-	.pb-player { padding: 0; border: 0; background: none; color: var(--text-main); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+	/* the team goes under the name when both do not fit: the pseudo is never cut to its first letter */
+	.pb-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.35rem; min-width: 0; }
+	.pb-player { padding: 0; border: 0; background: none; color: var(--text-main); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
 	.pb-player:hover { color: var(--accent); text-decoration: underline; }
 	.pb-meta { color: var(--text-muted); font-size: 0.82rem; white-space: nowrap; }
 	.pb-detail { color: var(--text-muted); font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere; }

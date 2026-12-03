@@ -365,9 +365,9 @@
 			// Fetch SemVer version
 			try {
 				const res = await api.get('/health');
-				version = res.version || '1.50.0';
+				version = res.version || '1.51.0';
 			} catch {
-				version = '1.50.0';
+				version = '1.51.0';
 			}
 
 			// Admin: poll IA status
@@ -1098,7 +1098,8 @@
 		background: var(--hover-tint); border: 1px solid var(--glass-border);
 		margin-bottom: 0.8rem;
 	}
-	.ia-status-title { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+	/* the organisers' AI servers under the menu: sentence case, 12 px floor, no monospace */
+	.ia-status-title { display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); margin-bottom: 0.4rem; }
 	.ia-inst-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0; }
 	.ia-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 	.ia-dot.online { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.6); animation: dot-pulse 2s ease-in-out infinite; will-change: opacity; }
@@ -1106,18 +1107,18 @@
 	.ia-dot.busy { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.7); animation: dot-busy 0.5s ease-in-out infinite; will-change: opacity; }
 	@keyframes dot-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
 	@keyframes dot-busy { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-	.ia-inst-label { font-size: 0.7rem; color: var(--text-dim); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ia-inst-ping { font-size: 0.6rem; color: var(--text-muted); font-family: monospace; }
-	.ia-inst-ping.offline { color: #ef4444; font-weight: 700; }
-	.ia-inst-ping.busy { color: #f59e0b; font-weight: 700; font-size: 0.75rem; }
+	.ia-inst-label { font-size: 0.75rem; color: var(--text-dim); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.ia-inst-ping { font-size: 0.75rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+	.ia-inst-ping.offline { color: var(--danger); font-weight: 700; }
+	.ia-inst-ping.busy { color: var(--warning); font-weight: 700; font-size: 0.75rem; }
 	/* Queue line in sidebar widget (G-52) */
 	.ia-queue-line {
 		display: flex; align-items: center; gap: 0.4rem;
 		padding: 0.25rem 0; margin-top: 0.3rem;
 		border-top: 1px solid rgba(255,255,255,0.06);
 	}
-	.ia-queue-icon { font-size: 0.65rem; }
-	.ia-queue-text { font-size: 0.65rem; color: #fbbf24; font-weight: 600; }
+	.ia-queue-icon { display: inline-flex; }
+	.ia-queue-text { font-size: 0.75rem; color: var(--warning); font-weight: 600; }
 
 	/* Global Toasts */
 	.global-toast-container {

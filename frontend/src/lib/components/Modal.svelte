@@ -79,7 +79,7 @@
 	}
 	.modal-header.success { background: rgba(16, 185, 129, 0.12); color: #10b981; border-bottom-color: rgba(16, 185, 129, 0.25); }
 	.modal-header.error { background: rgba(239, 68, 68, 0.12); color: var(--danger); border-bottom-color: rgba(239, 68, 68, 0.25); }
-	.modal-header.info { background: rgba(59, 130, 246, 0.12); color: var(--accent); border-bottom-color: rgba(59, 130, 246, 0.25); }
+	.modal-header.info { background: var(--accent-soft); color: var(--accent); border-bottom-color: color-mix(in srgb, var(--accent) 25%, transparent); }
 	
 	.modal-title {
 		font-family: var(--font-title);

@@ -11,6 +11,8 @@
 	import AdminMatchWaitingRow from './AdminMatchWaitingRow.svelte';
 	import MatchScoreProposal from '$lib/components/MatchScoreProposal.svelte';
 
+	// how many ready matches wait for a server, repeated in the control room's "to do" list
+	export let onWaiting = (count) => {};
 	let board = null; // { enabled, error, games, waiting }
 	let busy = '';    // what is being asked: a server id, or "w-<tournament>-<s>-<r>-<m>"
 	let confirmStop = null; // match server id whose stop waits for a second click
@@ -39,6 +41,7 @@
 	$: waitingOther = (board?.waiting || []).filter(w => !w.has_servers);
 	// Matches whose server LANCommander no longer lists, or all of them while it does not answer
 	$: others = board?.others || [];
+	$: onWaiting(board?.enabled ? waiting.length + waitingOther.length : 0);
 	$: servers = games.flatMap(g => g.servers.map(s => ({ ...s, game: g.name })));
 	$: inUse = servers.filter(s => s.match).length + others.length;
 	$: free = (gameId) => (board?.games || []).find(g => g.id === gameId)?.servers.filter(s => !s.match && s.state === 'stopped').length || 0;
@@ -78,7 +81,7 @@
 </script>
 
 {#if board?.enabled && (servers.length > 0 || others.length > 0 || waitingOther.length > 0 || problem)}
-	<section class="ms glass">
+	<section id="rg-servers" class="ms glass">
 		<header>
 			<h2><Icon name="server" size={16} /> {$t('match_servers_title')}</h2>
 			{#if servers.length + others.length > 0}

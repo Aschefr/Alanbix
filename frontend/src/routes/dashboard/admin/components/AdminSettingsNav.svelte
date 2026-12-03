@@ -23,7 +23,6 @@
 		'gs-event': eventName,
 		'gs-tournaments': `${$fmtPts(defaultPts.pts_winner)} · ${$fmtPts(defaultPts.pts_second)} · ${$fmtPts(defaultPts.pts_third)}`,
 		'gi-servers': instances ? $t('admin_settings_servers_online', { n: online, total: instances }) : $t('admin_settings_servers_none'),
-		'gi-model': iaConfig.temperature != null ? `${$fmtPts(iaConfig.temperature)} · ${Math.round((iaConfig.context_window || 0) / 1024)}K` : '',
 		'gi-knowledge': knowledgeDocs.length ? String(knowledgeDocs.length) : '',
 		'translations': $t('admin_settings_on_computer')
 	};
@@ -74,7 +73,7 @@
 	.snav-sum, .snav-chevron { display: none; }
 
 	@media (min-width: 1100px) {
-		.snav { position: sticky; top: 0; }
+		.snav { position: sticky; top: 3.75rem; } /* under the administration tabs, which stay on top too */
 	}
 	@media (max-width: 1099px) and (min-width: 901px) {
 		/* a tablet-wide computer: the list stays on top, in rows of buttons */

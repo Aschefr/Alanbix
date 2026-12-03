@@ -14,7 +14,8 @@
 
 	export let toast = (msg, type) => {};
 	export let initialConvId = null;
-	export let unreadCount = 0;
+	export let onUnreadChange = (n) => {}; // the tab's badge follows, once the list has been read
+	let listLoaded = false;
 	export let onOpenRegie = () => {}; // the help calls are answered in the control room
 
 	let wsUnsub = null;
@@ -57,7 +58,8 @@
 	})();
 
 	$: adminUnreadConvsCount = adminConversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
-	$: unreadCount = adminUnreadConvsCount;
+	// an empty list before the first load must not blank the badge (it used to flicker on each visit)
+	$: if (listLoaded) onUnreadChange(adminUnreadConvsCount);
 
 	let adminActiveConvId = null;
 	// Phone: an open conversation fills the screen like a messaging app; the back arrow returns to the list
@@ -226,6 +228,7 @@
 			} else {
 				adminConversations = fresh;
 			}
+			listLoaded = true;
 		} catch (e) { toast(get(t)('admin_conv_load_error'), 'error'); }
 	}
 
@@ -317,24 +320,24 @@
 		</div>
 		<div class="item-list" style="display:flex; flex-direction:column; gap:0.5rem;">
 			{#each groupedConversations as group}
-				<div class="user-group-header glass-hover" on:click={() => togglePlayerCollapse(group.username)} style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.8rem; border-radius:var(--radius-md); cursor:pointer; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); user-select:none; margin-top:0.3rem;">
+				<div class="user-group-header glass-hover" on:click={() => togglePlayerCollapse(group.username)} style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.8rem; border-radius:var(--radius-md); cursor:pointer; user-select:none; margin-top:0.3rem;">
 					<div class="flex-row items-center gap-2">
-						<span class="user-group-icon">👤</span>
+						<span class="user-group-icon"><Icon name="user" size={15} /></span>
 						<span class="user-group-title" style="font-weight:600; font-size:0.9rem; color:var(--text-main);">{group.username}</span>
 						{#if group.is_online}
-							<span style="color:#10b981; font-size:0.8rem; margin-left:0.2rem; text-shadow: 0 0 6px rgba(16,185,129,0.6);" title={$t('players_status_online')}>●</span>
+							<span class="online-dot" title={$t('players_status_online')} aria-label={$t('players_status_online')}></span>
 						{/if}
 						{#if group.has_unread}
-							<span class="status-pill-sm open" style="background:rgba(34,197,94,0.15); color:#22c55e; border:1px solid rgba(34,197,94,0.3); padding:0.1rem 0.3rem; font-size:0.7rem; line-height:1;">{$t('dash_stat_new')}</span>
+							<span class="new-pill">{$t('dash_stat_new')}</span>
 						{/if}
 					</div>
 					<div class="flex-row items-center gap-2">
 						<span class="badge-count-inline" style="background:rgba(255,255,255,0.05); padding:0.15rem 0.4rem; border-radius:var(--radius-sm); font-size:0.75rem; color:var(--text-dim);">{group.conversations.length}</span>
-						<span class="toggle-arrow" style="font-size:0.7rem; color:var(--text-dim); transition: transform 0.2s; transform: {isFolded(collapsedPlayers, group.username) ? 'rotate(0deg)' : 'rotate(90deg)'}">▶</span>
+						<span class="toggle-arrow" class:open={!isFolded(collapsedPlayers, group.username)}><Icon name="chevron-right" size={14} /></span>
 					</div>
 				</div>
 				{#if !isFolded(collapsedPlayers, group.username)}
-					<div class="user-group-items" style="display:flex; flex-direction:column; gap:0.4rem; padding-left:0.5rem; border-left:1px dashed rgba(255,255,255,0.08); margin-left:0.5rem; margin-bottom:0.3rem;">
+					<div class="user-group-items" style="display:flex; flex-direction:column; gap:0.4rem; margin-bottom:0.3rem;">
 						{#each group.conversations as c}
 							<div class="admin-item-card glass-hover {adminActiveConvId === c.id ? 'editing-expanded' : ''}" class:conv-new={c.has_new_messages} class:conv-override={!c.has_new_messages && c.admin_override} style="cursor:pointer;flex-direction:column;align-items:stretch;padding:0.5rem 0.7rem;" on:click={() => selectAdminConv(c.id)}>
 								<div class="card-top-row" style="display:flex;justify-content:space-between;align-items:center">
@@ -342,7 +345,7 @@
 										<div class="flex-row items-center gap-2" style="flex-wrap:wrap">
 											<span class="item-name" style="font-size:0.85rem; font-weight:550;">{c.title}</span>
 											{#if c.has_new_messages}
-												<span class="status-pill-sm open" style="background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3)">{c.unread_count > 1 ? $t('admin_chats_unread_plural', { count: c.unread_count }) : $t('admin_chats_unread_singular', { count: c.unread_count })}</span>
+												<span class="new-pill">{c.unread_count > 1 ? $t('admin_chats_unread_plural', { count: c.unread_count }) : $t('admin_chats_unread_singular', { count: c.unread_count })}</span>
 											{/if}
 											{#if c.admin_override}
 												<span class="status-pill-sm" style="background:rgba(168,85,247,0.2);color:#a855f7;border:1px solid #a855f7">🛡️ {$t('admin_conv_admin_badge')}</span>
@@ -512,6 +515,13 @@
 </div>
 
 <style>
+	/* one level of cards: a player is a plain row, their conversations the cards */
+	.user-group-header:hover { background: var(--hover-tint); }
+	.user-group-icon { display: inline-flex; color: var(--text-dim); }
+	.online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+	.toggle-arrow { display: inline-flex; color: var(--text-dim); transition: transform 0.2s; }
+	.toggle-arrow.open { transform: rotate(90deg); }
+	.new-pill { font-size: 0.75rem; font-weight: 700; color: color-mix(in srgb, var(--success) 75%, var(--text-main)); }
 	/* conversation states: a full coloured outline, not a side stripe */
 	.admin-item-card.conv-new { border-color: color-mix(in srgb, var(--success) 55%, transparent); }
 	.admin-item-card.conv-override { border-color: color-mix(in srgb, #a855f7 55%, transparent); }
@@ -526,7 +536,7 @@
 	.calls-elsewhere { flex-basis: 100%; display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; color: var(--text-dim); }
 	.link-btn { padding: 0; border: none; background: none; color: var(--accent); font: 600 0.875rem var(--font-main); cursor: pointer; }
 	.link-btn:hover { text-decoration: underline; }
-	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
+	.badge-count { font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums; }
 	.admin-item-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: var(--radius-lg); margin-bottom: 0.75rem; border: 1px solid var(--glass-border); transition: all 0.2s; }
 	.admin-item-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 	.card-top-row { display: flex; align-items: center; gap: 1rem; }
@@ -534,7 +544,7 @@
 	.item-info { flex-grow: 1; }
 	.item-name { font-weight: 700; font-size: 1rem; }
 	.item-meta { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem; }
-	.status-pill-sm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.15rem 0.5rem; border-radius: var(--radius-md); }
+	.status-pill-sm { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: var(--radius-md); }
 	.status-pill-sm.open { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
 	.status-pill-sm.running { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
 	.empty-list { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; gap: 0.5rem; }
@@ -574,7 +584,7 @@
 	.admin-conv-md :global(strong) { font-weight: 600; }
 	.admin-conv-md :global(ul), .admin-conv-md :global(ol) { margin: 0.3em 0; padding-left: 1.3em; }
 	.admin-conv-md :global(blockquote) { border-left: 3px solid var(--accent); padding: 0.2em 0.6em; margin: 0.3em 0; opacity: 0.85; }
-	.unread-separator { display: flex; align-items: center; margin: 1.5rem 0; color: var(--text-muted, #94a3b8); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; width: 100%; }
+	.unread-separator { display: flex; align-items: center; margin: 1.5rem 0; color: var(--text-muted, #94a3b8); font-size: 0.8rem; font-weight: 600; width: 100%; }
 	.unread-separator-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.4), transparent); }
 	.unread-separator-text { padding: 0 0.8rem; color: #f87171; }
 	.scroll-to-bottom-btn { position: absolute; bottom: 90px; right: 20px; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-main); padding: 0.5rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; z-index: 10; box-shadow: var(--popover-shadow); transition: background 0.15s ease, border-color 0.15s ease; }

@@ -36,10 +36,12 @@
 
 	// The administration page checks the organiser; phones get a note instead of this editor.
 	let authorized = true;
+	export let onOpenPrompts = null; // opens Settings › AI assistant › Prompts
 
 	// ─── Category definitions ──────────────────────────────────
 	const CATEGORY_MAP = {
-		system:       { icon: 'bot', order: 0 },
+		// the AI's default instructions come last: the page opens on the interface's own texts
+		system:       { icon: 'bot', order: 998 },
 		login:        { icon: 'key', order: 1 },
 		register:     { icon: 'pencil', order: 2 },
 		nav:          { icon: 'route', order: 3 },
@@ -519,7 +521,7 @@
 			{#if selectedAddCode === 'custom'}
 				<input type="text" bind:value={newLangCode} placeholder={$t('admin_languages_code_placeholder')} class="new-lang-input" maxlength="5" />
 			{/if}
-			<button class="btn-primary btn-sm" on:click={createLang} disabled={creatingLang || !selectedAddCode || (selectedAddCode === 'custom' && !newLangCode.trim())}>
+			<button class="btn-secondary btn-sm" on:click={createLang} disabled={creatingLang || !selectedAddCode || (selectedAddCode === 'custom' && !newLangCode.trim())}>
 				<Icon name="plus" size={14} /> {$t('admin_languages_btn_add')}
 			</button>
 		</div>
@@ -678,6 +680,11 @@
 						<span class="editor-header-count">{$t('admin_lang_keys_count', { count: activeCategoryKeys.length })}</span>
 					</div>
 				</div>
+				{#if activeCategory === 'system'}
+					<!-- the same texts as Settings › AI assistant › Prompts: here, their default in each language -->
+					<p class="prompts-note"><Icon name="info" size={15} /> {$t('admin_translations_prompts_note')}
+						{#if onOpenPrompts}<button type="button" class="prompts-link" on:click={onOpenPrompts}>{$t('admin_ai_nav_prompts')}</button>{/if}</p>
+				{/if}
 				<div class="editor-keys">
 					{#each activeCategoryKeys as key (key)}
 						{@const isMissing = !targetData[key] || targetData[key].trim() === ''}
@@ -777,6 +784,9 @@
 {/if}
 
 <style>
+	.prompts-note { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--glass-border); font-size: 0.8125rem; color: var(--text-dim); background: var(--surface-sunken); }
+	.prompts-link { padding: 0; border: none; background: none; color: var(--accent); font: 600 0.8125rem var(--font-main); cursor: pointer; }
+	.prompts-link:hover { text-decoration: underline; }
 	.footer-note { margin-right: auto; font-size: 0.875rem; font-weight: 600; color: var(--text-dim); }
 	/* ─── Page layout ──────────────────────────────────── */
 	.lang-page {
