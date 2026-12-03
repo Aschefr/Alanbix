@@ -196,6 +196,8 @@
 	// the creation form opens from "Create a tournament"; the list keeps the whole width the rest of the time
 	let wizardOpen = false;
 	let wizardMouseDown = false;
+	let wizardMounted = false; // mounted at the first opening, then kept (hidden) while the tab is open
+	$: if (wizardOpen) wizardMounted = true;
 
 	function liveState(tr) {
 		const cfg = tr.config || {};
@@ -478,7 +480,9 @@
 	on:toast={(e) => toast(e.detail.message, e.detail.type)}
 />
 
-<!-- creating a tournament: a window over the list, only hidden when closed so a half-filled form survives -->
+<!-- creating a tournament: a window over the list, only hidden when closed so a half-filled form survives.
+     Alone in its {#if}: a window moved to <body> at the edge of a block makes Svelte 5 erase the next tab on leaving. -->
+{#if wizardMounted}
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
 <!-- svelte-ignore a11y-click-events-have-key-events -->
 <div class="modal-overlay-global wz-overlay" class:wz-hidden={!wizardOpen} use:portal role="dialog" aria-modal="true" aria-labelledby="wz-title"
@@ -511,6 +515,7 @@
 		</div>
 	</div>
 </div>
+{/if}
 
 <style>
 	.admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
