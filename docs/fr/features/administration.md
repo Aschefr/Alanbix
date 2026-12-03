@@ -31,13 +31,13 @@ La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN 
 * **Appels à l'aide** : demandes d'escalade venues de l'assistant IA. « Voir » ouvre la conversation d'origine (ou la plus récente du joueur) ; à défaut, « Écrire au joueur » ouvre ses messages privés. « Résolu » et « Ignorer » clôturent la demande.
 * **Préparation des joueurs** (seulement si Alanbix est relié à un serveur LANCommander) : qui a installé les jeux de ses tournois, et qui est bloqué. Voir [Serveur de jeux LANCommander et Alanbix Pilote](lancommander.md).
 * **Serveurs de match** (seulement si LANCommander a des serveurs pour un jeu relié) : quel serveur de jeu fait tourner quel match, et les matchs prêts qui en attendent un. Voir la même page, « Serveurs de jeu pour les matchs ».
-* **Matchs à saisir** : scores du tour en cours, saisissables directement ; « Voir » ouvre le tournoi concerné.
+* **Matchs à saisir** : scores du tour en cours, saisissables directement ; « Voir » ouvre le tournoi concerné. Dès que deux scores ou plus sont tapés, « Valider les N scores saisis » les envoie d'un coup, pratique en fin de tour.
 * **Modération rapide** : recherche d'un joueur puis bouton « ⋯ » : couper le chat (15 min, 30 min, 1 h, 24 h) ou le rétablir, bloquer l'IA, écrire au joueur, ou ouvrir sa fiche complète dans Gestion Joueurs.
 * **Tournois en cours** : progression de chaque tournoi.
 
 ![Régie](../../../screenshots/fr/admin_regie.png)
 
-Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois & Jeux**, **Joueurs**, **Conversations IA** et **Prix & Distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre (le reste de l'appli reste bleu). Les avertissements y sont en orange.
+Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois et jeux**, **Joueurs**, **Conversations IA** et **Prix et distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre (le reste de l'appli reste bleu). Les avertissements y sont en orange.
 
 ---
 
@@ -62,7 +62,7 @@ Pour valider le bon fonctionnement des brackets de tournoi ou de la messagerie s
 ## 🎮 Bibliothèque de Jeux (SearXNG Proxy)
 
 Pour associer une image et un règlement aux tournois, les administrateurs gèrent un catalogue local de jeux.
-* **Création d'un Jeu** : Allez dans **Administration › Tournois & Jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**. (Dans le même onglet, la liste des tournois prend toute la largeur ; le formulaire de création s'ouvre avec **Créer un tournoi**.)
+* **Création d'un Jeu** : Allez dans **Administration › Tournois et jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**. (Dans le même onglet, la liste des tournois prend toute la largeur ; le formulaire de création s'ouvre avec **Créer un tournoi**.)
 * **Recherche de jaquette automatique** : Pour éviter d'avoir à télécharger et héberger vous-même l'image d'un jeu, saisissez le nom du jeu et cliquez sur le bouton Loupe de recherche. Le serveur interroge en arrière-plan un moteur SearXNG (proxy local) pour récupérer l'image officielle et l'enregistrer localement dans `/app/data/game_images/` (volume persistant) afin de garantir l'offline-first de la LAN.
 * **Upload manuel** : L'administration permet également de téléverser une image de couverture directement depuis le disque dur du PC de l'administrateur, qui sera stockée de manière persistante.
 

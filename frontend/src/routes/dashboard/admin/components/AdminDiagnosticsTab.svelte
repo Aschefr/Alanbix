@@ -160,7 +160,7 @@
 	.tile strong { font-size: 0.95rem; color: var(--text-main); font-variant-numeric: tabular-nums; }
 	.tile-note { font-size: 0.75rem; line-height: 1.4; color: var(--text-muted); }
 	.bar { height: 6px; border-radius: 3px; background: var(--glass-border); overflow: hidden; }
-	.bar > div { height: 100%; background: var(--accent-solid); }
+	.bar > div { height: 100%; background: color-mix(in srgb, var(--text-main) 45%, transparent); }
 	.bar.high > div { background: var(--danger); }
 
 	.address { display: flex; flex-direction: column; gap: 0.3rem; }

@@ -294,10 +294,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .title-premium {
-  background: linear-gradient(135deg, var(--title-gradient-from) 0%, var(--title-gradient-to) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  /* page titles in plain ink: the weight and size make the hierarchy, no gradient text */
+  color: var(--text-main);
   letter-spacing: -0.02em;
 }
 

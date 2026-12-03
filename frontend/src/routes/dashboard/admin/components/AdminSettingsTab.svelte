@@ -628,7 +628,7 @@
 		<h2 class="admin-section-title" id="gs-chat" data-gsection>
 			<span class="ss-icon"><Icon name="chat" size={16} /></span>
 			<span class="ss-title">{$t('admin_settings_section_chat')}</span>
-			<span class="ss-dot" class:on={publicChatConfig.enabled} title={$t('admin_public_chat_enable')}></span>
+			<span class="ss-state" class:on={publicChatConfig.enabled}><span class="ss-dot" aria-hidden="true"></span>{publicChatConfig.enabled ? $t('admin_settings_chat_state_on') : $t('admin_settings_chat_state_off')}</span>
 		</h2>
 		<!-- Public Chat & Anti-Spam Settings -->
 		<div class="sc glass sc-full sc-bare">
@@ -1189,7 +1189,7 @@
 	</div>
 	{:else if section === 'translations'}
 		<p class="translations-phone">{$t('admin_translations_desktop_only')}</p>
-		<div class="translations-desk"><AdminTranslations {toast} /></div>
+		<div class="translations-desk"><AdminTranslations {toast} onOpenPrompts={() => openPage('gi-prompts')} /></div>
 	{/if}
 	{#if section && nextPage}
 		<div class="page-next">
@@ -1293,13 +1293,13 @@
 	/* Queue */
 	.queue-stats-badges { display: flex; gap: 0.4rem; }
 	.queue-stat-badge { display: inline-flex; align-items: center; gap: 0.25rem; }
-	.queue-stat-badge { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; font-family: monospace; }
-	.queue-stat-badge.pending { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
-	.queue-stat-badge.active { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-	.queue-stat-badge.avg { background: rgba(99,102,241,0.12); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
+	.queue-stat-badge { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; background: var(--surface-sunken); border: 1px solid var(--glass-border); }
+	.queue-stat-badge.pending { color: color-mix(in srgb, var(--warning) 75%, var(--text-main)); }
+	.queue-stat-badge.active { color: color-mix(in srgb, var(--success) 75%, var(--text-main)); }
+	.queue-stat-badge.avg { color: var(--text-dim); }
 
 	/* RAG List */
-	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
+	.badge-count { font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums; }
 	/* editing a document: the list grows instead of scrolling inside itself; on a phone it never scrolls inside itself */
 	@media (max-width: 900px) { .rag-list { max-height: none; } }
 
@@ -1516,8 +1516,10 @@
 	.ss-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 	.admin-section-title { padding-right: 0.35rem; }
 	.ss-sum { margin-left: auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
-	.ss-dot { margin-left: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
-	.ss-dot.on { background: var(--success); opacity: 1; box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); }
+	/* the chat's state said in words next to its dot */
+	.ss-state { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-main); font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); }
+	.ss-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
+	.ss-state.on .ss-dot { background: var(--success); }
 	#gs-danger { scroll-margin-top: 4.5rem; }
 
 	/* the two team-scoring options sit side by side as compact choices */

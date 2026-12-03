@@ -31,7 +31,7 @@ Live control gathers what needs the organiser's attention during the LAN:
 * **Help calls**: escalations raised by the AI assistant. "View" opens the original conversation (or the player's latest one); otherwise "Message player" opens their private messages. "Resolved" and "Ignore" close the request.
 * **Players getting ready** (only when Alanbix is linked to a LANCommander server): who has installed the games of their tournaments, and who is stuck. See [LANCommander game server and Alanbix Pilote](lancommander.md).
 * **Match servers** (only when LANCommander has servers for a linked game): which game server runs which match, and the ready matches waiting for one. See the same page, "Game servers for the matches".
-* **Scores to enter**: current-round scores, entered in place; "View" opens the tournament.
+* **Scores to enter**: current-round scores, entered in place; "View" opens the tournament. As soon as two or more scores are typed, "Validate the N entered scores" sends them at once, handy at the end of a round.
 * **Quick moderation**: search a player, then the "⋯" button: mute chat (15 min, 30 min, 1 h, 24 h) or unmute, block the AI, message the player, or open their full profile in Player Management.
 * **Running tournaments**: progress of each tournament.
 

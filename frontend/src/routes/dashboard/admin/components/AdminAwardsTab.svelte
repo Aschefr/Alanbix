@@ -238,7 +238,7 @@
 	.list-sub { font-size: 0.875rem; color: var(--text-dim); }
 	.list-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--glass-border); }
 	.list-icon { width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); border-radius: var(--radius-lg); }
-	.badge-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; border: 1px solid var(--accent); }
+	.badge-count { font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums; }
 	.compact-label { font-size: 0.85rem; font-weight: 600; color: var(--text-dim);  margin: 0; }
 	/* the winner's pseudo exactly as written (no forced capitals), and "nobody yet" as plain grey text */
 	.status-pill-sm { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.875rem; font-weight: 700; }

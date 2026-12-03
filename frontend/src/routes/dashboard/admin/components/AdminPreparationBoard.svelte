@@ -111,7 +111,7 @@
 	.pb-counts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 	.pb-count { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; color: var(--text-dim); background: var(--hover-tint); }
 	.pb-count-label { font-weight: 600; }
-	.pb-count.state-blocked { color: #fff; background: var(--danger); }
+	.pb-count.state-blocked { color: #fff; background: #dc2626; }
 	.pb-count.state-running { color: var(--accent); background: var(--accent-soft); }
 	.pb-count.state-ready { color: var(--success); background: rgba(16, 185, 129, 0.12); }
 	.pb-empty { margin: 0; color: var(--text-dim); font-size: 0.9rem; }

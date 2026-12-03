@@ -101,7 +101,7 @@
 		<div class="inst-main">
 			<input type="text" class="inst-name-input" bind:value={inst.label} onchange={onsave} placeholder="{$t('admin_settings_instances_gpu_placeholder')}" />
 			<div class="inst-meta">
-				<input type="text" class="inst-url-input" bind:value={inst.url} onchange={onsave} placeholder="http://..." /><!-- i18n-ignore -->
+				<input type="text" class="inst-url-input" bind:value={inst.url} onchange={onsave} placeholder="http://..." title={inst.url} aria-label={inst.url || undefined} /><!-- i18n-ignore -->
 				<select bind:value={inst.model} onchange={onsave} class="inst-model-select">
 					<option value="">{$t('admin_ai_model_placeholder')}</option>
 					{#each choices(inst, status) as mName}
@@ -119,7 +119,7 @@
 					<span class="inst-ping">{status.latency_ms}ms</span>
 				{/if}
 				{#if status?.avg_duration !== undefined && status?.avg_duration !== null}
-					<span class="inst-ping" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border-color: rgba(139, 92, 246, 0.35);"><Icon name="clock" size={11} /> {status.avg_duration}s</span>
+					<span class="inst-ping avg"><Icon name="clock" size={11} /> {status.avg_duration}s</span>
 				{/if}
 			</div>
 		</div>
@@ -151,17 +151,18 @@
 	.reorder-btn:disabled { opacity: 0.15; cursor: default; }
 	.inst-status { font-size: 0.75rem; }
 	.status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
-	.status-dot.on { background: var(--success); box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); }
+	.status-dot.on { background: var(--success); }
+	.inst-ping.avg { color: var(--text-dim); }
 	.inst-main { flex: 1; min-width: 0; }
 	.inst-name-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--glass-border); color: var(--text-main); font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0; }
 	.inst-name-input:focus { border-color: var(--accent); outline: none; }
 	.inst-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
 	.inst-key { display: inline-flex; align-items: center; gap: 0.25rem; flex: 0 1 190px; min-width: 120px; }
 	.inst-key-input { flex: 1; min-width: 0; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.75rem; }
-	.inst-url-input { flex: 1; min-width: 80px; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.75rem; font-family: monospace; }
+	.inst-url-input { flex: 1; min-width: 80px; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.8125rem; font-family: var(--font-mono, monospace); }
 	.inst-model-select { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-main); font-size: 0.75rem; max-width: 120px; min-width: 80px; }
 	.inst-model-select option { background: var(--bg-secondary); color: var(--text-main); }
-	.inst-ping { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: #10b981; font-weight: 700; padding: 0.1rem 0.35rem; background: rgba(16,185,129,0.1); border-radius: 4px; }
+	.inst-ping { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: color-mix(in srgb, var(--success) 75%, var(--text-main)); font-weight: 700; padding: 0.1rem 0.35rem; background: var(--surface-sunken); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
 	.inst-actions { display: flex; align-items: center; gap: 0.3rem; }
 	.inst-btn-mini { background: var(--hover-tint); border: 1px solid var(--glass-border); border-radius: 6px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.75rem; transition: all 0.15s; }
 	.inst-btn-mini:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); border-color: var(--accent); }
