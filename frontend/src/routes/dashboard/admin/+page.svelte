@@ -68,9 +68,12 @@
 	$: if (typeof window !== 'undefined' && urlReady) {
 		const url = new URL(window.location.href);
 		const want = activeTab === 'settings' && settingsSection ? settingsSection : null;
-		if ((url.searchParams.get('section') || null) !== want) {
+		// a "tab=settings" left behind would reopen Settings on F5 from another tab
+		const staleTab = activeTab !== 'settings' && url.searchParams.get('tab') === 'settings';
+		if ((url.searchParams.get('section') || null) !== want || staleTab) {
 			if (want) { url.searchParams.set('tab', 'settings'); url.searchParams.set('section', want); }
 			else url.searchParams.delete('section');
+			if (staleTab) url.searchParams.delete('tab');
 			url.searchParams.delete('subtab');
 			replaceState(url, {});
 		}
