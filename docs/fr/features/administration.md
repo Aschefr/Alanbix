@@ -27,17 +27,19 @@ La progression est enregistrée sur le serveur (`admin_setup`). L'administration
 
 ## 🎚️ Régie (onglet par défaut)
 
-La Régie rassemble ce qui demande l'attention de l'organisateur pendant la LAN :
+La Régie a deux colonnes. À gauche, **À traiter** : ce qui attend l'organisateur, le plus urgent en premier. Quand il n'y a rien, une seule ligne le dit.
 * **Appels à l'aide** : demandes d'escalade venues de l'assistant IA. « Voir » ouvre la conversation d'origine (ou la plus récente du joueur) ; à défaut, « Écrire au joueur » ouvre ses messages privés. « Résolu » et « Ignorer » clôturent la demande.
+* **Rappels** : les joueurs bloqués à l'installation et les matchs prêts qui attendent un serveur, chacun sur une ligne ; « Voir » descend jusqu'au bloc concerné à droite.
+* **Matchs à saisir**, groupés par tournoi en cours : le tour, le nombre de matchs joués et une barre d'avancement, puis les scores du tour, saisissables directement ; « Voir » ouvre le tournoi. Dès que deux scores ou plus sont tapés, « Valider les N scores saisis » les envoie d'un coup, pratique en fin de tour.
+
+À droite, le suivi :
 * **Préparation des joueurs** (seulement si Alanbix est relié à un serveur LANCommander) : qui a installé les jeux de ses tournois, et qui est bloqué. Voir [Serveur de jeux LANCommander et Alanbix Pilote](lancommander.md).
 * **Serveurs de match** (seulement si LANCommander a des serveurs pour un jeu relié) : quel serveur de jeu fait tourner quel match, et les matchs prêts qui en attendent un. Voir la même page, « Serveurs de jeu pour les matchs ».
-* **Matchs à saisir** : scores du tour en cours, saisissables directement ; « Voir » ouvre le tournoi concerné. Dès que deux scores ou plus sont tapés, « Valider les N scores saisis » les envoie d'un coup, pratique en fin de tour.
-* **Modération rapide** : recherche d'un joueur puis bouton « ⋯ » : couper le chat (15 min, 30 min, 1 h, 24 h) ou le rétablir, bloquer l'IA, écrire au joueur, ou ouvrir sa fiche complète dans Gestion Joueurs.
-* **Tournois en cours** : progression de chaque tournoi.
+* **Joueurs** : la liste des joueurs dont le chat public est coupé, et une recherche ; un clic sur un joueur ouvre sa fiche (voir plus bas).
 
 ![Régie](../../../screenshots/fr/admin_regie.png)
 
-Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois et jeux**, **Joueurs**, **Conversations IA** et **Prix et distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre (le reste de l'appli reste bleu). Les avertissements y sont en orange.
+Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent pendant la LAN : **Tournois et jeux**, **Joueurs**, **Conversations IA** et **Prix et distinctions**. À droite, séparés par un filet, ceux qui servent à préparer ou à réparer : **Réglages** et **Diagnostic**. La barre d'onglets reste en haut de l'écran pendant qu'on fait défiler la page. L'ambre est la couleur de l'administration : l'onglet et la page ouverts, les boutons, les liens et les interrupteurs y sont ambre, fenêtres comprises (le reste de l'appli reste bleu). Les avertissements y sont en orange.
 
 ---
 
@@ -46,9 +48,13 @@ Les onglets sont rangés par usage. Après la Régie viennent ceux qui servent p
 Accessible via l'onglet **Administration › Joueurs**.
 
 ### Actions Individuelles
-* **Création manuelle** : L'administrateur peut enregistrer un joueur directement via le formulaire en définissant son pseudo, mot de passe initial, et équipe.
-* **Édition & Réinitialisation** : Possibilité de modifier le pseudo, de réinitialiser le mot de passe d'un participant (en cas d'oubli), d'éditer son nom d'équipe globale, ou de lui attribuer les privilèges d'administrateur.
-* **Modération IA** : L'administrateur peut révoquer l'accès à l'assistant IA pour un joueur s'il en abuse (ce qui masque le chat IA de son interface).
+* **Création manuelle** : **Ajouter un joueur** ouvre une fenêtre : pseudo, mot de passe initial et équipe.
+* **Fiche joueur** : un clic sur la ligne d'un joueur (ou sur **Gérer**) ouvre sa fiche, la même que depuis la Régie. Elle a trois parties :
+  * **Profil**, enregistré avec le bouton **Enregistrer** : pseudo, équipe, place, points, droits d'administrateur, accès à l'assistant IA (le couper masque le chat IA de son interface), et suppression de l'avatar ;
+  * **Actions immédiates**, appliquées sans enregistrer : couper le chat public (15 min, 30 min, 1 h, 24 h) ou le rétablir, réinitialiser le mot de passe (en cas d'oubli), écrire au joueur ;
+  * **Supprimer le joueur**, avec une confirmation. Un compte administrateur ne se supprime pas : retirez-lui d'abord ses droits.
+
+  Votre propre compte ne se modifie pas ici, mais depuis votre profil.
 
 ![Gestion des Joueurs](../../../screenshots/fr/admin_players.png)
 
@@ -62,7 +68,7 @@ Pour valider le bon fonctionnement des brackets de tournoi ou de la messagerie s
 ## 🎮 Bibliothèque de Jeux (SearXNG Proxy)
 
 Pour associer une image et un règlement aux tournois, les administrateurs gèrent un catalogue local de jeux.
-* **Création d'un Jeu** : Allez dans **Administration › Tournois et jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**. (Dans le même onglet, la liste des tournois prend toute la largeur ; le formulaire de création s'ouvre avec **Créer un tournoi**.)
+* **Création d'un Jeu** : Allez dans **Administration › Tournois et jeux**, section **Bibliothèque**, puis **Ajouter un Jeu**. (Dans le même onglet, la liste des tournois prend toute la largeur ; **Créer un tournoi** ouvre l'assistant de création dans une fenêtre. La fermer garde ce qui a été rempli.)
 * **Recherche de jaquette automatique** : Pour éviter d'avoir à télécharger et héberger vous-même l'image d'un jeu, saisissez le nom du jeu et cliquez sur le bouton Loupe de recherche. Le serveur interroge en arrière-plan un moteur SearXNG (proxy local) pour récupérer l'image officielle et l'enregistrer localement dans `/app/data/game_images/` (volume persistant) afin de garantir l'offline-first de la LAN.
 * **Upload manuel** : L'administration permet également de téléverser une image de couverture directement depuis le disque dur du PC de l'administrateur, qui sera stockée de manière persistante.
 

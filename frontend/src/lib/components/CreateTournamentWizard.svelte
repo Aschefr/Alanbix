@@ -375,7 +375,7 @@
 	}
 	.graphic-card svg { width: 36px; height: 36px; stroke: currentColor; opacity: 0.6; transition: all 0.2s; }
 	.graphic-card span { font-size: 0.8125rem; font-weight: 600; }
-	.graphic-card:hover { border-color: rgba(59, 130, 246, 0.4); color: var(--text-main); }
+	.graphic-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--text-main); }
 	.graphic-card:hover svg { opacity: 0.9; }
 	.graphic-card.active {
 		background: var(--accent-soft);
@@ -455,8 +455,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(59, 130, 246, 0.1);
-		border: 1px dashed rgba(59, 130, 246, 0.3);
+		background: var(--accent-soft);
+		border: 1px dashed color-mix(in srgb, var(--accent) 30%, transparent);
 		color: var(--accent);
 		border-radius: var(--radius-md);
 		cursor: pointer;
@@ -464,7 +464,7 @@
 		flex-shrink: 0;
 	}
 	.btn-add-game-inline:hover {
-		background: rgba(59, 130, 246, 0.2);
+		background: color-mix(in srgb, var(--accent) 20%, transparent);
 		border-style: solid;
 	}
 </style>

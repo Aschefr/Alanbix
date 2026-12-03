@@ -57,7 +57,6 @@
 	let settingsSection = isSettingsPage(urlSection) ? urlSection : phoneWidth ? null : (isSettingsPage(savedSection) ? savedSection : 'gs-event');
 	let urlReady = false; // the address is only rewritten once the one we arrived with has been read
 	let selectedConvId = null;
-	let playersInitialQuery = '';
 
 	let playersTabRef = null;
 	let conversationsTabRef = null;
@@ -199,26 +198,27 @@
 			<h1 class="title-premium page-title-icon"><span class="zone-icon"><Icon name="gear" size={22} /></span> {$t('admin_title')}</h1>
 			<span class="zone-label"><Icon name="shield-check" size={14} /> {$t('admin_zone_label')}</span>
 		</div>
-		<div class="tabs" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
-			<button class={activeTab === 'regie' ? 'active' : ''} on:click={() => activeTab = 'regie'}>
-				{$t('admin_tab_regie')}
-				{#if regiePending > 0}<span class="regie-badge">{regiePending}</span>{/if}
-			</button>
-			<button class={activeTab === 'tournaments' ? 'active' : ''} on:click={() => activeTab = 'tournaments'}>{$t('admin_tab_tournaments')}</button>
-			<button class={activeTab === 'players' ? 'active' : ''} on:click={() => { activeTab = 'players'; if (playersTabRef) playersTabRef.loadPlayers(); }}>{$t('admin_tab_players')}</button>
-			<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
-				{$t('admin_tab_chats')}
-				{#if adminUnreadConvsCount > 0}
-					<span class="tab-unread-badge">{adminUnreadConvsCount}</span>
-				{/if}
-			</button>
-			<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
-			<!-- set up before the LAN or repair: kept apart, after the tabs used during the event -->
-			<span class="tabs-sep" aria-hidden="true"></span>
-			<button class="tab-tool" class:active={activeTab === 'settings'} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
-			<button class="tab-tool" class:active={activeTab === 'diagnostics'} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
-		</div>
 	</header>
+	<!-- stays at the top of the screen while the page scrolls: switching tab never needs a scroll back up -->
+	<div class="tabs" class:fade-start={fadeStart} class:fade-end={fadeEnd} bind:this={tabsEl} on:scroll={updateFade}>
+		<button class={activeTab === 'regie' ? 'active' : ''} on:click={() => activeTab = 'regie'}>
+			{$t('admin_tab_regie')}
+			{#if regiePending > 0}<span class="regie-badge">{regiePending}</span>{/if}
+		</button>
+		<button class={activeTab === 'tournaments' ? 'active' : ''} on:click={() => activeTab = 'tournaments'}>{$t('admin_tab_tournaments')}</button>
+		<button class={activeTab === 'players' ? 'active' : ''} on:click={() => { activeTab = 'players'; if (playersTabRef) playersTabRef.loadPlayers(); }}>{$t('admin_tab_players')}</button>
+		<button class={activeTab === 'conversations' ? 'active' : ''} on:click={() => { activeTab = 'conversations'; if (conversationsTabRef) conversationsTabRef.loadAdminConversations(); }}>
+			{$t('admin_tab_chats')}
+			{#if adminUnreadConvsCount > 0}
+				<span class="tab-unread-badge">{adminUnreadConvsCount}</span>
+			{/if}
+		</button>
+		<button class={activeTab === 'awards' ? 'active' : ''} on:click={() => { activeTab = 'awards'; if (awardsTabRef) awardsTabRef.loadAwardsTab(); }}><Icon name="trophy" size={15} /> {$t('admin_tab_awards')}</button>
+		<!-- set up before the LAN or repair: kept apart, after the tabs used during the event -->
+		<span class="tabs-sep" aria-hidden="true"></span>
+		<button class="tab-tool" class:active={activeTab === 'settings'} on:click={() => activeTab = 'settings'}>{$t('admin_tab_settings')}</button>
+		<button class="tab-tool" class:active={activeTab === 'diagnostics'} on:click={() => activeTab = 'diagnostics'}>{$t('admin_tab_diagnostics')}</button>
+	</div>
 
 	{#if setupPending}
 		<div class="setup-banner" role="status">
@@ -236,11 +236,11 @@
 
 	<div class="tab-content animate-in">
 		{#if activeTab === 'regie'}
-			<AdminRegieTab {games} {tournaments} onReload={loadGamesAndTournaments} onOpenConversation={(id) => { selectedConvId = id; activeTab = 'conversations'; }} onOpenPlayer={(name) => { playersInitialQuery = name; activeTab = 'players'; }} {toast} />
+			<AdminRegieTab {games} {tournaments} onReload={loadGamesAndTournaments} onOpenConversation={(id) => { selectedConvId = id; activeTab = 'conversations'; }} {toast} />
 		{:else if activeTab === 'tournaments'}
 			<AdminTournamentsTab {games} {tournaments} onReload={loadGamesAndTournaments} {toast} />
 		{:else if activeTab === 'players'}
-			<AdminPlayersTab bind:this={playersTabRef} initialQuery={playersInitialQuery} {toast} />
+			<AdminPlayersTab bind:this={playersTabRef} {toast} />
 		{:else if activeTab === 'settings'}
 			<AdminSettingsTab bind:section={settingsSection} onDataReset={handleDataReset} {toast} />
 		{:else if activeTab === 'conversations'}
@@ -275,7 +275,8 @@
 	.zone-icon { display: inline-flex; color: var(--zone); }
 	.zone-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8125rem; font-weight: 600; color: var(--zone); }
 	/* first level of the administration: plain tabs, the active one underlined in the action blue */
-	.tabs { display: flex; width: 100%; max-width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--glass-border); border-radius: 0; background: none; flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; scrollbar-width: none; }
+	/* top: the page's own padding (1.5rem), so the strip sticks to the very top edge */
+	.tabs { position: sticky; top: -1.5rem; z-index: 20; margin-top: -0.75rem; background: var(--bg-primary); display: flex; width: 100%; max-width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--glass-border); border-radius: 0; flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; scrollbar-width: none; }
 	.tabs::-webkit-scrollbar { display: none; }
 	.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 44px; padding: 0 0.75rem; border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-weight: 600; border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s ease, box-shadow 0.15s ease; font-size: 0.875rem; font-family: var(--font-main); white-space: nowrap; flex-shrink: 0; }
 	.tabs button:hover:not(.active) { color: var(--text-main); }
@@ -324,7 +325,7 @@
 		.admin-view { gap: 0.75rem; }
 		.admin-view > header { flex-direction: column; align-items: stretch; gap: 0.5rem; }
 		.admin-view h1 { font-size: 1.35rem; margin: 0; }
-		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+		.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; top: var(--mobile-top-h, 52px); margin-top: -0.25rem; }
 		.tabs::-webkit-scrollbar { display: none; }
 		.tabs button { flex-shrink: 0; white-space: nowrap; padding: 0 0.7rem; }
 		/* the translation editor is for computers only */

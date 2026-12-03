@@ -180,7 +180,8 @@
 /* Administration pages: the organisers' workshop has its own action colour, amber, instead of the app's blue:
    filled buttons, links, toggles, chosen options, the focus ring, the active tab and page. Filled amber buttons
    take dark ink text (white on #fbbf24 is ~2:1). Warnings turn orange so "watch out" never reads as "act". */
-.section-admin {
+/* body:has() also reaches the windows attached to the page body (modals), outside the layout */
+.section-admin, body:has(.section-admin) {
   --zone: #fbbf24;
   --zone-soft: rgba(251, 191, 36, 0.14);
   --accent: #fbbf24;
@@ -192,7 +193,7 @@
   --warning: #fb923c;
 }
 
-[data-theme="light"] .section-admin {
+[data-theme="light"] .section-admin, [data-theme="light"] body:has(.section-admin) {
   --zone: #b45309;
   --zone-soft: rgba(180, 83, 9, 0.09);
   --accent: #b45309;

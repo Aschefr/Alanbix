@@ -151,7 +151,7 @@ Pour que les fonctionnalités soient exploitables, l'administrateur doit prépar
 
 ## 🏆 Étape 5 : Lancement du Premier Tournoi
 
-1. Allez dans **Administration › Tournois et jeux**, bloc **Créer un tournoi**.
+1. Allez dans **Administration › Tournois et jeux**, bouton **Créer un tournoi**.
 2. Suivez le wizard en 3 étapes :
    * **Général** : Nommez le tournoi, associez le jeu pré-configuré.
    * **Format** : Choisissez si c'est individuel ou en équipe (et définissez la taille de l'équipe).
