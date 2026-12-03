@@ -345,7 +345,7 @@ def get_points_history(db: Session = Depends(database.get_db), user: models.User
 def admin_list_users(db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
     """List all users with details for admin management."""
     users = db.query(models.User).all()
-    return [{"id": u.id, "username": u.username, "team_name": u.team_name, "is_admin": u.is_admin, "ia_blocked": u.ia_blocked or False, "seat_id": u.seat_id, "points": round(float(u.points), 1) if u.points is not None else 0, "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape, "is_online": u.is_online} for u in users]
+    return [{"id": u.id, "username": u.username, "team_name": u.team_name, "is_admin": u.is_admin, "ia_blocked": u.ia_blocked or False, "seat_id": u.seat_id, "points": round(float(u.points), 1) if u.points is not None else 0, "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape, "is_online": u.is_online, **u.public_chat_mute} for u in users]
 
 @router.put("/admin/users/{user_id}")
 async def admin_update_user(user_id: int, data: dict, db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
@@ -695,7 +695,7 @@ async def admin_reset_all(body: FullResetRequest, db: Session = Depends(database
     if body.keep_admins:
         db.query(models.User).update({
             models.User.points: 0, models.User.seat_id: None, models.User.team_name: None,
-            models.User.ia_blocked: False, models.User.public_chat_muted_until: None,
+            models.User.ia_blocked: False, models.User.public_chat_muted_until: None, models.User.public_chat_mute_minutes: None,
             models.User.ia_blocked_at: None, models.User.ia_unblocked_at: None,
         }, synchronize_session=False)
     db.commit()

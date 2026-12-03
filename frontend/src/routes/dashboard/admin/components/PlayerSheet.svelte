@@ -9,6 +9,7 @@
 	import { formatPoints, fmtPts } from '$lib/utils';
 	import Icon from '$lib/components/Icon.svelte';
 	import { monogram, monogramHue } from '$lib/monogram';
+	import { muteClock, muteEnd, muteLeft, muteTime } from '$lib/chatMute';
 
 	export let playerId;
 	export let players = [];        // the list the parent keeps fresh: this window follows it
@@ -18,7 +19,10 @@
 	export let onChanged = async () => {};
 
 	$: player = players.find(p => p.id === playerId);
-	$: muted = !!(player?.public_chat_muted_until && new Date(player.public_chat_muted_until) > new Date());
+	$: muteUntil = muteEnd(player, $muteClock);
+	$: muted = !!muteUntil;
+	// the length chosen lights its button; another one starts the mute again from now
+	$: mutedFor = muted ? player.public_chat_mute_minutes : null;
 
 	let meId = null;
 	let form = null;
@@ -40,7 +44,6 @@
 	$: isMe = player && meId === player.id;
 
 	const MUTE_OPTIONS = [[15, 'regie_mute_15'], [30, 'regie_mute_30'], [60, 'regie_mute_60'], [1440, 'regie_mute_day']];
-	const timeOf = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 	async function run(fn, okMsg) {
 		try {
@@ -163,17 +166,22 @@
 					<section class="ps-sec">
 						<h4>{$t('player_sheet_now')} <span class="ps-hint">{$t('player_sheet_now_hint')}</span></h4>
 						{#if !player.is_admin}
-							<div class="ps-row">
-								<span class="ps-row-label"><Icon name="volume-x" size={15} /> {muted ? $t('regie_muted_until', { time: timeOf(player.public_chat_muted_until) }) : $t('regie_mute_for')}</span>
-								<div class="ps-row-actions">
-									{#if muted}
-										<button class="btn-secondary ps-btn" on:click={() => setMute(0)}>{$t('admin_players_tooltip_unmute')}</button>
-									{:else}
+							<div class="ps-mute" class:on={muted}>
+								<div class="ps-row">
+									<span class="ps-row-label"><Icon name="volume-x" size={15} /> {$t('regie_mute_for')}</span>
+									<div class="ps-row-actions">
 										{#each MUTE_OPTIONS as [minutes, key]}
-											<button class="btn-secondary ps-btn" on:click={() => setMute(minutes, key)}>{$t(key)}</button>
+											<button class="btn-secondary ps-btn" class:ps-on={mutedFor === minutes} aria-pressed={mutedFor === minutes}
+												on:click={() => setMute(minutes, key)}>{$t(key)}</button>
 										{/each}
-									{/if}
+									</div>
 								</div>
+								{#if muted}
+									<div class="ps-mute-state">
+										<span class="ps-mute-left"><Icon name="clock" size={14} /> {$t('mute_left', { time: muteTime(muteUntil), left: muteLeft(muteUntil, $muteClock) })}</span>
+										<button class="btn-secondary ps-btn ps-unmute" on:click={() => setMute(0)}><Icon name="volume-2" size={14} /> {$t('admin_players_tooltip_unmute')}</button>
+									</div>
+								{/if}
 							</div>
 						{/if}
 						<form class="ps-row" on:submit|preventDefault={resetPassword}>
@@ -235,6 +243,14 @@
 	.ps-row-actions { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 	.ps-btn { padding: 0.35rem 0.75rem; font-size: 0.8125rem; white-space: nowrap; }
 	.ps-pwd { width: 9rem; padding: 0.35rem 0.6rem; font-size: 0.875rem; }
+	.ps-mute { display: flex; flex-direction: column; gap: 0.5rem; }
+	.ps-mute.on { margin: -0.4rem -0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-md); background: color-mix(in srgb, var(--warning) 8%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
+	.ps-btn.ps-on { background: color-mix(in srgb, var(--warning) 18%, transparent); border-color: var(--warning); color: var(--warning); }
+	/* the light theme forces its buttons with !important */
+	:global([data-theme="light"]) .ps-btn.ps-on { background: color-mix(in srgb, var(--warning) 18%, transparent) !important; border-color: var(--warning) !important; color: var(--warning) !important; }
+	.ps-mute-state { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; flex-wrap: wrap; }
+	.ps-mute-left { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; color: var(--warning); font-variant-numeric: tabular-nums; }
+	.ps-unmute { display: inline-flex; align-items: center; gap: 0.35rem; }
 	.ps-danger { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 	.btn-ghost-sm { display: inline-flex; align-items: center; gap: 0.35rem; background: none; border: none; padding: 0.3rem 0; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text-dim); cursor: pointer; }
 	.btn-ghost-sm:hover { color: var(--text-main); }

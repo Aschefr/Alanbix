@@ -4,7 +4,6 @@ import math
 import base64
 import time
 import uuid
-import datetime
 import asyncio
 from html import unescape
 from typing import Optional, List, Dict, Any
@@ -266,7 +265,7 @@ async def send_message(
             )
         else:
             # Auto-unmute expired
-            user.public_chat_muted_until = None
+            user.mute_public_chat(None)
             db.commit()
 
     content = payload.content.strip() if payload.content else ""
@@ -833,10 +832,7 @@ async def mute_user(
         raise HTTPException(status_code=404, detail="Joueur non trouvé.")
 
     duration_minutes = data.get("duration_minutes", 10)
-    if duration_minutes is None or duration_minutes <= 0:
-        target.public_chat_muted_until = None
-    else:
-        target.public_chat_muted_until = utcnow() + datetime.timedelta(minutes=duration_minutes)
+    target.mute_public_chat(duration_minutes)
 
     db.commit()
     await ws_manager.broadcast({"type": "users_updated"})
@@ -844,5 +840,5 @@ async def mute_user(
         "status": "ok",
         "user_id": target.id,
         "is_muted": target.public_chat_muted_until is not None,
-        "muted_until": target.public_chat_muted_until.isoformat() if target.public_chat_muted_until else None
+        "muted_until": target.public_chat_mute["public_chat_muted_until"]
     }

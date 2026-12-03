@@ -51,7 +51,7 @@ Accessible via l'onglet **Administration › Joueurs**.
 * **Création manuelle** : **Ajouter un joueur** ouvre une fenêtre : pseudo, mot de passe initial et équipe.
 * **Fiche joueur** : un clic sur la ligne d'un joueur (ou sur **Gérer**) ouvre sa fiche, la même que depuis la Régie. Elle a trois parties :
   * **Profil**, enregistré avec le bouton **Enregistrer** : pseudo, équipe, place, points, droits d'administrateur, accès à l'assistant IA (le couper masque le chat IA de son interface), et suppression de l'avatar ;
-  * **Actions immédiates**, appliquées sans enregistrer : couper le chat public (15 min, 30 min, 1 h, 24 h) ou le rétablir, réinitialiser le mot de passe (en cas d'oubli), écrire au joueur ;
+  * **Actions immédiates**, appliquées sans enregistrer : couper le chat public (15 min, 30 min, 1 h, 24 h) ; pendant la coupure, la durée choisie reste allumée, la fiche indique l'heure de fin et le temps restant (« Coupé jusqu'à 19:20, encore 15 min »), une autre durée la fait repartir de maintenant et **Rétablir le chat public** la lève ; dans la liste des joueurs, un badge montre le temps restant à côté du pseudo. Viennent ensuite : réinitialiser le mot de passe (en cas d'oubli), écrire au joueur ;
   * **Supprimer le joueur**, avec une confirmation. Un compte administrateur ne se supprime pas : retirez-lui d'abord ses droits.
 
   Votre propre compte ne se modifie pas ici, mais depuis votre profil.

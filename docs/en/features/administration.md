@@ -51,7 +51,7 @@ Accessible via the **Administration › Players** tab.
 * **Manual Creation**: **Add a player** opens a window: username, initial password and team.
 * **Player card**: clicking a player's row (or **Manage**) opens their card, the same one as from Live control. It has three parts:
   * **Profile**, saved with the **Save** button: username, team, seat, points, administrator rights, access to the AI assistant (cutting it hides the AI chat from their interface), and removing the avatar;
-  * **Immediate actions**, applied without saving: mute public chat (15 min, 30 min, 1 h, 24 h) or unmute, reset the password (in case it was forgotten), message the player;
+  * **Immediate actions**, applied without saving: mute public chat (15 min, 30 min, 1 h, 24 h); while it runs, the chosen length stays lit, the card shows its end and the time left ("Muted until 19:20, 15 min left"), another length restarts it from now and **Restore public chat** lifts it; in the players list, a badge shows the time left next to the username. Then: reset the password (in case it was forgotten), message the player;
   * **Delete the player**, with a confirmation. An administrator account cannot be deleted: remove its rights first.
 
   Your own account is not changed here, but from your profile.

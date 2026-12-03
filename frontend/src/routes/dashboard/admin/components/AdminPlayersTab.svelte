@@ -7,6 +7,7 @@
 	import { wsMessageStore } from '$lib/ws';
 	import Icon from '$lib/components/Icon.svelte';
 	import PlayerSheet from './PlayerSheet.svelte';
+	import { muteClock, muteEnd, muteLeft } from '$lib/chatMute';
 
 	export let toast = (msg, type) => {};
 
@@ -47,13 +48,14 @@
 		})
 		: searchedPlayers;
 	$: ariaSort = (key) => sortKey === key ? (sortDir === 1 ? 'ascending' : 'descending') : 'none';
-	const isMuted = (p) => p.public_chat_muted_until && new Date(p.public_chat_muted_until) > new Date();
 
 	let wsUnsub = null;
 	onMount(() => {
 		loadPlayers();
 		wsUnsub = wsMessageStore.subscribe(msg => {
 			if (!msg) return;
+			// a mute (from another admin or the assistant), a new name or team: the list follows
+			if (msg.type === 'users_updated') { loadPlayers(); return; }
 			if (msg.type === 'user_presence' && msg.user_id !== undefined) {
 				const p = allPlayers.find(x => x.id === msg.user_id);
 				if (p && p.is_online !== msg.is_online) {
@@ -157,8 +159,8 @@
 						{/if}
 						{#if p.is_admin}<span class="admin-badge" title={$t('role_admin')}><Icon name="crown" size={13} /></span>{/if}
 						{#if p.ia_blocked}<span class="ia-blocked-badge" title="{$t('admin_players_ia_blocked_tooltip')}"><Icon name="ban" size={14} /></span>{/if}
-						{#if isMuted(p)}
-							<span class="chat-muted-badge" title={$t('admin_players_muted_badge')}><Icon name="volume-x" size={14} /></span>
+						{#if muteEnd(p, $muteClock)}
+							<span class="chat-muted-badge" title={$t('admin_players_muted_badge')}><Icon name="volume-x" size={13} /> {muteLeft(muteEnd(p, $muteClock), $muteClock)}</span>
 						{/if}
 						</span><span class="pt-sub">{p.team_name || '—'} · {$fmtPts(p.points || 0)} {$t('common_pts')}</span></span>
 					</span>
@@ -276,7 +278,7 @@
 	.admin-avatar-small { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 1px solid var(--glass-border); }
 	.admin-avatar-small img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 	.ia-blocked-badge { display: inline-flex; color: var(--warning); margin-left: 0.3rem; }
-	.chat-muted-badge { display: inline-flex; color: var(--text-dim); margin-left: 0.2rem; }
+	.chat-muted-badge { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.2rem; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
 
 	.head-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
 	.online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); flex-shrink: 0; }
