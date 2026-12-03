@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.51.1] - 2026-12-03
+
+### 🐛 Fixes
+- **Administration: blank tab after Tournaments and games**: since 1.51.0, leaving the "Tournaments and games" tab left every next tab empty until a reload (the tournament creation window, moved to the page's end, made Svelte erase the following tab); the window now sits in a block of its own and is only built the first time it opens.
+- **Administration: F5 after Settings**: the address kept `?tab=settings` after leaving the Settings tab, so a reload from another tab reopened Settings.
+
 ## [1.51.0] - 2026-12-03
 
 ### ✨ Improvements
