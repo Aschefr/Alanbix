@@ -105,6 +105,30 @@
 	$: pendingCount = calls.length + toScore.length;
 	$: for (const item of toScore) if (!scoreDraft[item.key]) scoreDraft[item.key] = { a: '', b: '' };
 
+	// both scores typed: what "Validate the entered scores" sends in one go (end of a round)
+	const filled = (d) => d && d.a !== '' && d.b !== '' && d.a != null && d.b != null && !Number.isNaN(parseInt(d.a, 10)) && !Number.isNaN(parseInt(d.b, 10));
+	$: readyItems = toScore.filter(item => !item.ffa && filled(scoreDraft[item.key]));
+	let savingAll = false;
+	async function submitAllScores() {
+		savingAll = true;
+		let saved = 0, failed = 0;
+		for (const item of readyItems) {
+			const d = scoreDraft[item.key];
+			try {
+				await api.put(`/tournaments/${item.tr.id}/score`, { match_s: item.m.id.s, match_r: item.m.id.r, match_m: item.m.id.m, score: [parseInt(d.a, 10), parseInt(d.b, 10)] });
+				delete scoreDraft[item.key];
+				saved++;
+			} catch (e) {
+				failed++;
+			}
+		}
+		scoreDraft = scoreDraft;
+		savingAll = false;
+		if (saved) toast($t('regie_scores_saved_n', { n: saved }), 'success');
+		if (failed) toast($t('regie_scores_failed_n', { n: failed }), 'error');
+		await onReload();
+	}
+
 	async function submitScore(item) {
 		const d = scoreDraft[item.key] || {};
 		const a = parseInt(d.a, 10), b = parseInt(d.b, 10);
@@ -171,7 +195,7 @@
 								<button class="btn-secondary rg-btn" on:click={() => goto(`/dashboard/players?chat=${call.user_id}`)}>{$t('regie_message_player')}</button>
 							{/if}
 							<button class="btn-primary rg-btn" on:click={() => resolveCall(call.id)}>{$t('ai_call_admin_resolve_btn')}</button>
-							<button class="rg-link" on:click={() => dismissCall(call.id)}>{$t('ai_call_admin_dismiss_btn')}</button>
+							<button class="btn-secondary rg-btn" on:click={() => dismissCall(call.id)}>{$t('ai_call_admin_dismiss_btn')}</button>
 						</div>
 					</li>
 				{/each}
@@ -220,6 +244,11 @@
 					</li>
 				{/each}
 			</ul>
+			{#if readyItems.length >= 2}
+				<div class="rg-all">
+					<button class="btn-primary" type="button" disabled={savingAll} on:click={submitAllScores}><Icon name="check" size={15} /> {$t('regie_validate_all', { n: readyItems.length })}</button>
+				</div>
+			{/if}
 		{/if}
 	</section>
 
@@ -283,13 +312,15 @@
 </div>
 
 <style>
+	.rg-all { display: flex; justify-content: flex-end; padding-top: 0.25rem; }
+	.rg-all .btn-primary { display: inline-flex; align-items: center; gap: 0.4rem; }
 	.regie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 	.rg-block { padding: 1rem 1.1rem; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 	.rg-block.alert { border-color: var(--danger); }
 	.rg-block header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 	.rg-block h2 { font-size: var(--fs-section); display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
-	.rg-count { font-size: 0.78rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; }
-	.rg-count.alert { color: #fff; background: var(--danger); }
+	.rg-count { font-size: 0.78rem; font-weight: 700; color: var(--text-dim); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; font-variant-numeric: tabular-nums; }
+	.rg-count.alert { color: #fff; background: #dc2626; }
 	.rg-empty { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
 	.rg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; max-height: 420px; overflow-y: auto; }
 	.rg-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--glass-border); }
@@ -313,6 +344,6 @@
 	.rg-progress { display: flex; flex-direction: column; gap: 0.35rem; }
 	.rg-progress-top { display: flex; justify-content: space-between; gap: 0.75rem; }
 	.rg-bar { height: 6px; border-radius: var(--radius-sm); background: var(--surface-sunken); overflow: hidden; }
-	.rg-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+	.rg-bar span { display: block; height: 100%; background: color-mix(in srgb, var(--text-main) 45%, transparent); border-radius: inherit; }
 	@media (max-width: 1100px) { .regie { grid-template-columns: 1fr; } }
 </style>

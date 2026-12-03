@@ -60,7 +60,7 @@ Depuis leur page Profil, les joueurs peuvent uploader leur propre avatar. Un min
 
 ## 🎁 Le Système de Distinctions Automatiques (Awards)
 
-À chaque clôture de tournoi, le serveur recalcule 12 distinctions à partir de toutes les données de la LAN (table `awards`). Elles se consultent dans **Administration › Prix & Distinctions**, où **Envoyer les prix aux joueurs** les notifie aux gagnants et les affiche sur leur profil.
+À chaque clôture de tournoi, le serveur recalcule 12 distinctions à partir de toutes les données de la LAN (table `awards`). Elles se consultent dans **Administration › Prix et distinctions**, où **Envoyer les prix aux joueurs** les notifie aux gagnants et les affiche sur leur profil.
 
 ![Prix et distinctions](../../../screenshots/fr/admin_awards.png)
 

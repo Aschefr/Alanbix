@@ -112,7 +112,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 - États : **Vert Victoire** (#22c55e / #16a34a), **Rouge Alerte** (#ef4444 / #dc2626).
 
 ### Named Rules
-**La Règle du Liquide Unique.** Une seule couleur d'action par espace : le bleu côté joueurs, l'ambre dans l'administration. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil. En administration, les avertissements passent à l'orange (#fb923c sombre / #c2410c clair) pour qu'« attention » ne se lise jamais « agir », et les états gardent leurs couleurs du côté joueurs (« Ouvert » en bleu).
+**La Règle du Liquide Unique.** L'ambre (comme le bleu côté joueurs) ne colore que ce qui se clique ou dit « où je suis » : jamais une barre de progression, un compteur ou une colonne de chiffres, qui restent à l'encre. Une seule couleur d'action par espace : le bleu côté joueurs, l'ambre dans l'administration. Un bouton principal par zone ; le violet ne déclenche jamais d'action, il attire seulement l'œil. En administration, les avertissements passent à l'orange (#fb923c sombre / #c2410c clair) pour qu'« attention » ne se lise jamais « agir », et les états gardent leurs couleurs du côté joueurs (« Ouvert » en bleu).
 
 **La Règle de la Lueur Unique.** Une seule chose luit dans l'appli : la fiole de l'écran de connexion. Panneaux, boutons, badges et textes sont mats.
 
@@ -127,7 +127,7 @@ Palette froide ardoise + bleu, déclinée en deux luminosités qui partagent les
 
 ### Hierarchy
 Une seule échelle, en variables dans `app.css` ; chaque page s'y réfère au lieu de fixer ses propres tailles.
-- **Titre de page** `--fs-page` (700, 1.625rem ; 1.375rem sur mobile) : un seul `h1` par page ; `title-premium` y ajoute le dégradé blanc → brume (sombre) ou encre → bleu (clair).
+- **Titre de page** `--fs-page` (700, 1.625rem ; 1.375rem sur mobile) : un seul `h1` par page ; `title-premium` le met à l'encre, sans dégradé (le texte en dégradé est proscrit).
 - **Titre de section** `--fs-section` (700, 1.0625rem) : en-têtes de blocs (« Mes matchs », « Appels à l'aide »).
 - **Sous-section / onglets** `--fs-sub` (600–700, 0.875rem) : sous-titres, onglets internes.
 - **Menu latéral** `--fs-nav` (600, 0.9375rem) : la page active a un fond bleu léger et le texte en bleu, sans trait sur le côté.

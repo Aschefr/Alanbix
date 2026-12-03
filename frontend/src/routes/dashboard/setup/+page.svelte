@@ -227,8 +227,9 @@
 
 			<footer class="panel-foot">
 				{#if step.id === 'recap'}
-					<button class="btn-secondary" on:click={() => finish('/dashboard/admin')}>{$t('setup_finish')}</button>
-					<button class="btn-primary" on:click={() => finish('/dashboard/welcome')}>{$t('setup_join_too')}</button>
+					<!-- finishing is the step's action; also taking part is the side door -->
+					<button class="btn-secondary" on:click={() => finish('/dashboard/welcome')}>{$t('setup_join_too')}</button>
+					<button class="btn-primary" on:click={() => finish('/dashboard/admin')}>{$t('setup_finish')}</button>
 				{:else}
 					{#if index > 0}
 						<button class="btn-quiet" on:click={() => goTo(SETUP_STEPS[index - 1].id)}><Icon name="chevron-left" size={16} /> {$t('setup_back')}</button>
@@ -309,7 +310,7 @@
 		.rail { display: none; }
 		.progress-line { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--text-dim); }
 		.bar { height: 4px; border-radius: 2px; background: var(--glass-border); overflow: hidden; }
-		.bar div { height: 100%; background: var(--accent-solid); transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+		.bar div { height: 100%; background: color-mix(in srgb, var(--text-main) 45%, transparent); transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 		.panel { padding: 1.1rem; gap: 1.1rem; }
 		.panel-icon { width: 38px; height: 38px; }
 		.panel-head h2 { font-size: 1.15rem; }

@@ -143,7 +143,7 @@ Allez dans **Administration › Réglages**. Les modifications y sont enregistr�
 
 Pour que les fonctionnalités soient exploitables, l'administrateur doit préparer l'environnement :
 
-1. **Ajout de Jeux** : Dans **Administration › Tournois & Jeux**, section **Bibliothèque**, cliquez sur **Ajouter un Jeu**. Utilisez la recherche SearXNG intégrée pour télécharger automatiquement les jaquettes de jeux directement sur votre serveur pour l'offline-first.
+1. **Ajout de Jeux** : Dans **Administration › Tournois et jeux**, section **Bibliothèque**, cliquez sur **Ajouter un Jeu**. Utilisez la recherche SearXNG intégrée pour télécharger automatiquement les jaquettes de jeux directement sur votre serveur pour l'offline-first.
 2. **Dessin de la Salle** : Ouvrez la page **Plan Salle**, puis **Éditer** : ajoutez les tables (avec leurs sièges) et les éléments (porte, bar, toilettes, borne Wi-Fi…), déplacez-les, puis **Sauvegarder**. Les joueurs pourront ensuite cliquer sur ces sièges pour réserver leur emplacement physique dans la pièce.
 3. **Activation de l'IA** : Dans **Administration › Réglages › Assistant IA › Serveurs**, ajoutez l'URL de votre instance Ollama ou compatible OpenAI (ex : `http://192.168.1.100:11434` pour Ollama, ou `http://192.168.1.100:8080/v1` pour OpenAI/LocalAI), assignez-lui un modèle et vérifiez son statut.
 
@@ -151,7 +151,7 @@ Pour que les fonctionnalités soient exploitables, l'administrateur doit prépar
 
 ## 🏆 Étape 5 : Lancement du Premier Tournoi
 
-1. Allez dans **Administration › Tournois & Jeux**, bloc **Créer un tournoi**.
+1. Allez dans **Administration › Tournois et jeux**, bloc **Créer un tournoi**.
 2. Suivez le wizard en 3 étapes :
    * **Général** : Nommez le tournoi, associez le jeu pré-configuré.
    * **Format** : Choisissez si c'est individuel ou en équipe (et définissez la taille de l'équipe).

@@ -449,6 +449,7 @@
 	.pt-sort-ic { display: inline-flex; opacity: 0; }
 	.pt-sort:hover .pt-sort-ic, .pt-sort-ic.on { opacity: 1; color: var(--accent); }
 	.pt-pts .pt-sort { justify-content: center; width: 100%; }
+	.pt-header .pt-pts { color: inherit; }
 	.pt-who { display: flex; flex-direction: column; min-width: 0; }
 	.pt-nameline { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
 	.pt-sub { display: none; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -456,7 +457,7 @@
 	.pt-id { width: 36px; flex-shrink: 0; color: var(--text-muted); font-size: 0.8rem; }
 	.pt-name { flex: 3; min-width: 0; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
 	.pt-team { flex: 2; min-width: 0; color: var(--text-dim); }
-	.pt-pts { width: 170px; flex-shrink: 0; text-align: center; font-weight: 800; color: var(--accent); }
+	.pt-pts { width: 170px; flex-shrink: 0; text-align: center; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
 	.pt-actions { width: 240px; flex-shrink: 0; display: flex; gap: 0.3rem; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
 	.admin-badge { display: inline-flex; align-items: center; padding: 0.15rem 0.35rem; background: rgba(234,179,8,0.15); color: #eab308; border-radius: 6px; }
 	.pt-search { width: 260px; padding: 0.45rem 0.7rem; font-size: 0.875rem; border-radius: var(--radius-md); }
@@ -483,7 +484,7 @@
 	.btn-warning-sm:hover { background: color-mix(in srgb, var(--warning) 35%, transparent); }
 	.mb-3 { margin-bottom: 0.75rem; }
 	.mb-4 { margin-bottom: 1rem; }
-	.t-count { font-size: 0.75rem; background: var(--accent-soft); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: var(--radius-sm); font-weight: 800; border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent); }
+	.t-count { font-size: 0.75rem; background: var(--surface-sunken); color: var(--text-dim); padding: 0.1rem 0.5rem; border-radius: var(--radius-sm); font-weight: 700; border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums; }
 	.p-8 { padding: 1.5rem; }
 	.gap-2 { gap: 0.5rem; }
 	.btn-sm { font-size: 0.7rem; padding: 0.35rem 0.7rem; border-radius: var(--radius-md); font-weight: 700; white-space: nowrap; }

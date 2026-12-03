@@ -274,7 +274,7 @@
 	.tabs button.active { color: var(--text-main); box-shadow: inset 0 -2px 0 var(--zone); font-weight: 700; }
 	.tabs-sep { flex: 0 0 auto; width: 1px; align-self: center; height: 1.25rem; margin: 0 0.35rem 0 auto; background: var(--glass-border); }
 	.tabs button.tab-tool:not(.active) { color: var(--text-muted); }
-	.tab-unread-badge { margin-left: 0.15rem; min-width: 1.25rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: var(--success); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
+	.tab-unread-badge { margin-left: 0.15rem; min-width: 1.25rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: #15803d; color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
 
 	/* Toast System */
 	.toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 10000; display: flex; flex-direction: column; gap: 0.75rem; pointer-events: none; }
@@ -309,7 +309,7 @@
 		.setup-banner-icon { display: none; }
 		.setup-banner-actions { width: 100%; justify-content: flex-end; }
 	}
-	.regie-badge { background: var(--danger); color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; margin-left: 0.3rem; }
+	.regie-badge { background: #dc2626; color: #fff; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; font-size: 0.75rem; font-weight: 700; margin-left: 0.3rem; }
 	/* Phone: title above, tabs as one horizontally scrollable strip */
 	@media (max-width: 900px) {
 		.admin-view { gap: 0.75rem; }
