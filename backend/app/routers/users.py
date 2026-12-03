@@ -363,7 +363,14 @@ async def admin_update_user(user_id: int, data: dict, db: Session = Depends(data
     if "team_name" in data:
         target.team_name = data["team_name"].strip() if data["team_name"] else None
     if "seat_id" in data:
-        target.seat_id = data["seat_id"].strip() if data["seat_id"] else None
+        seat_id = data["seat_id"].strip() if data["seat_id"] else None
+        if seat_id and seat_id != target.seat_id:
+            # Never two players on one seat: the room map is where an admin swaps or replaces
+            occupant = db.query(models.User).filter(models.User.seat_id == seat_id, models.User.id != target.id).first()
+            if occupant:
+                raise HTTPException(status_code=409, detail={"code": "seat_taken", "seat": seat_id, "occupant": occupant.username,
+                                                             "message": f"Seat {seat_id} is taken by {occupant.username}"})
+        target.seat_id = seat_id
     if "points" in data:
         try:
             target.points = round(float(data["points"]), 1)

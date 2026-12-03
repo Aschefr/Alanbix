@@ -933,6 +933,7 @@
   "admin_players_modal_no_team": "No team",
   "admin_players_modal_seat": "Seat",
   "admin_players_modal_no_seat": "No seat",
+  "admin_player_seat_taken": "Seat {seat} is already taken by {name}. To swap or replace, use the room map.",
   "admin_players_modal_points": "Cumulative Points",
   "admin_players_modal_block_ai": "Cut off access to the assistant and @Alanbix",
   "admin_players_modal_new_pwd": "New Password",

@@ -933,6 +933,7 @@
   "admin_players_modal_no_team": "Aucune équipe",
   "admin_players_modal_seat": "Place",
   "admin_players_modal_no_seat": "Aucune place",
+  "admin_player_seat_taken": "La place {seat} est déjà prise par {name}. Pour échanger ou remplacer, passez par le plan de salle.",
   "admin_players_modal_points": "Points cumulés",
   "admin_players_modal_block_ai": "Couper l'accès à l'assistant et à @Alanbix",
   "admin_players_modal_new_pwd": "Nouveau mot de passe",

@@ -9,7 +9,7 @@
 
 ### 🐛 Fixes
 - **Administration: a muted player looked unmuted**: the players list and card never showed a mute (the list did not receive it, and its end, sent in UTC without a zone, was read as local time, so in France a 15 min mute looked over at once). While a player is muted, their card now lights the length chosen, shows "Muted until 19:20, 15 min left" counting down by itself and a "Restore public chat" button; the list shows the time left next to the username, and follows a mute made by another admin or the assistant without a reload.
-- **Room map: two players on one seat**: a player could take a seat someone else already held (two clicks at once, or a map not yet refreshed); the server now refuses it, and an admin moving a player onto a taken seat has to choose between swapping and replacing.
+- **Room map: two players on one seat**: a player could take a seat someone else already held (two clicks at once, or a map not yet refreshed); the server now refuses it, and an admin moving a player onto a taken seat has to choose between swapping and replacing. The seat field of the administration's player card is refused the same way, with a message naming who holds the seat.
 - **Tournaments: winner checkbox off-centre on hover**: in score-less (win/lose) matches, the box swapped a text glyph for an emoji on hover, which widened the button and pushed the tick to one side; it is now a small empty box at rest that smoothly grows on hover to the size of the result badge, with a centred tick icon and a border that stays visible in the dark theme.
 - **Tournaments: result badges as icons**: once a win/lose match is played, its badges show the app's line icons (trophy, dash for a draw, cross) instead of emojis, at the same size as the checkbox.
 
