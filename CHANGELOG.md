@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.52.0] - 2026-12-03
 
 ### ✨ Improvements
 - **Room map: drag and drop for admins**: an admin drags a seated player onto another seat (a long press then a slide on a phone): onto a free seat they move, onto a taken one the two players swap at once. Under the map, "Players to seat" lists everyone without a seat; dragged (or clicked, then a seat clicked) onto a taken seat, one of them first asks "Replace X with Y?" and the occupant goes back to the list. Dropping a seated player on that bar frees their seat. The ⚙ badge and the assignment panel are gone.
