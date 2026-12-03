@@ -2,7 +2,6 @@
 
 Who may sanction whom is checked here, never left to the model. Split out of ia_tools.py.
 """
-import datetime
 import json
 
 from .clock import utcnow
@@ -60,7 +59,7 @@ def _tool_block_user_from_ia(db, models, args: dict, user_id: int) -> str:
     muted_minutes = 0
     if args.get("ban") is True and caller.is_admin and user.id != caller.id:
         muted_minutes = BAN_MUTE_MINUTES
-        user.public_chat_muted_until = utcnow() + datetime.timedelta(minutes=muted_minutes)
+        user.mute_public_chat(muted_minutes)
 
     from .routers.notifications import localized_text
     params = {"username": user.username, "reason": reason.rstrip(".")}
@@ -125,7 +124,7 @@ def _tool_mute_player_in_public_chat(db, models, args: dict, user_id: int) -> st
     except (TypeError, ValueError):
         minutes = MUTE_DEFAULT_MINUTES
     minutes = max(1, min(minutes, MUTE_MAX_MINUTES))
-    target.public_chat_muted_until = utcnow() + datetime.timedelta(minutes=minutes)
+    target.mute_public_chat(minutes)
     db.commit()
 
     _broadcast_users_updated()

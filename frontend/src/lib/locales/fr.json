@@ -1442,6 +1442,7 @@
   "regie_mute_60": "1 h",
   "regie_mute_day": "24 h",
   "regie_muted_until": "Chat public coupé jusqu'à {time}",
+  "mute_left": "Coupé jusqu'à {time}, encore {left}",
   "map_empty_title": "Le plan de la salle n'est pas encore dessiné.",
   "map_empty_player": "Les organisateurs le préparent : revenez un peu plus tard pour choisir votre place.",
   "map_empty_admin": "Ajoutez des tables et des postes pour que les joueurs puissent choisir leur place.",

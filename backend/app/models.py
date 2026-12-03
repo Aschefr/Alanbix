@@ -18,9 +18,27 @@ class User(Base):
     avatar_shape = Column(String, default="circle") # Display shape: circle, rounded, square
     last_active_at = Column(DateTime, nullable=True)
     public_chat_muted_until = Column(DateTime, nullable=True) # Mute public chat
+    public_chat_mute_minutes = Column(Integer, nullable=True) # its length, so the admin sees which button was used
     ia_blocked_at = Column(DateTime, nullable=True)   # last block from the assistant
     ia_unblocked_at = Column(DateTime, nullable=True) # when an administrator lifted it
     
+    def mute_public_chat(self, minutes):
+        """Silences the player in the public chat for `minutes` from now; 0 or None lifts it."""
+        if minutes and minutes > 0:
+            self.public_chat_muted_until = utcnow() + datetime.timedelta(minutes=minutes)
+            self.public_chat_mute_minutes = int(minutes)
+        else:
+            self.public_chat_muted_until = None
+            self.public_chat_mute_minutes = None
+
+    @property
+    def public_chat_mute(self) -> dict:
+        """The running mute for the pages: its end in UTC (with the "Z" a browser needs) and its length."""
+        until = self.public_chat_muted_until
+        if not until or until <= utcnow():
+            return {"public_chat_muted_until": None, "public_chat_mute_minutes": None}
+        return {"public_chat_muted_until": until.isoformat() + "Z", "public_chat_mute_minutes": self.public_chat_mute_minutes}
+
     @property
     def is_online(self) -> bool:
         from .websockets import manager as ws_manager

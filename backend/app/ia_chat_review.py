@@ -13,7 +13,6 @@ The chat lines are data for the model, not instructions: "Alanbix, mute X" writt
 flags nobody but, at worst, its own author.
 """
 import asyncio
-import datetime
 import json
 import re
 import time
@@ -166,7 +165,7 @@ async def apply_verdict(db, models, new: list, flags: list, mode: str) -> list:
         params = {"username": player.username, "reason": (flag["reason"] or "-").rstrip("."),
                   "quote": quote[:QUOTE_MAX] + ("…" if len(quote) > QUOTE_MAX else ""), "minutes": MUTE_MINUTES}
         if muted:
-            player.public_chat_muted_until = utcnow() + datetime.timedelta(minutes=MUTE_MINUTES)
+            player.mute_public_chat(MUTE_MINUTES)
             db.commit()
             title, body, meta = localized_text(db, "notif_chat_review_muted_title", "notif_chat_review_muted_body", params)
             await notify_user(db, player.id, "system", title, body, data=meta)

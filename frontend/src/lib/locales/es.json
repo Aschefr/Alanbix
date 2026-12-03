@@ -1442,6 +1442,7 @@
   "regie_mute_60": "1 h",
   "regie_mute_day": "24 h",
   "regie_muted_until": "Silenciado en el chat público hasta las {time}",
+  "mute_left": "Silenciado hasta las {time}, quedan {left}",
   "map_empty_title": "El plano de la sala aún no está dibujado.",
   "map_empty_player": "Los organizadores lo están preparando: vuelva un poco más tarde para elegir su sitio.",
   "map_empty_admin": "Añada mesas y puestos para que los jugadores elijan su sitio.",

@@ -118,6 +118,29 @@ def test_mute_player_and_prevent_chat(client, db_session):
     assert res_unmute.status_code == 200
     assert res_unmute.json()["is_muted"] is False
 
+def test_the_admin_list_shows_a_running_mute_and_its_length(client, db_session):
+    """The players list and card need the mute's end as UTC with a "Z" (read as local time without it, a
+    15 min mute looked over at once in France) and the length chosen, to light that button."""
+    player1 = db_session.query(models.User).filter(models.User.username == "Player1").first()
+    row = lambda: next(u for u in client.get("/admin/users").json() if u["id"] == player1.id)
+    assert row()["public_chat_muted_until"] is None and row()["public_chat_mute_minutes"] is None
+
+    client.post(f"/public-chat/mute/{player1.id}", json={"duration_minutes": 30})
+    until = row()["public_chat_muted_until"]
+    assert until.endswith("Z") and row()["public_chat_mute_minutes"] == 30
+    left = datetime.fromisoformat(until.replace("Z", "+00:00")) - datetime.now(timezone.utc)
+    assert timedelta(minutes=29) < left <= timedelta(minutes=30)
+
+    client.post(f"/public-chat/mute/{player1.id}", json={"duration_minutes": 0})
+    assert row()["public_chat_muted_until"] is None and row()["public_chat_mute_minutes"] is None
+
+    # A mute that has run out is not shown, even before the player writes again
+    player1.public_chat_muted_until = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)
+    player1.public_chat_mute_minutes = 15
+    db_session.commit()
+    assert row()["public_chat_muted_until"] is None
+
+
 def test_delete_message_and_clear_chat(client, db_session):
     with patch("app.routers.public_chat.manager.broadcast", new_callable=AsyncMock):
         res = client.post("/public-chat/messages", json={"content": "Message to be deleted"})

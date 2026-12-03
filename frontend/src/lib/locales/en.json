@@ -1442,6 +1442,7 @@
   "regie_mute_60": "1 h",
   "regie_mute_day": "24 h",
   "regie_muted_until": "Muted in public chat until {time}",
+  "mute_left": "Muted until {time}, {left} left",
   "map_empty_title": "The room map has not been drawn yet.",
   "map_empty_player": "The organisers are preparing it: come back a little later to pick your seat.",
   "map_empty_admin": "Add tables and seats so players can pick their place.",
