@@ -9,6 +9,10 @@
 	import { wsMessageStore } from '$lib/ws';
 	import { SEAT_SIZE, SEAT_RING, TABLE_DEPTH, firstFreeSlot, autoSeatLayout, FURNITURE_TYPES as ROOM_ELEMENTS, furnitureIcon } from '$lib/roomLayout';
 	import { clip, teamColor } from '$lib/seatText';
+	import SeatCard from './SeatCard.svelte';
+	import PlayerBench from './PlayerBench.svelte';
+	import PlayerSheet from '../admin/components/PlayerSheet.svelte';
+	import { pressToDrag, dropTargetAt } from './seatDrag';
 
 	let layout = { seats: [], tables: [], furniture: [] };
 
@@ -21,7 +25,13 @@
 	let allUsers = [];
 	let editMode = false;
 	let selectedSeat = null;
-	let draggingUserId = null; // admin drag-drop player badge
+	// Admin seating: a player clicked in the bench waits for a seat; a dragged one follows the pointer
+	let pickedUserId = null;
+	let drag = null;        // { player, fromSeat, x, y, over }
+	let dragEndedAt = 0;    // the click that ends a drag must not open a card
+	// The card of the seat clicked: { seatId, sheet, replace }
+	let card = null;
+	let sheetPlayerId = null, adminPlayers = [];
 	let editingId = null; // seat/table ID being edited
 	let editIdValue = '';
 	let highlightedSeat = null; // from ?highlight= query param
@@ -34,8 +44,6 @@
 	let dragStart = { x: 0, y: 0 };
 	let dragOriginal = {};
 
-	// Admin assign UI
-	let assigningSeatId = null;
 	let seatingLocked = false;
 
 	// Pan & Zoom
@@ -534,7 +542,7 @@
 	function closeEditor() {
 		if (dirty) { unsavedPrompt = { kind: 'close' }; return; }
 		editMode = false;
-		assigningSeatId = null;
+		card = null;
 		clearSelection();
 	}
 	async function reloadLayout() {
@@ -551,7 +559,7 @@
 		if (choice === 'save') await saveLayout();
 		else await reloadLayout();
 		savedSnap = lastSnap = snapOf(layout);
-		if (pending.kind === 'close') { editMode = false; assigningSeatId = null; clearSelection(); }
+		if (pending.kind === 'close') { editMode = false; card = null; clearSelection(); }
 		else goto(pending.url);
 	}
 	beforeNavigate((navigation) => {
@@ -878,7 +886,6 @@
 	let touchInitialVbX = 0;
 	let touchInitialVbY = 0;
 	let touchInitialCenter = { x: 0, y: 0 };
-	let activeSeatCard = null; // { seat, occupant, isMine, isOccupied }
 
 	function getTouchDist(t1, t2) {
 		const dx = t1.clientX - t2.clientX;
@@ -991,12 +998,19 @@
 		return true;
 	}
 
-	function selectSeatInfo(seat) {
-		const occupant = getOccupant(seat.id);
-		const isMine = seat.id === (selectedSeat || user?.seat_id);
-		const isOccupied = !!occupant;
-		activeSeatCard = { seat, occupant, isMine, isOccupied };
+	function openCard(seatId, replace = null) {
+		const sheet = typeof window !== 'undefined' && window.innerWidth <= 900;
+		cardAnchor = sheet ? null : seatRect(seatId);
+		card = { seatId, sheet, replace };
 	}
+	function seatRect(seatId) {
+		return document.querySelector(`[data-seat-id="${seatId}"]`)?.getBoundingClientRect() || null;
+	}
+	// The bubble follows its seat when the map is zoomed or panned
+	let cardAnchor = null;
+	$: if (card && !card.sheet && (vbX, vbY, vbW, vbH, canvasW)) tick().then(() => { if (card && !card.sheet) cardAnchor = seatRect(card.seatId); });
+	$: cardSeat = card ? layout.seats.find(s => s.id === card.seatId) : null;
+	$: cardOccupant = card ? getOccupant(card.seatId, allUsers) : null;
 
 	function resetView() {
 		let minX = Infinity, minY = Infinity;
@@ -1068,28 +1082,84 @@
 		toast($t('map_release_success'), 'info');
 	}
 
-	async function adminAssign(seatId, userId) {
-		await api.post('/room/admin-assign-seat', { seat_id: seatId, user_id: userId });
-		assigningSeatId = null;
-		await loadUsers();
-		toast($t('map_assign_success'), 'success');
+	// Admin: seat a player. mode: undefined on a free seat, 'swap' (two seated players exchange their seats)
+	// or 'replace' (the occupant goes back to the bench); the server refuses a taken seat without one.
+	async function placePlayer(userId, seatId, mode) {
+		const player = allUsers.find(u => u.id === userId);
+		const occupant = getOccupant(seatId);
+		card = null;
+		pickedUserId = null;
+		try {
+			await api.post('/room/admin-assign-seat', { seat_id: seatId, user_id: userId, ...(mode ? { on_occupied: mode } : {}) });
+			await loadUsers();
+			if (mode === 'swap' && occupant) toast($t('map_swap_done', { a: player?.username, b: occupant.username }), 'success');
+			else if (mode === 'replace' && occupant) toast($t('map_replace_done', { player: player?.username, occupant: occupant.username }), 'success');
+			else toast($t('map_assign_success'), 'success');
+		} catch (e) { toast(e.message, 'error'); await loadUsers(); }
 	}
 
-	async function adminUnassign(seatId) {
-		await api.post('/room/admin-unassign-seat', { seat_id: seatId });
-		assigningSeatId = null;
-		await loadUsers();
-		toast($t('map_release_success'), 'info');
+	async function unseat(seatId) {
+		card = null;
+		try {
+			await api.post('/room/admin-unassign-seat', { seat_id: seatId });
+			await loadUsers();
+			toast($t('map_release_success'), 'info');
+		} catch (e) { toast(e.message, 'error'); }
 	}
 
-	// Admin drag-drop: drop a player badge onto a seat
-	async function dropUserOnSeat(seatId) {
-		if (!draggingUserId) return;
-		await api.post('/room/admin-assign-seat', { seat_id: seatId, user_id: draggingUserId });
-		draggingUserId = null;
-		await loadUsers();
-		toast($t('map_assign_success'), 'success');
+	// A player let go on a seat (dragged) or a seat clicked with a player picked in the bench
+	function seatPlayerOn(player, fromSeat, target) {
+		if (!target || target === fromSeat) return;
+		if (target === 'bench') { if (fromSeat) unseat(fromSeat); return; }
+		const occupant = getOccupant(target);
+		if (!occupant) placePlayer(player.id, target);
+		else if (fromSeat) placePlayer(player.id, target, 'swap');
+		else openCard(target, { player });             // replacing someone is asked first
 	}
+
+	// Drag from the bench or from a seat (admin, outside the editor)
+	function startPlayerDrag(e, player, fromSeat = null) {
+		if (!user?.is_admin || editMode) return;
+		pressToDrag(e, {
+			onStart(p) {
+				// The map stops panning under a dragged player and goes back where it was
+				if (isPanning) {
+					isPanning = false;
+					panLiveVb = null;
+					panCache?.svg?.setAttribute('viewBox', `${vbX} ${vbY} ${vbW} ${vbH}`);
+					panCache = null;
+				}
+				panMoved = true;
+				card = null;
+				pickedUserId = null;
+				drag = { player, fromSeat, x: p.x, y: p.y, over: dropTargetAt(p.x, p.y) };
+				navigator.vibrate?.(15);
+			},
+			onMove(p) { drag = { ...drag, x: p.x, y: p.y, over: dropTargetAt(p.x, p.y) }; },
+			onDrop(p) {
+				const d = drag;
+				drag = null;
+				dragEndedAt = Date.now();
+				if (d) seatPlayerOn(d.player, d.fromSeat, dropTargetAt(p.x, p.y));
+			},
+			onCancel() { drag = null; dragEndedAt = Date.now(); },
+		});
+	}
+
+	function pickFromBench(player) {
+		if (Date.now() - dragEndedAt < 300) return;
+		pickedUserId = pickedUserId === player.id ? null : player.id;
+		card = null;
+	}
+
+	async function openPlayerSheet(userId) {
+		try {
+			adminPlayers = await api.get('/admin/users');
+			sheetPlayerId = userId;
+			card = null;
+		} catch (e) { toast(e.message, 'error'); }
+	}
+	$: existingTeams = Array.from(new Set(adminPlayers.map(p => p.team_name?.trim()).filter(Boolean))).sort();
 
 	async function toggleSeatingLock() {
 		seatingLocked = !seatingLocked;
@@ -1132,7 +1202,7 @@
 		{#if user?.is_admin}
 			<div class="flex-row gap-2 flex-wrap">
 				{#if !editMode}
-					<button class="btn-secondary" on:click={() => { editMode = true; assigningSeatId = null; }}><Icon name="pencil" size={15} /> {$t("map_btn_edit")}</button>
+					<button class="btn-secondary" on:click={() => { editMode = true; card = null; }}><Icon name="pencil" size={15} /> {$t("map_btn_edit")}</button>
 				{/if}
 				{#if editMode}
 					<button class="btn-secondary" on:click={addTable}>{$t('map_add_table')}</button>
@@ -1229,7 +1299,7 @@
 				<p class="map-empty-title">{$t('map_empty_title')}</p>
 				<p class="text-dim">{user?.is_admin ? $t('map_empty_admin') : $t('map_empty_player')}</p>
 				{#if user?.is_admin}
-					<button class="btn-primary" on:click={() => { editMode = true; assigningSeatId = null; }}>{$t('map_empty_draw')}</button>
+					<button class="btn-primary" on:click={() => { editMode = true; card = null; }}>{$t('map_empty_draw')}</button>
 				{/if}
 			</div>
 		{/if}
@@ -1418,21 +1488,22 @@
 				{@const scy = seat.y + SEAT_SIZE / 2}
 				<!-- svelte-ignore a11y-no-static-element-interactions -->
 				<g 
-					class="seat-group {isMine ? 'mine' : ''} {isTeammate ? 'teammate' : (isOccupied && !isMine ? 'occupied' : '')} {draggingUserId && !isOccupied ? 'drop-target' : ''} {highlightedSeat === seat.id ? 'highlighted' : ''}"
+					class="seat-group {isMine ? 'mine' : ''} {isTeammate ? 'teammate' : (isOccupied && !isMine ? 'occupied' : '')} {highlightedSeat === seat.id ? 'highlighted' : ''}"
+					class:drop-target={(drag || pickedUserId) && !editMode}
+					class:drop-over={drag?.over === seat.id && drag?.fromSeat !== seat.id}
+					class:drag-source={drag?.fromSeat === seat.id}
+					class:card-open={card?.seatId === seat.id}
+					data-seat-id={seat.id}
 					transform="rotate({seat.rotation || 0}, {scx}, {scy})"
 					on:mousedown={(e) => editMode ? startDragSeat(e, seat) : null}
+					on:pointerdown={(e) => { if (!editMode && isOccupied && user?.is_admin) startPlayerDrag(e, occupant, seat.id); }}
 					on:click={() => {
-						if (editMode) return;
-						if (panMoved) return;
-						if (draggingUserId && !isOccupied) { dropUserOnSeat(seat.id); return; }
-						// Phone: the card at the bottom carries the actions. Computer: that card is not
-						// shown, so the click acts at once (it used to open the hidden card and do nothing)
-						if (typeof window !== 'undefined' && window.innerWidth <= 900) { selectSeatInfo(seat); return; }
-						if (isMine) return;
-						if (isOccupied && user?.is_admin) { assigningSeatId = seat.id; return; }
-						if (!isOccupied) claimSeat(seat.id);
+						if (editMode || panMoved || Date.now() - dragEndedAt < 300) return;
+						const picked = pickedUserId && allUsers.find(u => u.id === pickedUserId);
+						if (picked) { seatPlayerOn(picked, null, seat.id); return; }
+						openCard(seat.id);
 					}}
-					style="cursor: {editMode ? 'grab' : draggingUserId ? 'copy' : 'pointer'}"
+					style="cursor: {editMode ? 'grab' : pickedUserId ? 'copy' : (isOccupied && user?.is_admin ? 'grab' : 'pointer')}"
 				>
 					<clipPath id="clip-{seat.id}">
 						<rect x={seat.x + 2} y={seat.y} width={SEAT_SIZE - 4} height={SEAT_SIZE}/>
@@ -1486,16 +1557,6 @@
 							<text x={seat.x + SEAT_SIZE - 5} y={seat.y + 8} text-anchor="middle" fill="white" font-size="8" font-weight="bold">✕</text>
 						</g>
 					{/if}
-
-					<!-- Admin: click occupied seat to reassign -->
-					{#if !editMode && user?.is_admin && isOccupied}
-						<!-- svelte-ignore a11y-no-static-element-interactions -->
-						<rect x={seat.x + SEAT_SIZE - 12} y={seat.y} width="12" height="12" rx="3" fill="var(--accent)" opacity="0.8"
-							class="admin-badge"
-							on:click|stopPropagation={() => assigningSeatId = seat.id}
-						/>
-						<text x={seat.x + SEAT_SIZE - 6} y={seat.y + 9} text-anchor="middle" fill="white" font-size="7" font-weight="bold" style="pointer-events:none">⚙</text>
-					{/if}
 				</g>
 			{/each}
 
@@ -1512,81 +1573,17 @@
 		</svg>
 	</div>
 
-	{#if activeSeatCard}
-		<div class="seat-info-bottom-sheet glass animate-in">
-			<div class="sheet-header">
-				<div class="sheet-title-row">
-					<span class="sheet-seat-badge"><Icon name="armchair" size={16} /> {$t('map_sheet_seat_prefix', { id: activeSeatCard.seat.id })}</span>
-					{#if activeSeatCard.isMine}
-						<span class="sheet-status-tag mine">{$t('map_sheet_mine')}</span>
-					{:else if activeSeatCard.isOccupied}
-						<span class="sheet-status-tag occupied">{$t('map_sheet_occupied')}</span>
-					{:else}
-						<span class="sheet-status-tag free">{$t('map_sheet_free')}</span>
-					{/if}
-				</div>
-				<button class="sheet-close-btn" on:click={() => activeSeatCard = null} aria-label={$t('common_close')}><Icon name="x" size={18} /></button>
-			</div>
-
-			<div class="sheet-body">
-				{#if activeSeatCard.isOccupied && activeSeatCard.occupant}
-					<div class="sheet-player-info">
-						<span class="sheet-avatar"><Icon name="user" size={20} /></span>
-						<div class="sheet-player-names">
-							<strong class="sheet-username">{activeSeatCard.occupant.username}</strong>
-							{#if activeSeatCard.occupant.team_name}
-								<span class="sheet-team"><Icon name="users" size={12} /> {activeSeatCard.occupant.team_name}</span>
-							{/if}
-						</div>
-					</div>
-					<div class="sheet-actions">
-						{#if !activeSeatCard.isMine}
-							<a href="/dashboard/players?chat={activeSeatCard.occupant.id}" class="btn btn-sm btn-primary">
-								<Icon name="message" size={15} /> {$t('map_sheet_send_msg')}
-							</a>
-						{/if}
-						{#if activeSeatCard.isMine}
-							<button class="btn btn-sm btn-secondary text-danger" on:click={() => { releaseSeat(); activeSeatCard = null; }}>
-								{$t('map_sheet_release_seat')}
-							</button>
-						{/if}
-					</div>
-			{:else}
-					<p class="sheet-free-text">{$t('map_sheet_free_desc')}</p>
-					<div class="sheet-actions">
-						<button class="btn btn-sm btn-primary" on:click={() => { claimSeat(activeSeatCard.seat.id); activeSeatCard = null; }} disabled={seatingLocked && !user?.is_admin}>
-							<Icon name="armchair" size={15} /> {$t('map_sheet_claim_btn')}
-						</button>
-					</div>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
-	<!-- Admin assignment popup -->
-	{#if assigningSeatId && user?.is_admin}
-		<div class="assign-panel glass">
-			<div class="flex-row justify-between items-center mb-2">
-				<h3 class="text-accent">{$t("map_assign_title", { seat: assigningSeatId })}</h3>
-				<button class="btn-link text-dim" on:click={() => assigningSeatId = null} aria-label={$t('common_close')}><Icon name="x" size={16} /></button>
-			</div>
-			{#if getOccupant(assigningSeatId)}
-				<p class="text-sm mb-2">{@html $t("map_assign_occupied_by", { user: getOccupant(assigningSeatId).username })}</p>
-				<button class="btn-danger-sm mb-2" on:click={() => adminUnassign(assigningSeatId)}>{$t("map_assign_release_btn")}</button>
-				<hr style="border-color: var(--glass-border); margin: 0.5rem 0;"/>
-			{/if}
-			<p class="text-xs text-dim mb-1">{$t("map_assign_to_lbl")}</p>
-			<div class="user-list">
-				{#each unassignedUsers as u}
-					<button class="user-option" on:click={() => adminAssign(assigningSeatId, u.id)}>
-						{u.username} {#if u.is_admin}<Icon name="crown" size={12} />{/if}
-					</button>
-				{/each}
-				{#if unassignedUsers.length === 0}
-					<p class="text-xs text-dim">{$t("map_assign_all_occupied")}</p>
-				{/if}
-			</div>
-		</div>
+	{#if card && cardSeat}
+		<SeatCard seat={cardSeat} occupant={cardOccupant} sheet={card.sheet} anchor={cardAnchor} replace={card.replace}
+			isMine={card.seatId === (selectedSeat || user?.seat_id)}
+			isTeammate={!!(cardOccupant && user?.team_name && cardOccupant.id !== user?.id && cardOccupant.team_name === user.team_name)}
+			isAdmin={!!user?.is_admin} {seatingLocked} unseated={unassignedUsers}
+			onClose={() => card = null}
+			onClaim={() => { const id = card.seatId; card = null; claimSeat(id); }}
+			onRelease={() => { card = null; releaseSeat(); }}
+			onPlace={(userId, mode) => placePlayer(userId, card.seatId, mode)}
+			onUnseat={() => unseat(card.seatId)}
+			onManage={openPlayerSheet} />
 	{/if}
 
 	<!-- Legend -->
@@ -1601,30 +1598,26 @@
 		<div class="legend-item"><span class="dot furniture-dot"></span> {$t("map_legend_element")}</div>
 	</div>
 
-	<!-- Admin: Player badge bar for drag-drop -->
+	<!-- Admin: the players without a seat, dragged or clicked onto the map -->
 	{#if user?.is_admin && !editMode}
-		<div class="player-badge-bar glass">
-			<span class="badge-label">{$t("map_players_list")}</span>
-			{#each unassignedUsers as u}
-				<!-- svelte-ignore a11y-no-static-element-interactions -->
-				<span 
-					class="player-badge {draggingUserId === u.id ? 'active' : ''}"
-					on:mousedown={() => draggingUserId = u.id}
-					on:mouseup={() => {}}
-				>
-					{u.username}{#if u.team_name} <span class="badge-team">• {u.team_name}</span>{/if}
-				</span>
-			{/each}
-			{#if draggingUserId}
-				<!-- svelte-ignore a11y-no-static-element-interactions -->
-				<button class="badge-cancel" on:click={() => draggingUserId = null}><Icon name="x" size={12} /> {$t("info_btn_cancel")}</button>
-			{/if}
-			{#if unassignedUsers.length === 0}
-				<span class="text-xs text-dim">{$t("map_assign_all_occupied")}</span>
-			{/if}
-		</div>
+		<PlayerBench players={unassignedUsers} picked={pickedUserId} dragging={drag?.player.id}
+			unseatTarget={!!drag?.fromSeat} hovered={drag?.over === 'bench'}
+			onPress={(e, p) => startPlayerDrag(e, p)} onPick={pickFromBench} onCancel={() => pickedUserId = null} />
 	{/if}
 </div>
+
+<!-- The dragged player follows the pointer (alone in its {#if}, see the toasts) -->
+{#if drag}
+	<div class="drag-ghost" use:portal style="left: {drag.x}px; top: {drag.y}px" aria-hidden="true">
+		<Icon name="user" size={13} /> {drag.player.username}
+	</div>
+{/if}
+
+{#if sheetPlayerId}
+	<PlayerSheet playerId={sheetPlayerId} players={adminPlayers} {existingTeams} {toast}
+		onClose={() => sheetPlayerId = null}
+		onChanged={async () => { adminPlayers = await api.get('/admin/users'); await loadUsers(); }} />
+{/if}
 
 {#if unsavedPrompt}
 	<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
@@ -1754,7 +1747,17 @@
 	.seat-group.mine .seat-rect { fill: var(--map-seat-mine-fill); stroke: var(--accent); stroke-width: 2.5; }
 	.seat-group.occupied .seat-rect { fill: var(--map-seat-occupied-fill); stroke: var(--map-seat-occupied-stroke); }
 	.seat-group.teammate .seat-rect { fill: var(--map-seat-teammate-fill); stroke: var(--map-seat-teammate-stroke); stroke-width: 2; }
-	.seat-group.drop-target .seat-rect { stroke: var(--map-seat-drop-stroke); stroke-width: 2; stroke-dasharray: 4 2; fill: var(--map-seat-drop-fill); }
+	/* Admin seating: every seat takes a player while one is dragged or picked; the one under the pointer lights up */
+	.seat-group.drop-target .seat-rect { stroke: var(--map-seat-drop-stroke); stroke-width: 2; stroke-dasharray: 4 2; }
+	.seat-group.drop-over .seat-rect { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; fill: var(--map-seat-drop-fill); }
+	.seat-group.drag-source { opacity: 0.45; }
+	.seat-group.card-open .seat-rect { stroke: var(--accent); stroke-width: 2.5; }
+	:global(.drag-ghost) {
+		position: fixed; z-index: 10001; pointer-events: none; transform: translate(-50%, calc(-100% - 14px));
+		display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border-radius: var(--radius-md);
+		background: var(--accent-solid); color: white; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+		box-shadow: var(--popover-shadow);
+	}
 	.seat-group.highlighted .seat-rect { stroke: #fbbf24; stroke-width: 3; fill: rgba(251,191,36,0.15); animation: seatHighlight 1.2s ease-in-out 4; }
 	@keyframes seatHighlight {
 		0%, 100% { stroke: #fbbf24; stroke-width: 3; filter: drop-shadow(0 0 6px rgba(251,191,36,0.4)); }
@@ -1776,8 +1779,6 @@
 	g:hover > .remove-btn { opacity: 1; }
 
 	/* Admin badge */
-	.admin-badge { opacity: 0; transition: opacity 0.2s; cursor: pointer; }
-	.seat-group:hover .admin-badge { opacity: 0.8; }
 
 	/* Legend */
 	.legend { display: flex; gap: 1.5rem; justify-content: center; font-size: 0.75rem; color: var(--text-dim); flex-wrap: wrap; }
@@ -1789,36 +1790,12 @@
 	.teammate-dot { background: var(--map-seat-teammate-fill); border: 1px solid var(--map-seat-teammate-stroke); }
 	.table-dot { background: var(--map-table-dot-bg); border: 2px solid var(--map-table-dot-border); }
 
-	/* Player badge bar (admin drag-drop) */
-	.player-badge-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-radius: var(--radius-lg); flex-wrap: wrap; }
-	.badge-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-	.player-badge { padding: 0.3rem 0.7rem; background: var(--map-badge-bg); border: 1px solid var(--map-badge-border); border-radius: var(--radius-md); font-size: 0.7rem; font-weight: 700; color: var(--accent); cursor: grab; transition: all 0.15s; user-select: none; }
-	.player-badge:hover { background: var(--map-badge-hover); }
-	.player-badge.active { background: var(--accent-solid); color: white; border-color: var(--accent-solid); box-shadow: var(--btn-inset); }
-	.badge-cancel { padding: 0.25rem 0.6rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); border-radius: 6px; color: var(--danger); font-size: 0.65rem; font-weight: 700; cursor: pointer; }
-	.badge-team { color: var(--text-muted); font-weight: 500; font-size: 0.6rem; }
 
 	/* Team name bar */
 	.team-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; border-radius: var(--radius-lg); }
 	.team-input { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.3rem 0.6rem; color: var(--input-color); font-size: 0.8rem; width: 200px; }
 
-	/* Assign panel */
-	.assign-panel {
-		position: fixed; bottom: 2rem; right: 2rem; width: 280px; padding: 1.2rem;
-		border-radius: var(--radius-lg); z-index: 100;
-		border: 1px solid var(--glass-border);
-		box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-		animation: slideUp 0.3s ease-out;
-	}
-	@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-	.user-list { display: flex; flex-direction: column; gap: 0.3rem; max-height: 200px; overflow-y: auto; }
-	.user-option {
-		background: var(--map-user-option-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-md);
-		padding: 0.5rem 0.8rem; color: var(--text-main); cursor: pointer; font-size: 0.8rem; font-weight: 600;
-		text-align: left; transition: all 0.15s;
-	}
-	.user-option:hover { background: var(--map-user-option-hover); border-color: var(--accent); }
 
 	.btn-link { background: none; border: none; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: inherit; padding: 0; }
 
@@ -1833,14 +1810,12 @@
 	@keyframes toastIn { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: translateX(0); } }
 	@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(80px); } }
 
-	/* Mobile Map Action Bar & Bottom Sheet */
+	/* Mobile Map Action Bar */
 	.map-mobile-bar { display: none; }
-	.seat-info-bottom-sheet { display: none; }
 
 	@media (max-width: 900px) {
 		.map-page { display: flex; flex-direction: column; height: calc(100vh - 96px); gap: 0.5rem; }
 		.map-page > header { display: none !important; }
-		.player-badge-bar, .assign-panel { display: none !important; }
 		.canvas-wrapper {
 			flex: 1; min-height: 0; width: 100%; border-radius: var(--radius-lg);
 			touch-action: none !important; -webkit-user-select: none; user-select: none;
@@ -1867,38 +1842,13 @@
 			padding: 0.3rem 0.6rem; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap;
 		}
 
-		/* Seat Bottom Sheet Card on mobile */
-		.seat-info-bottom-sheet {
-			display: flex; flex-direction: column; gap: 0.6rem;
-			position: fixed; bottom: 56px; left: 12px; right: 12px;
-			background: var(--bg-secondary); border: 1px solid var(--border-strong);
-			border-radius: var(--radius-lg); padding: 0.9rem 1rem; z-index: 50;
-			box-shadow: var(--popover-shadow);
-		}
-		.sheet-header { display: flex; justify-content: space-between; align-items: center; }
-		.sheet-title-row { display: flex; align-items: center; gap: 0.5rem; }
-		.sheet-seat-badge { font-weight: 800; font-size: 0.9rem; color: var(--text-main); }
-		.sheet-status-tag { font-size: 0.65rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 6px; text-transform: uppercase; }
-		.sheet-status-tag.free { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
-		.sheet-status-tag.occupied { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-		.sheet-status-tag.mine { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
-		.sheet-close-btn { background: none; border: none; color: var(--text-dim); font-size: 1rem; cursor: pointer; padding: 0.2rem; }
-		.sheet-body { display: flex; flex-direction: column; gap: 0.6rem; }
-		.sheet-player-info { display: flex; align-items: center; gap: 0.6rem; }
-		.sheet-avatar { font-size: 1.4rem; }
-		.sheet-player-names { display: flex; flex-direction: column; gap: 0.1rem; }
-		.sheet-username { font-size: 0.92rem; color: var(--text-main); }
-		.sheet-team { font-size: 0.72rem; color: var(--accent); }
-		.sheet-free-text { font-size: 0.8rem; color: var(--text-dim); margin: 0; }
-		.sheet-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
-		.sheet-actions .btn { text-decoration: none; display: inline-flex; align-items: center; }
 	}
 
 	.auto-seats { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--text-main); cursor: pointer; white-space: nowrap; }
 	.auto-seats input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
 	.furn-icon { display: inline-flex; color: #f59e0b; }
 	.table-rect.selected { stroke: var(--accent); stroke-width: 2.5; }
-	.mobile-my-seat, .map-top-btn, .sheet-seat-badge, .sheet-team, .sheet-actions .btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+	.mobile-my-seat, .map-top-btn { display: inline-flex; align-items: center; gap: 0.3rem; }
 	/* Toolbar: one line per button */
 	.map-page header button { white-space: nowrap; gap: 0.35rem; }
 

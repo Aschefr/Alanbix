@@ -204,6 +204,9 @@ def run(s):
     s.shot("profile", "/dashboard/profile")
     s.shot("room_plan", "/dashboard/map")
     s.shot("room_plan_zoom", "/dashboard/map", then=lambda p: zoom_at(p, 640, 430))
+    # An admin clicks a seated player: the seat card, and the players to seat below the map
+    s.shot("room_plan_card", "/dashboard/map", user="Admin", viewport=tall,
+           then=lambda p: p.locator('[data-seat-id="T1_S2"]').click())
     s.shot("ai_assistant", "/dashboard/ai")
     s.shot("settings", "/dashboard/settings")
 

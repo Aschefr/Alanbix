@@ -41,15 +41,26 @@ The toolbar adds the following elements to the canvas (**+ Table**, then the ele
 The system manages the association between user accounts and seat IDs placed on the map.
 
 ### Self-Service Choice (Player)
-* From the public Room Plan view, a logged-in player can click a free seat to reserve it.
+* From the public Room Plan view, a logged-in player clicks a free seat: its card opens with **Claim this seat**. A seat already taken cannot be reserved, even when two players click at the same time.
 * Their username and avatar immediately appear on the plan for all other users thanks to WebSocket synchronization.
 * If the player changes their mind, the **Vacate seat** link at the top of the page frees their seat.
 * The administrator can lock seating: players then can neither choose nor leave a seat.
 
 ![Room Plan Zoom](../../../screenshots/en/room_plan_zoom.png)
 
+### A seat's card
+Clicking a seat opens its card: a bubble beside the chair on a computer, a panel at the bottom of the screen on a phone. It closes with the cross, Escape or a click elsewhere; clicking another seat opens that seat's card instead.
+* **The seated player**: avatar, username, **Online / Offline**, team, and a **Teammate** tag when they are on your team.
+* **Their match to play**: for each running tournament, the ready match they are called to ("PixelHunter vs CyberWolf"). **View** opens the tournament centred on that match, outlined in orange for a few seconds.
+* **Send a message** opens the conversation with them; on your own seat, the button becomes **Release my seat**.
+
+![A seat's card (administrator)](../../../screenshots/en/room_plan_card.png)
+
 ### Administration and Manual Assignment
-* The administrator can click any seat and use a dropdown containing the list of registered players to manually assign a participant to a seat.
+* **Drag and drop**: the administrator picks up a seated player and drops them on another seat (on a phone, a long press on the seat, then slide). On a free seat the player moves there; on a taken seat the two players **swap seats** at once.
+* **Players to seat**: under the map, this bar lists the players without a seat. Drag one onto a seat, or click them and then the seat. Dropped on a taken seat, they first ask "Replace DragonByte with Basalt?" in the card; the occupant then goes back to the list. Dragging a seated player onto this bar frees their seat.
+* **The card's Administration part**: below what a player sees, **Free the seat** and **Manage player**, which opens the same player card as Administration › Players. On a free seat, the card also lists the players to seat.
+* The server always refuses two players on one seat.
 * **"Vacate All" Button (Bulk Unassign)**: Located in the header of the admin editor. This button sends a `POST /room/admin-unassign-all` request to the backend to instantly unassign all players in the room in one go (handy when resetting the event). A "Yes, free all" confirmation is asked first.
 * **Empty map**: while no table or seat exists, the page shows an explanation; administrators get a "Draw the map" button that opens the editor.
 
