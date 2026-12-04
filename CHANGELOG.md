@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.53.1] - 2026-12-04
 
 ### 🐛 Fixes
 - **Behind a reverse proxy or a tunnel, visitors no longer share one address**: when the proxy is not trusted, every visitor looks like it, and the lock after wrong passwords (or wrong Alanbix Pilote codes) hits all of them at once. Administration, Diagnostic now flags such a proxy and gives the line to add (`FORWARDED_ALLOW_IPS=<proxy address>`), the log says it too, and the quick start explains the setting (also in `docker-compose.prod.yml`).
