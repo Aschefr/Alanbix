@@ -354,7 +354,7 @@ $S = [hashtable]::Synchronized(@{
     Request = $null           # what a link (or a button of this window) asks: @{ Kind = 'install'; Ids } or @{ Kind = 'free-space' }
     Confirm = $null; ConfirmAnswer = $null   # what the player is asked about that request, and their answer
     Offered = @()             # games of their tournaments the player removed: offered, not installed again
-    Share = $false            # "Share my games with the LAN", ticked in this window (remembered in state.json)
+    Share = $false            # "Share my games with the LAN": ticked unless the player unticked it on this PC (see $ShareMark)
     RelaySet = $false         # the relay knows the player's session: sharing may start
 })
 
@@ -1458,10 +1458,11 @@ $RequestFile = Join-Path $PiloteHome 'request.txt'
 Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue   # one left from before is no request
 $script:Waiting = $null
 
-# "Share my games with the LAN": remembered on this PC. The relay serves the copies while this window is open,
-# from the port the network step opened to the LAN's own network (without that step, nothing could reach it).
-$ShareMark = Join-Path $PiloteHome 'share.on'
-$S.Share = Test-Path -LiteralPath $ShareMark
+# "Share my games with the LAN": ticked by default (sharing is usual at a LAN), unticked is remembered on this PC.
+# The relay serves the copies while this window is open, from the port the network step opened to the LAN's own
+# network (without that step, nothing could reach it).
+$ShareMark = Join-Path $PiloteHome 'share.off'
+$S.Share = -not (Test-Path -LiteralPath $ShareMark)
 $script:CopyCount = 0
 $script:ShareAllowed = $false
 function Update-Sharing {
@@ -1488,8 +1489,8 @@ function Switch-Sharing([bool]$On) {
     if ($On -eq $S.Share) { return }
     $S.Share = $On
     try {
-        if ($On) { New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null; Set-Content -LiteralPath $ShareMark -Value '1' -Encoding ASCII }
-        else { Remove-Item -LiteralPath $ShareMark -Force -ErrorAction SilentlyContinue }
+        if ($On) { Remove-Item -LiteralPath $ShareMark -Force -ErrorAction SilentlyContinue }
+        else { New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null; Set-Content -LiteralPath $ShareMark -Value '1' -Encoding ASCII }
     } catch {}
     if (-not $On -and $S.RelaySet) {
         # Unticked: the copies kept for the others have no use left, the room comes back

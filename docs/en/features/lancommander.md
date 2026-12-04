@@ -286,12 +286,12 @@ A LAN server does not always have the network card or the disks to serve thirty 
 
 **A checked copy.** Alanbix computes the SHA-256 of the game's archive on the server once. The relay computes the hash of what it receives as it comes and only hands the last megabyte to the launcher once the hashes match. A damaged or altered copy therefore makes the install fail: the launcher tries again, and Alanbix names another source, the server if need be. The faulty PC is no longer offered for that game.
 
-**Sharing your games.** The **Share my games with the other PCs of the LAN** box, in Alanbix Pilote's window, starts unticked. Ticked, Alanbix Pilote keeps a copy of each game it installs, in the `.alanbix-partage` folder of the games disk, and serves it to the other PCs while its window is open (port 47200). A PC sends no more than two games at a time. Each transfer needs a ticket Alanbix gives the receiving PC, valid once and for ten minutes. Unticking the box removes the copies.
+**Sharing your games.** The **Share my games with the other PCs of the LAN** box, in Alanbix Pilote's window, is ticked by default: at a LAN, sharing is the usual way (like the games people already swap peer to peer). Ticked, Alanbix Pilote keeps a copy of each game it installs, in the `.alanbix-partage` folder of the games disk, and serves it to the other PCs while its window is open (port 47200). A PC sends no more than two games at a time. Each transfer needs a ticket Alanbix gives the receiving PC, valid once and for ten minutes. Unticking the box removes the copies, and the choice stays on the PC for the next runs.
 
 * **Windows**: the box is only offered after the network step, which opens port 47200 to the LAN's network only.
 * **Linux**: the network step already opens the firewall to the LAN's network; with no active firewall, the box is offered straight away. In terminal mode, Alanbix Pilote does not share.
 
-**Room.** Copies go first: when a game lacks room, Alanbix Pilote first removes copies (the oldest ones), and the "My games" page shows "Removed (space)".
+**Room.** Copies go first: when a game lacks room, Alanbix Pilote first removes copies (the oldest ones), and the "My games" page shows "Removed (space)". A new copy is only kept if at least 10% of the disk stays free afterwards (1 GB at least).
 
 ### Windows warnings
 

@@ -31,6 +31,7 @@ namespace AlanbixPilote
         public const int SharePort = 47200;
         const int Hold = 1 << 20;
         const long Margin = 1L << 30;   // room left on the disk beside a game and its copy
+        const int CopyShare = 10;       // and a new copy is kept only with a tenth of the disk still free (Margin at least)
         static readonly Regex Download = new Regex(@"^/api/Games/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/Download$");
         static readonly Regex Archive = new Regex(@"^/archives/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$");
         static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -418,8 +419,9 @@ namespace AlanbixPilote
             bool keep = Keep && ShareUrl != null && size > 0;
             if (keep && disk != null)
             {
-                if (disk.AvailableFreeSpace < installed + size + Margin) dropped.AddRange(MakeRoom(installed + size + Margin, game));
-                keep = disk.AvailableFreeSpace >= installed + size + Margin;
+                long wanted = installed + size + Math.Max(Margin, disk.TotalSize / CopyShare);
+                if (disk.AvailableFreeSpace < wanted) dropped.AddRange(MakeRoom(wanted, game));
+                keep = disk.AvailableFreeSpace >= wanted;
             }
             if (dropped.Count > 0) SendState(dropped.ToArray(), "space");
 

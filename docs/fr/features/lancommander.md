@@ -286,12 +286,12 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 
 **Une copie vérifiée.** Alanbix calcule une fois l'empreinte SHA-256 de l'archive du jeu sur le serveur. Le relais calcule celle de ce qu'il reçoit au fil du téléchargement et ne donne au lanceur le dernier mégaoctet qu'une fois l'empreinte identique. Une copie abîmée ou modifiée fait donc échouer l'installation : le lanceur réessaie, et Alanbix désigne une autre source, le serveur au besoin. Le PC fautif n'est plus proposé pour ce jeu.
 
-**Partager ses jeux.** La case **Partager mes jeux avec les autres PC de la LAN**, dans la fenêtre d'Alanbix Pilote, est décochée au départ. Cochée, Alanbix Pilote garde une copie de chaque jeu qu'il installe, dans le dossier `.alanbix-partage` du disque des jeux, et la sert aux autres PC tant que sa fenêtre est ouverte (port 47200). Un PC n'envoie pas plus de deux jeux à la fois. Chaque envoi demande un ticket qu'Alanbix donne au PC qui reçoit, valable une fois et dix minutes. Décocher la case retire les copies.
+**Partager ses jeux.** La case **Partager mes jeux avec les autres PC de la LAN**, dans la fenêtre d'Alanbix Pilote, est cochée de base : en LAN, partager est l'usage (comme les jeux qu'on s'échange déjà en P2P). Cochée, Alanbix Pilote garde une copie de chaque jeu qu'il installe, dans le dossier `.alanbix-partage` du disque des jeux, et la sert aux autres PC tant que sa fenêtre est ouverte (port 47200). Un PC n'envoie pas plus de deux jeux à la fois. Chaque envoi demande un ticket qu'Alanbix donne au PC qui reçoit, valable une fois et dix minutes. Décocher la case retire les copies, et ce choix reste sur le PC pour les lancements suivants.
 
 * **Windows** : la case n'est proposée qu'après l'étape réseau, qui ouvre le port 47200 au seul réseau de la LAN.
 * **Linux** : l'étape réseau ouvre déjà le pare-feu au réseau de la LAN ; sans pare-feu actif, la case est proposée directement. En mode terminal, Alanbix Pilote ne partage pas.
 
-**La place.** Les copies passent en premier : quand la place manque pour un jeu, Alanbix Pilote retire d'abord des copies (les plus anciennes), et la page « Mes jeux » affiche « Retiré (place) ».
+**La place.** Les copies passent en premier : quand la place manque pour un jeu, Alanbix Pilote retire d'abord des copies (les plus anciennes), et la page « Mes jeux » affiche « Retiré (place) ». Une nouvelle copie n'est gardée que s'il reste ensuite au moins 10 % du disque libre (1 Go au minimum).
 
 ### Les avertissements de Windows
 
