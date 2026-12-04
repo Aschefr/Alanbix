@@ -31,6 +31,8 @@
 	let wifiSsids = '';
 	let playerUrl = '';
 	$: localOnly = /^(https?:\/\/)?(localhost|127\.|\[?::1)/i.test(playerUrl.trim());
+	// A reverse proxy or a tunnel Alanbix does not trust yet (proxy_watch.py): said here too, where the address is set
+	let untrustedProxies = [];
 
 	$: index = Math.max(0, SETUP_STEPS.findIndex(s => s.id === setup.current));
 	$: step = SETUP_STEPS[index];
@@ -54,6 +56,7 @@
 		try { languages = (await api.get('/i18n/languages')).languages || languages; } catch {}
 		try { playerUrl = (await api.get('/admin/config/player_url'))?.value || ''; } catch {}
 		if (!playerUrl) playerUrl = window.location.origin;
+		try { untrustedProxies = (await api.get('/diagnostics/server')).proxy?.untrusted || []; } catch {}
 		ready = true;
 	});
 
@@ -182,6 +185,7 @@
 						<input type="url" bind:value={playerUrl} placeholder="http://192.168.1.10:41481" spellcheck="false" /><!-- i18n-ignore -->
 						<span class="field-help">{$t('setup_network_url_help')}</span>
 						{#if localOnly}<span class="field-warn"><Icon name="alert-triangle" size={14} /> {$t('setup_network_url_local')}</span>{/if}
+						{#if untrustedProxies.length}<span class="field-warn" role="alert"><Icon name="alert-triangle" size={14} /> {$t('diag_proxy_untrusted', { address: untrustedProxies.join(',') })}</span>{/if}
 					</label>
 
 				{:else if step.id === 'recap'}
@@ -280,7 +284,8 @@
 	.field { display: flex; flex-direction: column; gap: 0.4rem; max-width: 520px; }
 	.field-label { font-weight: 600; font-size: 0.9rem; }
 	.field-help { font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; max-width: 65ch; }
-	.field-warn { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 600; color: color-mix(in srgb, var(--warning) 70%, var(--text-main)); }
+	.field-warn { display: inline-flex; align-items: flex-start; gap: 0.4rem; font-size: 0.82rem; font-weight: 600; color: color-mix(in srgb, var(--warning) 70%, var(--text-main)); }
+	.field-warn :global(svg) { flex-shrink: 0; margin-top: 0.15rem; }
 	.field-error { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--danger); }
 
 

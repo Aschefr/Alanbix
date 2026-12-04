@@ -3,7 +3,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import auth, ia_network
+from .. import auth, ia_network, proxy_watch
 
 router = APIRouter(prefix="/diagnostics", tags=["Diagnostics"], dependencies=[Depends(auth.get_current_admin)])
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/diagnostics", tags=["Diagnostics"], dependencies=[De
 # Plain def: FastAPI runs these in a thread, so a slow traceroute does not hold up the server
 @router.get("/server")
 def server_state():
-    return json.loads(ia_network.server_health())
+    return {**json.loads(ia_network.server_health()), "proxy": proxy_watch.state()}
 
 
 @router.post("/run")
