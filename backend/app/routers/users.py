@@ -345,7 +345,7 @@ def get_points_history(db: Session = Depends(database.get_db), user: models.User
 def admin_list_users(db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
     """List all users with details for admin management."""
     users = db.query(models.User).all()
-    return [{"id": u.id, "username": u.username, "team_name": u.team_name, "is_admin": u.is_admin, "ia_blocked": u.ia_blocked or False, "seat_id": u.seat_id, "points": round(float(u.points), 1) if u.points is not None else 0, "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape, "is_online": u.is_online} for u in users]
+    return [{"id": u.id, "username": u.username, "team_name": u.team_name, "is_admin": u.is_admin, "ia_blocked": u.ia_blocked or False, "seat_id": u.seat_id, "points": round(float(u.points), 1) if u.points is not None else 0, "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape, "is_online": u.is_online, **u.public_chat_mute} for u in users]
 
 @router.put("/admin/users/{user_id}")
 async def admin_update_user(user_id: int, data: dict, db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
@@ -363,7 +363,14 @@ async def admin_update_user(user_id: int, data: dict, db: Session = Depends(data
     if "team_name" in data:
         target.team_name = data["team_name"].strip() if data["team_name"] else None
     if "seat_id" in data:
-        target.seat_id = data["seat_id"].strip() if data["seat_id"] else None
+        seat_id = data["seat_id"].strip() if data["seat_id"] else None
+        if seat_id and seat_id != target.seat_id:
+            # Never two players on one seat: the room map is where an admin swaps or replaces
+            occupant = db.query(models.User).filter(models.User.seat_id == seat_id, models.User.id != target.id).first()
+            if occupant:
+                raise HTTPException(status_code=409, detail={"code": "seat_taken", "seat": seat_id, "occupant": occupant.username,
+                                                             "message": f"Seat {seat_id} is taken by {occupant.username}"})
+        target.seat_id = seat_id
     if "points" in data:
         try:
             target.points = round(float(data["points"]), 1)
@@ -695,7 +702,7 @@ async def admin_reset_all(body: FullResetRequest, db: Session = Depends(database
     if body.keep_admins:
         db.query(models.User).update({
             models.User.points: 0, models.User.seat_id: None, models.User.team_name: None,
-            models.User.ia_blocked: False, models.User.public_chat_muted_until: None,
+            models.User.ia_blocked: False, models.User.public_chat_muted_until: None, models.User.public_chat_mute_minutes: None,
             models.User.ia_blocked_at: None, models.User.ia_unblocked_at: None,
         }, synchronize_session=False)
     db.commit()

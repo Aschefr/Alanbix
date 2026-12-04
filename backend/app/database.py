@@ -69,6 +69,7 @@ def init_db():
         _safe_add_column(conn, "conversations", "admin_last_read_message_id", "INTEGER DEFAULT 0")
         _safe_add_column(conn, "conversations", "player_last_read_message_id", "INTEGER DEFAULT 0")
         _safe_add_column(conn, "users", "public_chat_muted_until", "TIMESTAMP")
+        _safe_add_column(conn, "users", "public_chat_mute_minutes", "INTEGER")
         _safe_add_column(conn, "users", "ia_blocked_at", "TIMESTAMP")
         _safe_add_column(conn, "users", "ia_unblocked_at", "TIMESTAMP")
         _safe_add_column(conn, "public_chat_messages", "reactions", "JSON")

@@ -1,7 +1,7 @@
 <script>
 	import { t } from '$lib/i18nStore';
 	import { get } from 'svelte/store';
-	import { createEventDispatcher, onDestroy } from 'svelte';
+	import { createEventDispatcher, onDestroy, tick } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 
 	export let selected;
@@ -25,6 +25,8 @@
 	export let booleanMode = false;
 	// tree in large: the frame gives its title row and margins to the tree
 	export let large = false;
+	// "g_s_r_m" of a match to show (a link from the room map): it is outlined and the view moves onto it
+	export let focusMatch = null;
 
 	const dispatch = createEventDispatcher();
 
@@ -500,6 +502,22 @@
 		// groups read from the top like a list; centring them left an empty band above
 		panY = bracketType === 'round_robin' ? 0 : (vh - ch * scale) / 2;
 		clampPan();
+		if (focusMatch && Date.now() < focusUntil) tick().then(showFocusMatch);
+	}
+
+	// The fits that follow a tournament's opening would move the view off the match: it is shown again
+	// after each of them during the first seconds
+	let focusUntil = 0, focusSeen = null;
+	$: if (focusMatch !== focusSeen) { focusSeen = focusMatch; focusUntil = focusMatch ? Date.now() + 2500 : 0; }
+	function showFocusMatch() {
+		const el = focusMatch && canvasEl?.querySelector(`[data-match="${focusMatch}"]`);
+		if (!el || !viewportEl) return;
+		const c = canvasEl.getBoundingClientRect(), r = el.getBoundingClientRect();
+		const cx = (r.left - c.left + r.width / 2) / scale, cy = (r.top - c.top + r.height / 2) / scale;
+		animateNextTransform();
+		panX = viewportEl.clientWidth / 2 - cx * scale;
+		panY = viewportEl.clientHeight / 2 - cy * scale;
+		clampPan();
 	}
 
 	function panTo(dx, dy) { animateNextTransform(); panX += dx; panY += dy; clampPan(); }
@@ -728,7 +746,7 @@
 										{@const mKey = rrKey(match)}
 										{@const adminEditing = isAdmin && rrOpenKey === mKey}
 										<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-										<div class="rr-match" class:bool-row={booleanMode} class:match-done={isDone} class:mine class:admin-tap={isAdmin} class:editing={adminEditing} on:click={() => { if (isAdmin) rrOpenKey = adminEditing ? null : mKey; }}>
+										<div class="rr-match" data-match={mKey} class:focus-match={focusMatch === mKey} class:bool-row={booleanMode} class:match-done={isDone} class:mine class:admin-tap={isAdmin} class:editing={adminEditing} on:click={() => { if (isAdmin) rrOpenKey = adminEditing ? null : mKey; }}>
 											<span class="rr-p" class:winner={win0} class:loser={isDone && !win0 && win1}>{#if win0}<Icon name="check" size={13} />{/if}{getPlayerName(match.p[0], nameMap)}{#if match.p[0] > 0 && seatMap[match.p[0]]}<a href="/dashboard/map?highlight={seatMap[match.p[0]]}" class="seat-badge" title={$t('tourneys_view_on_map')} on:click|stopPropagation><Icon name="pin" size={12} />{$t('map_sheet_seat_prefix', { id: seatMap[match.p[0]] })}</a>{/if}</span>
 											<div class="rr-scores">
 												{#if booleanMode}
@@ -817,7 +835,7 @@
 											{@const isBye = match.p[0] === 0 && match.p[1] === 0}
 											{@const isAutoWin = (match.p[0] === 0 || match.p[1] === 0) && (s0 > 0 || s1 > 0)}
 											{#if !isBye && !isAutoWin}
-											<div class="bracket-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
+											<div data-match={rrKey(match)} class:focus-match={focusMatch === rrKey(match)} class="bracket-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
 												<!-- svelte-ignore a11y-no-static-element-interactions -->
 												<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 													<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
@@ -825,11 +843,11 @@
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
-																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={14} /></button>
 															</div>
 														{:else if isDone}
 															<div class="bool-badge-container">
-																<span class="bool-badge {(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? '✅' : (s0 === s1 ? '🤝' : '❌')}</span>
+																<span class="bool-badge {(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}"><Icon name={(lowerIsBetter ? (s0 ?? 0) < (s1 ?? 0) : (s0 ?? 0) > (s1 ?? 0)) ? 'trophy' : (s0 === s1 ? 'minus' : 'x')} size={14} /></span>
 																{#if isAdmin}
 																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																{/if}
@@ -855,11 +873,11 @@
 													{#if booleanMode}
 														{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 															<div class="bool-btns">
-																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={14} /></button>
 															</div>
 														{:else if isDone}
 															<div class="bool-badge-container">
-																<span class="bool-badge {(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? '✅' : (s0 === s1 ? '🤝' : '❌')}</span>
+																<span class="bool-badge {(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? 'win' : (s0 === s1 ? 'draw' : 'lose')}"><Icon name={(lowerIsBetter ? (s1 ?? 0) < (s0 ?? 0) : (s1 ?? 0) > (s0 ?? 0)) ? 'trophy' : (s0 === s1 ? 'minus' : 'x')} size={14} /></span>
 																{#if isAdmin}
 																	<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																{/if}
@@ -904,7 +922,7 @@
 												{@const isBye = match.p[0] === 0 && match.p[1] === 0}
 												{@const isAutoWin = (match.p[0] === 0 || match.p[1] === 0) && (s0 > 0 || s1 > 0)}
 												{#if !isBye && !isAutoWin}
-												<div class="bracket-match lb-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
+												<div data-match={rrKey(match)} class:focus-match={focusMatch === rrKey(match)} class="bracket-match lb-match {isDone ? 'match-done' : ''} {hoveredPlayerId && (match.p[0] === hoveredPlayerId || match.p[1] === hoveredPlayerId) ? 'player-highlight' : ''}">
 													<!-- svelte-ignore a11y-no-static-element-interactions -->
 													<div class="player-row {match.p[0] ? 'filled' : ''} {isDone && (lowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (lowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}" class:my-player-highlight={useTeams ? (match.p[0] === myTeamSlotId) : (match.p[0] === currentUser?.id)} on:mouseenter={() => { if(match.p[0]) hoveredPlayerId = match.p[0]; }} on:mouseleave={() => hoveredPlayerId = null}>
 														<span class="player-name">{getPlayerName(match.p[0], nameMap)}</span>
@@ -912,11 +930,11 @@
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 0, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
-																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 0)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={14} /></button>
 																</div>
 															{:else if isDone}
 																<div class="bool-badge-container">
-																	<span class="bool-badge {(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')}</span>
+																	<span class="bool-badge {(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}"><Icon name={(lowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? 'trophy' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'minus' : 'x')} size={14} /></span>
 																	{#if isAdmin}
 																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																	{/if}
@@ -940,11 +958,11 @@
 														{#if booleanMode}
 															{#if canEditPlayerScore(match, 1, myTeamSlotId, isParticipant, currentUser) && !isDone}
 																<div class="bool-btns">
-																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')}><span class="bool-default">☐</span><span class="bool-hover">✅</span></button>
+																	<button class="bool-btn bool-check" on:click={() => setBoolScore(match, 1)} title={$t('tourneys_winner_tooltip')} aria-label={$t('tourneys_winner_tooltip')}><Icon name="check" size={14} /></button>
 																</div>
 															{:else if isDone}
 																<div class="bool-badge-container">
-																	<span class="bool-badge {(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}">{(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')}</span>
+																	<span class="bool-badge {(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? 'win' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'draw' : 'lose')}"><Icon name={(lowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? 'trophy' : ((s0??0)===(s1??0) && (s0??0)!==0 ? 'minus' : 'x')} size={14} /></span>
 																	{#if isAdmin}
 																		<button class="bool-reset-btn" on:click={() => resetBoolScore(match)} title={$t('tourneys_reset_score_tooltip')} aria-label={$t('tourneys_reset_score_tooltip')}><Icon name="undo" size={13} /></button>
 																	{/if}
@@ -1161,7 +1179,7 @@
 	.bool-pick { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-raised); color: var(--text-dim); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
 	.bool-pick:hover { color: var(--success); border-color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
 	.bool-pick.draw:hover { color: var(--warning); border-color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, transparent); }
-	.bool-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-md); }
+	.bool-badge { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; border-radius: var(--radius-md); }
 	.bool-badge.win { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
 	.bool-badge.draw { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
 	.bool-badge.lose { color: var(--text-muted); }
@@ -1221,11 +1239,15 @@
 	}
 	.bool-btn:hover { opacity: 1; transform: scale(1.15); border-color: rgba(59,130,246,0.4); }
 	.bool-btn.bool-draw:hover { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
-	.bool-btn.bool-check .bool-hover { display: none; }
-	.bool-btn.bool-check .bool-default { display: inline; }
-	.bool-btn.bool-check:hover .bool-hover { display: inline; }
-	.bool-btn.bool-check:hover .bool-default { display: none; }
-	.bool-btn.bool-check:hover { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.1); }
+	/* One box, drawn by ::before inside a fixed 23 px button (the result badge's size, so the row never moves):
+	   15 px and empty at rest; on hover it grows to 23 px, turns green and the check appears at its centre. */
+	.bool-btn.bool-check { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 23px; padding: 0; border: 0; background: transparent; color: var(--success); opacity: 1; }
+	.bool-btn.bool-check::before { content: ''; position: absolute; inset: 0; margin: auto; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--text-dim) 60%, transparent); border-radius: 4px; background: transparent; transition: width 0.2s ease-out, height 0.2s ease-out, border-color 0.2s ease-out, border-width 0.2s ease-out, background-color 0.2s ease-out; }
+	.bool-btn.bool-check :global(svg) { position: relative; opacity: 0; transform: scale(0.5); transition: opacity 0.15s ease-out 0.05s, transform 0.2s ease-out 0.05s; }
+	.bool-btn.bool-check:hover, .bool-btn.bool-check:focus-visible { transform: none; background: transparent; }
+	.bool-btn.bool-check:hover::before, .bool-btn.bool-check:focus-visible::before { width: 23px; height: 23px; border-width: 1px; border-color: rgba(34,197,94,0.5); background-color: rgba(34,197,94,0.1); }
+	.bool-btn.bool-check:hover :global(svg), .bool-btn.bool-check:focus-visible :global(svg) { opacity: 1; transform: none; }
+	@media (prefers-reduced-motion: reduce) { .bool-btn.bool-check::before { transition: border-color 0.2s, background-color 0.2s; } .bool-btn.bool-check :global(svg) { transform: none; } }
 
 	.bool-badge { font-size: 0.85rem; min-width: 1.5rem; text-align: center; }
 	.bool-badge.win { filter: none; }
@@ -1300,4 +1322,8 @@
 			font-size: 0.85rem;
 		}
 	}
+	/* A match opened from the room map */
+	.focus-match { outline: 2px solid #fbbf24; outline-offset: 2px; border-radius: var(--radius-md); animation: focusMatch 1.2s ease-in-out 3; }
+	@keyframes focusMatch { 50% { outline-color: #38bdf8; } }
+	@media (prefers-reduced-motion: reduce) { .focus-match { animation: none; } }
 </style>

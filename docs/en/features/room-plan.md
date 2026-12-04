@@ -31,7 +31,7 @@ The toolbar adds the following elements to the canvas (**+ Table**, then the ele
 * **Direct Seat Addition**: Seats go **around** the table, like chairs: one row along the top edge, then one along the bottom edge, centred on its length. A green `+` button (ghost seat) appears at the next free place; clicking it generates a seat with a unique sequential ID (e.g. `T5_S9`). The button skips places covered by another table or seat, and disappears when both rows are full: for more places, make the table longer (a 300-wide table holds 5 seats per side). A seat stays bound to its table by its ID, so it follows the table when it is moved or rotated. A new table is thin (80 deep) and is placed leaving room for its seats. The toolbar's **+ Seat** button keeps going beyond that, on extra rows just above and then below the table. Older maps, with the seats on the table, keep working.
 * **Auto seats**: on by default for every new table (which therefore comes with its seats) and for the generator's tables; ticked for the selected table (clicking a table selects it), this box gives the table as many seats as its length holds, and adds or removes them while it is resized. Adding seats one by one is then locked on that table until the box is unticked. A seat a player sits on is never removed: it moves to an extra row.
 * **Opens on your seat**: a seated player first sees their seat and neighbours, at a size where names are readable. The **Recenter** button (or the page load, for someone without a seat yet) calculates the bounding box of all elements (tables, seats, decorations) and shows the whole room with a `15px` padding.
-* **Readable overview**: when the whole room is on screen and a name would print under 11 px, each seat shows only its number, large, and its team's colour chip; the full name stays in the tooltip and the seat card. Zooming in brings the names back.
+* **Readable overview**: when the whole room is on screen and a name would print under 11 px, a taken seat shows the player's avatar, or else their initials ("PH" for PixelHunter), ringed with their team's colour; a free seat shows its number, large. The full name stays in the tooltip and the seat card. Zooming in brings the names back.
 * **Save**: **Save** button (or Ctrl+S). The plan is stored in the SQLite `room_map` table and updates live for every player.
 
 ---
@@ -41,15 +41,26 @@ The toolbar adds the following elements to the canvas (**+ Table**, then the ele
 The system manages the association between user accounts and seat IDs placed on the map.
 
 ### Self-Service Choice (Player)
-* From the public Room Plan view, a logged-in player can click a free seat to reserve it.
+* From the public Room Plan view, a logged-in player clicks a free seat: its card opens with **Claim this seat**. A seat already taken cannot be reserved, even when two players click at the same time.
 * Their username and avatar immediately appear on the plan for all other users thanks to WebSocket synchronization.
 * If the player changes their mind, the **Vacate seat** link at the top of the page frees their seat.
 * The administrator can lock seating: players then can neither choose nor leave a seat.
 
 ![Room Plan Zoom](../../../screenshots/en/room_plan_zoom.png)
 
+### A seat's card
+Clicking a seat opens its card: a bubble beside the chair on a computer, a panel at the bottom of the screen on a phone. It closes with the cross, Escape or a click elsewhere; clicking another seat opens that seat's card instead.
+* **The seated player**: avatar, username, **Online / Offline**, team, and a **Teammate** tag when they are on your team.
+* **Their match to play**: for each running tournament, the ready match they are called to ("PixelHunter vs CyberWolf"). **View** opens the tournament centred on that match, outlined in orange for a few seconds.
+* **Send a message** opens the conversation with them; on your own seat, the button becomes **Release my seat**.
+
+![A seat's card (administrator)](../../../screenshots/en/room_plan_card.png)
+
 ### Administration and Manual Assignment
-* The administrator can click any seat and use a dropdown containing the list of registered players to manually assign a participant to a seat.
+* **Drag and drop**: the administrator picks up a seated player and drops them on another seat (on a phone, a long press on the seat, then slide). On a free seat the player moves there; on a taken seat the two players **swap seats** at once.
+* **Players to seat**: under the map, this bar lists the players without a seat. Drag one onto a seat, or click them and then the seat. Dropped on a taken seat, they first ask "Replace DragonByte with Basalt?" in the card; the occupant then goes back to the list. Dragging a seated player onto this bar frees their seat.
+* **The card's Administration part**: below what a player sees, **Free the seat** and **Manage player**, which opens the same player card as Administration › Players. On a free seat, the card also lists the players to seat.
+* The server always refuses two players on one seat.
 * **"Vacate All" Button (Bulk Unassign)**: Located in the header of the admin editor. This button sends a `POST /room/admin-unassign-all` request to the backend to instantly unassign all players in the room in one go (handy when resetting the event). A "Yes, free all" confirmation is asked first.
 * **Empty map**: while no table or seat exists, the page shows an explanation; administrators get a "Draw the map" button that opens the editor.
 

@@ -13,6 +13,7 @@
 	import AdminPreparationBoard from './AdminPreparationBoard.svelte';
 	import AdminMatchServers from './AdminMatchServers.svelte';
 	import PlayerSheet from './PlayerSheet.svelte';
+	import { muteClock, muteEnd, muteLeft, muteTime } from '$lib/chatMute';
 
 	export let tournaments = [];
 	export let games = [];
@@ -139,9 +140,8 @@
 		}
 	}
 
-	const isMuted = (u) => u.public_chat_muted_until && new Date(u.public_chat_muted_until) > new Date();
 	$: players = users;
-	$: mutedPlayers = players.filter(isMuted);
+	$: mutedPlayers = players.filter(u => muteEnd(u, $muteClock));
 	$: foundPlayers = playerQuery.trim()
 		? players.filter(u => `${u.username} ${u.team_name || ''}`.toLowerCase().includes(playerQuery.trim().toLowerCase())).slice(0, 6)
 		: mutedPlayers;
@@ -272,7 +272,7 @@
 							<button type="button" class="rg-player" on:click={() => sheetId = u.id}>
 								<span class="rg-item-main">
 									<span><strong>{u.username}</strong>{#if u.team_name} <span class="rg-meta">· {u.team_name}</span>{/if}</span>
-									{#if isMuted(u)}<span class="rg-meta rg-warn">{$t('regie_muted_until', { time: timeAgo(u.public_chat_muted_until) })}</span>{/if}
+									{#if muteEnd(u, $muteClock)}<span class="rg-meta rg-warn">{$t('regie_muted_until', { time: muteTime(muteEnd(u, $muteClock)) })} · {muteLeft(muteEnd(u, $muteClock), $muteClock)}</span>{/if}
 								</span>
 								<Icon name="chevron-right" size={15} />
 							</button>
