@@ -12,7 +12,11 @@ about each game download (Caddy's forward_auth). Alanbix answers:
 Learnt on the bench (2.2.1 launcher): a PC that does not answer makes the launcher give up at once and still
 report the install as done, so the PC is checked first (1 s); a transfer cut halfway makes the launcher retry
 through the frontal's address, so a second try from the same PC for the same game goes to the server.
-No hash check on this path: only the launcher's own check of the zip entries.
+No hash check on this path: only the launcher's own check of the zip entries. That is why it is a level of its own
+(share_mode "full"), off by default, that the organiser turns on knowingly.
+
+To be removed when LANCommander shares games between its clients itself (its issue #150, planned for 2.3): the
+frontal then has no use, and Alanbix Pilote's relay (the "verified" level) is to be looked at again.
 """
 import asyncio
 import re
@@ -53,7 +57,8 @@ async def where_from(db: Session, config: dict, method: str, uri: str, client: s
                      background=None) -> Optional[str]:
     """The address to send this download to, or None for LANCommander itself."""
     found = DOWNLOAD.match(uri or "")
-    if not found or method.upper() != "GET" or not config.get("frontal_url") or not lc.is_enabled(config):
+    if (not found or method.upper() != "GET" or config.get("share_mode") != "full" or not config.get("frontal_url")
+            or not lc.is_enabled(config)):
         return None
     game = found.group(1).lower()
     token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
@@ -117,7 +122,7 @@ def sent(db: Session, user_id: int, ticket: str, ok: bool) -> bool:
     return False
 
 
-def caddyfile(lancommander_url: str, alanbix_url: str, listen: str = ":1338") -> str:
+def caddyfile(lancommander_url: str, alanbix_url: str, listen: str = ":1337") -> str:
     """What the organiser puts in Caddy: everything to LANCommander, game downloads asked to Alanbix first."""
     return (
         f"{listen} {{\n"

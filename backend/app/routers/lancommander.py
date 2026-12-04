@@ -465,7 +465,9 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
         "server_url": config["url"],
         # The address the launcher keeps: the frontal when the organiser runs one (its own game downloads may then
         # come from a PC of the LAN), else LANCommander. Alanbix Pilote itself always talks to LANCommander.
-        "launcher_url": config["frontal_url"] or config["url"],
+        "launcher_url": lc.launcher_url(config),
+        # The organiser turned game sharing between PCs off: Alanbix Pilote does not offer it
+        "sharing": config["share_mode"] != "off",
         "username": user.username,
         "report_token": report_token,
         "link": link_token,   # kept by this PC: with it, it comes back without a code

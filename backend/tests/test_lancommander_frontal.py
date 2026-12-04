@@ -42,8 +42,31 @@ def _ready(client, db, server, answering):
     _source(client, tokens["Player1"])          # Alanbix hashes the archive
     _sharing(client, tokens["Player1"], "10.0.0.11")
     answering.add("http://10.0.0.11:47200")
-    assert client.put("/lancommander/frontal", json={"url": FRONTAL + "/"}).json()["url"] == FRONTAL
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL + "/"}).json()["url"] == FRONTAL
     return tokens
+
+
+def test_the_levels_the_organiser_may_choose(client, db_session, server):
+    assert client.get("/lancommander/frontal").json()["mode"] == "verified"   # the default
+    assert client.put("/lancommander/frontal", json={"mode": "everything"}).status_code == 400
+    assert client.put("/lancommander/frontal", json={"mode": "full"}).status_code == 400   # no address yet
+    # the frontal cannot be LANCommander's own address: Alanbix and Pilote must reach LANCommander itself
+    same = client.get("/lancommander/frontal").json()["lancommander_url"]
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": same}).status_code == 400
+    assert client.put("/lancommander/frontal", json={"mode": "off"}).json()["mode"] == "off"
+
+
+def test_sharing_off_every_game_comes_from_the_server(client, db_session, server, answering):
+    tokens = _lan(client, db_session, server)
+    _source(client, tokens["Player1"])
+    _sharing(client, tokens["Player1"], "10.0.0.11")
+    client.put("/lancommander/frontal", json={"mode": "off"})
+    assert _source(client, tokens["Player2"])["peer"] is None
+    # a PC that says it shares is not offered while it is off
+    _sharing(client, tokens["Player1"], "10.0.0.11")
+    assert not frontal.share._online
+    from test_lancommander_pc_link import _first_setup
+    assert _first_setup(client, db_session, "Player3")[1]["sharing"] is False
 
 
 def test_off_by_default_every_download_goes_on_to_lancommander(client, db_session, server, answering):
@@ -127,7 +150,7 @@ def test_no_redirect_before_alanbix_knows_the_archive_hash(client, db_session, s
     tokens = _lan(client, db_session, server)
     _sharing(client, tokens["Player1"], "10.0.0.11", sha=SHA)
     answering.add("http://10.0.0.11:47200")
-    client.put("/lancommander/frontal", json={"url": FRONTAL})
+    client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL})
     assert _ask(client, _session(db_session, "Player2"), "10.0.0.12").status_code == 204   # starts the hash
     assert _ask(client, _session(db_session, "Player2"), "10.0.0.12").status_code == 302
 
@@ -137,9 +160,11 @@ def test_pilote_keeps_the_frontal_in_the_launcher_and_talks_to_the_server_itself
     from test_lancommander_pc_link import _first_setup
     _, setup = _first_setup(client, db_session, "Player2")
     assert setup["launcher_url"] == FRONTAL and setup["server_url"] == "http://lan-server.test:1337"
-    client.put("/lancommander/frontal", json={"url": ""})
+    # back to the verified level: the launchers go to LANCommander again, the address stays for later
+    assert client.put("/lancommander/frontal", json={"mode": "verified"}).json()["url"] == FRONTAL
     _, setup = _first_setup(client, db_session, "Player3")
-    assert setup["launcher_url"] == setup["server_url"]
+    assert setup["launcher_url"] == setup["server_url"] and setup["sharing"] is True
+    assert _ask(client, _session(db_session, "Player2"), "10.0.0.12").status_code == 204
 
 
 def test_the_caddy_lines_send_only_game_downloads_to_alanbix(client):

@@ -55,6 +55,12 @@ class LanCommanderError(Exception):
 
 
 # ------------------------------------------------------------------ settings
+# off: every game comes from the server. verified: the games Alanbix Pilote installs may come from a PC of the
+# LAN, with the archive's hash checked (its relay). full: also the games installed from the LANCommander client,
+# through the frontal, without that hash check (app/lancommander_frontal.py).
+SHARE_MODES = ("off", "verified", "full")
+
+
 def get_config(db: Session) -> dict:
     row = db.query(models.SystemConfig).filter(models.SystemConfig.key == CONFIG_KEY).first()
     value = row.value if row and isinstance(row.value, dict) else {}
@@ -63,9 +69,16 @@ def get_config(db: Session) -> dict:
         "url": value.get("url") or "",
         "webhook_secret": value.get("webhook_secret") or "",
         "service": value.get("service") or None,
-        # The frontal before LANCommander that sends the client's own game downloads to PCs of the LAN, if any
+        # Game sharing between the PCs of the LAN, chosen by the organiser (see SHARE_MODES)
+        "share_mode": value.get("share_mode") if value.get("share_mode") in SHARE_MODES else "verified",
+        # The frontal before LANCommander that sends the client's own game downloads to PCs of the LAN ("full")
         "frontal_url": value.get("frontal_url") or "",
     }
+
+
+def launcher_url(config: dict) -> str:
+    """The address the launchers keep: the frontal when it is on, else LANCommander."""
+    return config["frontal_url"] if config.get("share_mode") == "full" and config.get("frontal_url") else config["url"]
 
 
 def save_config(db: Session, config: dict) -> None:

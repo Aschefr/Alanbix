@@ -1,6 +1,8 @@
-"""The frontal before LANCommander (see app/lancommander_frontal.py): its setting, the question the frontal asks
-before each game download, and the word of a PC that sent a copy to a launcher the frontal sent to it."""
+"""Game sharing between the PCs, as the organiser sets it, and the frontal before LANCommander (see
+app/lancommander_frontal.py): the question the frontal asks before each game download, and the word of a PC that
+sent a copy to a launcher the frontal sent to it."""
 import logging
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
@@ -19,7 +21,11 @@ share_router = APIRouter(prefix="/lancommander/share", tags=["LANCommander"])
 
 
 def _view(config: dict) -> dict:
-    return {"url": config["frontal_url"], "lancommander_url": config["url"]}
+    return {"mode": config["share_mode"], "url": config["frontal_url"], "lancommander_url": config["url"]}
+
+
+def _refuse(code: str, message: str):
+    raise HTTPException(status_code=400, detail={"code": code, "message": message})
 
 
 @router.get("")
@@ -30,12 +36,22 @@ def get_frontal(db: Session = Depends(database.get_db), admin: models.User = Dep
 @router.put("")
 async def set_frontal(data: dict, db: Session = Depends(database.get_db),
                       admin: models.User = Depends(auth.get_current_admin)):
-    """The frontal's address, as the launchers reach it; empty turns it off (the launchers go to LANCommander)."""
-    url = lc.clean_url(data.get("url", ""))
-    if data.get("url") and not url:
-        raise HTTPException(status_code=400, detail={"code": "lancommander_bad_url", "message": "http(s)://host:port expected"})
+    """Game sharing between the PCs (mode: off, verified, full) and, for full, the frontal's address as the
+    launchers reach it. The address is kept when another level is chosen, to come back to it."""
     config = lc.get_config(db)
-    config["frontal_url"] = url
+    mode = data.get("mode", config["share_mode"])
+    if mode not in lc.SHARE_MODES:
+        _refuse("share_mode_unknown", "off, verified or full expected")
+    url = lc.clean_url(data.get("url", config["frontal_url"]) or "")
+    if data.get("url") and not url:
+        _refuse("lancommander_bad_url", "http(s)://host:port expected")
+    if mode == "full" and not url:
+        _refuse("frontal_url_needed", "the frontal's address is needed")
+    if url and url == config["url"]:
+        # Alanbix and Alanbix Pilote must reach LANCommander itself: through the frontal, their own downloads
+        # could be sent to a PC of the LAN without the hash check
+        _refuse("frontal_same_as_lancommander", "the frontal and LANCommander need two addresses")
+    config["share_mode"], config["frontal_url"] = mode, url
     lc.save_config(db, config)
     await ws_manager.broadcast({"type": "config_updated"})
     return _view(config)
@@ -45,7 +61,10 @@ async def set_frontal(data: dict, db: Session = Depends(database.get_db),
 def get_caddyfile(alanbix: str, db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
     """The lines to put in Caddy. alanbix: the address Caddy reaches Alanbix on (the page's own, as a start)."""
     config = lc.get_config(db)
-    return {"caddyfile": frontal.caddyfile(config["url"] or "http://127.0.0.1:1337", lc.clean_url(alanbix) or "http://127.0.0.1:41481")}
+    # Caddy listens on the frontal's port: 1337, where the launchers already look, once LANCommander moved
+    port = urlparse(config["frontal_url"]).port if config["frontal_url"] else None
+    return {"caddyfile": frontal.caddyfile(config["url"] or "http://127.0.0.1:1339", lc.clean_url(alanbix) or "http://127.0.0.1:41481",
+                                           f":{port or 1337}")}
 
 
 @router.get("/check")
