@@ -112,3 +112,14 @@ def test_an_open_window_hears_that_sharing_was_turned_off_and_on_again(tmp_path)
     answers["state"] = {}              # an Alanbix that says nothing about it changes nothing
     relay.send_state(wait=True)
     assert relay.allowed is True
+
+
+def test_a_pc_on_wifi_does_not_share_its_copies(tmp_path):
+    relay = _relay([], {})["RELAY"]
+    for card in ("eth0", "wlan0"):
+        (tmp_path / card).mkdir()
+    (tmp_path / "wlan0" / "wireless").mkdir()   # what Linux shows for a Wi-Fi card
+    addresses = {"eth0": "10.0.0.11", "wlan0": "10.0.0.12"}
+    assert relay.wireless("10.0.0.12", str(tmp_path), addresses.get) is True
+    assert relay.wireless("10.0.0.11", str(tmp_path), addresses.get) is False   # on a cable: it shares
+    assert relay.wireless("10.0.0.11", str(tmp_path / "none"), addresses.get) is False   # no /sys: it shares

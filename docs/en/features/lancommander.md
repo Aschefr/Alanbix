@@ -293,6 +293,8 @@ A LAN server does not always have the network card or the disks to serve thirty 
 
 **Room.** Copies go first: when a game lacks room, Alanbix Pilote first removes copies (the oldest ones), and the "My games" page shows "Removed (space)". A new copy is only kept if at least 10% of the disk stays free afterwards (1 GB at least).
 
+**PCs on Wi-Fi.** A PC linked to the LAN over Wi-Fi takes games from the other PCs but does not share its own: the server, on a cable, sends a game far faster (5 to 10 MB/s measured on 2.4 GHz Wi-Fi). The Alanbix Pilote window says so under the box, and sharing starts by itself once a network cable is plugged in.
+
 ### The sharing level the organisers choose
 
 In **Administration → LANCommander**, **Game sharing between PCs** block, the organisers choose how far sharing goes:

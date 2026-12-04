@@ -1652,17 +1652,22 @@ def run_window(app):
         if ui['tick'] % 20 == 1:
             ui['share_ok'], ui['copies'] = bool(ARGS.share_on) or app.share_allowed(), len(RELAY.games())
             ui['copies_size'] = RELAY.copies_size() if ui['copies'] else 0
-        if app.share and ui.get('share_ok') and not RELAY.share_url:
-            ip = ARGS.share_on or RELAY.lan_address(urllib.parse.urlparse(app.setup['server_url']).hostname)
-            if ip:
-                RELAY.start_sharing('http://%s:%d' % (ip, RELAY.SHARE_PORT), ARGS.share_on or '0.0.0.0')
-        elif not app.share and RELAY.share_url:
+            # The card that leads to the LAN's server, looked at again as cables come and go: on Wi-Fi, this PC
+            # takes the games of the others but does not share its own
+            ui['ip'] = ARGS.share_on or RELAY.lan_address(urllib.parse.urlparse(app.setup['server_url']).hostname)
+            ui['wifi'] = not ARGS.share_on and bool(ui['ip']) and RELAY.wireless(ui['ip'])
+        serve = app.share and ui.get('share_ok') and not ui.get('wifi') and ui.get('ip')
+        if serve and not RELAY.share_url:
+            RELAY.start_sharing('http://%s:%d' % (ui['ip'], RELAY.SHARE_PORT), ARGS.share_on or '0.0.0.0')
+        elif not serve and RELAY.share_url:
             RELAY.stop_sharing()
         set_visible(share_panel, True)
         if share_box.get_active() != app.share:
             share_box.set_active(app.share)
         if not ui.get('share_ok'):
             note = T['share_needs_network']
+        elif ui.get('wifi'):
+            note = T['share_wifi']
         elif RELAY.share_url:
             note = T['share_on'].format(ui.get('copies', 0), size_text(ui.get('copies_size', 0)), RELAY.sent, RELAY.sending)
         else:
