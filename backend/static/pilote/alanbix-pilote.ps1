@@ -540,11 +540,15 @@ $Work = {
         @($programs | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
     }
 
+    # The address the launcher keeps: the organiser's frontal when there is one (the launcher's own game downloads
+    # may then come from a PC of the LAN), else the server. This script itself always talks to the server.
+    function Get-LauncherAddress($Setup) { $(if ($Setup.launcher_url) { "$($Setup.launcher_url)" } else { "$($Setup.server_url)" }).TrimEnd('/') }
+
     # Signs the launcher in: the session goes into its settings, so the player types no password
     function Set-LauncherSession($Setup) {
         $expires = ([datetime]::Parse("$($Setup.token.expiration)", [Globalization.CultureInfo]::InvariantCulture,
             [Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal')).ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ')
-        $auth = @('Authentication:', "  ServerAddress: $($Setup.server_url)/", '  Token:',
+        $auth = @('Authentication:', "  ServerAddress: $(Get-LauncherAddress $Setup)/", '  Token:',
                   "    AccessToken: $($Setup.token.access_token)", "    RefreshToken: $($Setup.token.refresh_token)", "    Expiration: $expires")
         $lines = New-Object Collections.Generic.List[string]
         if (Test-Path -LiteralPath $settings) {
@@ -1028,7 +1032,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
             if (Test-GameInstalled $game.id) { $ready++ } else { $failed += $game.name }
         }
         $S.Progress = -1
-        if ($relayPort) { Set-ServerAddress $setup.server_url.TrimEnd('/'); [AlanbixPilote.Relay]::StopLauncher(); $relayPort = 0 }
+        if ($relayPort) { Set-ServerAddress (Get-LauncherAddress $setup); [AlanbixPilote.Relay]::StopLauncher(); $relayPort = 0 }
         Open-Firewall
         if ($failed.Count) {
             $detail = $S.T.games_failed -f $ready, ($failed -join ', ')
@@ -1041,7 +1045,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         Complete 'failed'
     } finally {
         # Whatever happened, the launcher talks to the LAN's server again
-        if ($relayPort) { try { Set-ServerAddress $setup.server_url.TrimEnd('/') } catch {}; [AlanbixPilote.Relay]::StopLauncher() }
+        if ($relayPort) { try { Set-ServerAddress (Get-LauncherAddress $setup) } catch {}; [AlanbixPilote.Relay]::StopLauncher() }
     }
 }
 

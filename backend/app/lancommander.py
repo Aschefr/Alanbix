@@ -63,6 +63,8 @@ def get_config(db: Session) -> dict:
         "url": value.get("url") or "",
         "webhook_secret": value.get("webhook_secret") or "",
         "service": value.get("service") or None,
+        # The frontal before LANCommander that sends the client's own game downloads to PCs of the LAN, if any
+        "frontal_url": value.get("frontal_url") or "",
     }
 
 

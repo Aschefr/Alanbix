@@ -282,7 +282,7 @@ Alanbix Pilote remembers the games that left the PC (removed by "Free up space",
 
 A LAN server does not always have the network card or the disks to serve thirty PCs at once. Alanbix Pilote can take a game from another player's PC instead of the server, and keep a copy for the next ones. It is optional, and nothing changes for a player who does not share.
 
-**Taking a game from the LAN.** While Alanbix Pilote installs games, the launcher goes through a small relay on the PC (`127.0.0.1`, ports 47100 to 47119), then gets the server's address back once the games are done. For each game, the relay asks Alanbix where to take it from: a PC that shares the game, else the server. Everything else goes to the server, as before. Games installed later from the launcher come from the server.
+**Taking a game from the LAN.** While Alanbix Pilote installs games, the launcher goes through a small relay on the PC (`127.0.0.1`, ports 47100 to 47119), then gets the server's address back once the games are done. For each game, the relay asks Alanbix where to take it from: a PC that shares the game, else the server. Everything else goes to the server, as before. Games installed later from the launcher come from the server, unless the organisers run a frontal (see below).
 
 **A checked copy.** Alanbix computes the SHA-256 of the game's archive on the server once. The relay computes the hash of what it receives as it comes and only hands the last megabyte to the launcher once the hashes match. A damaged or altered copy therefore makes the install fail: the launcher tries again, and Alanbix names another source, the server if need be. The faulty PC is no longer offered for that game.
 
@@ -292,6 +292,32 @@ A LAN server does not always have the network card or the disks to serve thirty 
 * **Linux**: the network step already opens the firewall to the LAN's network; with no active firewall, the box is offered straight away. In terminal mode, Alanbix Pilote does not share.
 
 **Room.** Copies go first: when a game lacks room, Alanbix Pilote first removes copies (the oldest ones), and the "My games" page shows "Removed (space)".
+
+### Games installed from the LANCommander client (frontal, optional)
+
+Many players also install games themselves, with the Install button of the LANCommander client. Those downloads do not go through Alanbix Pilote's relay: they go to the server. For them to come from a PC of the LAN too, the organisers may put a **frontal** before LANCommander. Off by default.
+
+**How it works.** The frontal is a [Caddy](https://caddyserver.com/) that passes everything to LANCommander, WebSocket included. Before each game download (`GET /api/Games/<id>/Download`), it asks Alanbix where to take it from:
+
+* a PC of the LAN that shares a checked copy of the current archive: Alanbix answers with a redirect to that PC, with a one-time ticket in the address (the launcher does not send its session to another address). Alanbix first checks that the PC answers (one second at most): a silent PC would make the launcher give up at once;
+* else the server, as without a frontal: no PC shares the game, Alanbix does not have the archive's hash yet, the call does not come from a launcher signed in to LANCommander, or this PC already tried a PC of the LAN for this game in the last ten minutes. When a transfer is cut, the launcher retries through the frontal's address; that second try therefore goes to the server.
+
+A PC still sends no more than two games at a time, counting the relays' and the frontal's.
+
+**Setting it up.**
+
+1. In **Administration → LANCommander**, block **Games installed from the LANCommander client**, open **Lines to put in Caddy** and copy them. Caddy listens on port 1338 there, passes everything to LANCommander and asks Alanbix about game downloads. Change both addresses if Caddy does not reach Alanbix or LANCommander at these.
+2. Start Caddy with these lines and open port 1338 to the LAN's network in the server's firewall.
+3. Enter the frontal's address as the players' PCs reach it (for example `http://192.168.1.10:1338`) and save.
+4. Players run Alanbix Pilote again: it gives this address to the launcher, instead of LANCommander's. Alanbix Pilote itself always talks to LANCommander directly, and the games it installs always go through its relay, with the hash.
+
+**Turning it off.** The **Turn off** button empties the address; on Alanbix Pilote's next run, the launcher talks to LANCommander directly again.
+
+**Limits.**
+
+* On this path, only the launcher checks the archive (its check of the zip's files): the hash Alanbix computed is not checked. Only PCs whose copy has the right hash are offered, but a copy damaged afterwards is only caught by that zip check.
+* The frontal becomes a required hop: if it stops, the launchers that use it no longer reach the server. Restart Caddy, or turn the frontal off and run Alanbix Pilote again on the PCs.
+* A launcher set up by hand keeps its address: only launchers set up by Alanbix Pilote go through the frontal.
 
 ### Windows warnings
 
