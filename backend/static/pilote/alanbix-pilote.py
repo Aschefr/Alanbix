@@ -58,6 +58,7 @@ parser = argparse.ArgumentParser(description='Alanbix Pilote')
 parser.add_argument('--install-root', help='where the launcher goes (default: ~/.local/share/LANCommander/LANCommander.Launcher)')
 parser.add_argument('--games-dir', help='games folder; given, no question is asked')
 parser.add_argument('--terminal', action='store_true', help='no window, even when one could be shown')
+parser.add_argument('--link', help='an alanbix-pilote:// link, handed over by the desktop')
 # The rest is for tests
 parser.add_argument('--no-menu-entry', action='store_true', help='tests: no entry in the applications menu, no lancommander:// links declared')
 parser.add_argument('--simulation', action='store_true', help='tests: the network step lists what it would change and changes nothing')
@@ -93,7 +94,16 @@ MENU_ENTRY = os.path.join(DATA_HOME, 'applications', 'alanbix-lancommander.deskt
 LINK_HANDLER = os.path.join(DATA_HOME, 'applications', 'lancommander-url-handler.desktop')
 LINK_KIND = 'x-scheme-handler/lancommander'
 STEPS = ('pair', 'network', 'launcher', 'games')
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # the LAN is reached directly, never through a proxy
+# A button of the player's "My games" page opens Alanbix Pilote with one of these two links, and nothing else:
+# install one game of the LAN, or free up space. Whatever the link asks, the window shows it and the player
+# says yes first. The desktop starts the fixed copy of this script for them (see register_link).
+LINK_PATTERN = r'^alanbix-pilote://(?:install/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|(free-space))/?$'
+LINK_KIND_PILOTE = 'x-scheme-handler/alanbix-pilote'
+PILOTE_LINK_HANDLER = os.path.join(DATA_HOME, 'applications', 'alanbix-pilote-link.desktop')
+# Beside the launcher: the fixed copy of this script the links start, and the games the player removed
+PILOTE_HOME = os.path.join(os.path.dirname(LAUNCHER_DIR), 'AlanbixPilote')
+SCRIPT_FILE = os.path.abspath(sys.argv[0])
+OPENER =urllib.request.build_opener(urllib.request.ProxyHandler({}))   # the LAN is reached directly, never through a proxy
 
 
 def http_json(url, body=None, token=None, timeout=60):
@@ -138,6 +148,67 @@ def run_as_root(command, fine=(0,)):
     raise RuntimeError(output or 'administrator rights refused')
 
 
+def to_request(link):
+    """What a link asks, or None when it is not one of the two."""
+    found = re.match(LINK_PATTERN, (link or '').strip(), re.IGNORECASE)
+    if not found:
+        return None
+    return {'kind': 'install', 'ids': [found.group(1).lower()]} if found.group(1) else {'kind': 'free-space'}
+
+
+def size_text(count):
+    text = '%.1f' % (count / 1e9) if count >= 1e9 else '%d' % round(count / 1e6)
+    return T['size_gb' if count >= 1e9 else 'size_mb'].format(text.replace('.', ',') if LANG in ('fr', 'es') else text)
+
+
+def folder_size(path):
+    total = 0
+    for folder, _, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(folder, name)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def claim_window(text):
+    """One window at a time. Opened again (a second link, the file run twice), this run hands what it was asked
+    to the open one and gives None; the first one gets a socket that the others reach. An abstract socket:
+    no file to clean up, gone with the process."""
+    name = '\0alanbix-pilote-%d' % os.getuid()
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        server.bind(name)
+    except OSError:
+        try:
+            other = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            other.settimeout(3)
+            other.connect(name)
+            other.sendall((text or 'show').encode('utf-8')[:400])
+            other.close()
+        except OSError:
+            pass
+        return None
+    server.listen(4)
+    server.setblocking(False)
+    return server
+
+
+def forget_handler(kind, handler):
+    """The desktop's note that links of this kind go to that file, once the file is gone."""
+    config = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'mimeapps.list')
+    try:
+        with open(config, encoding='utf-8') as f:
+            lines = f.read().split('\n')
+        kept = [line for line in lines if not (line.startswith(kind + '=') and os.path.basename(handler) in line)]
+        if kept != lines:
+            with open(config, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(kept))
+    except OSError:
+        pass
+
+
 def reachable(host, port, seconds=1.5):
     try:
         socket.create_connection((host, port), timeout=seconds).close()
@@ -160,6 +231,9 @@ class Pilote:
         self.setup = None          # what Alanbix answered to the code, kept for "Try again": a code only works once
         self.code_spent = False    # the code of the file was refused: it is not sent again
         self.approval = None       # {'url', 'word'} while the player is asked to agree on their page
+        self.request = None        # what a link (or a button of the window) asks: {'kind': 'install', 'ids'} or {'kind': 'free-space'}
+        self.windowed = False      # shown in a window (else in a terminal)
+        self.listener = None       # where a second run hands its request over (see claim_window)
         self.reset()
 
     def reset(self):
@@ -175,6 +249,9 @@ class Pilote:
         self.clean = None          # the boxes ticked in the cleaning panel, while it runs
         self.clean_state = ''
         self.clean_result = None
+        self.confirm = None        # what the player is asked about the request, and their answer
+        self.confirm_answer = None
+        self.offered = []          # games of their tournaments the player removed: offered, not installed again
 
     # ------------------------------------------------------------------ small tools
     def step(self, name, state, detail=''):
@@ -251,6 +328,33 @@ class Pilote:
 
     def game_installed(self, game_id):
         return any(game_id in ids for _, _, _, ids in self.launcher_games())
+
+    # ---- what Alanbix Pilote remembers on this PC: the games the launcher had at its last run, and the ones the
+    # player removed since (in "Free up space", or in the launcher). A removed game is not installed again by
+    # itself: the window offers it.
+    def read_memory(self):
+        try:
+            with open(os.path.join(PILOTE_HOME, 'state.json'), encoding='utf-8') as f:
+                saved = json.load(f)
+            return {'installed': [i for i in saved.get('installed') or [] if i], 'removed': [i for i in saved.get('removed') or [] if i]}
+        except (OSError, ValueError, AttributeError):
+            return {'installed': [], 'removed': []}
+
+    def save_memory(self, memory):
+        try:
+            os.makedirs(PILOTE_HOME, exist_ok=True)
+            with open(os.path.join(PILOTE_HOME, 'state.json'), 'w', encoding='utf-8') as f:
+                json.dump({key: list(dict.fromkeys(memory[key])) for key in ('installed', 'removed')}, f)
+        except OSError:
+            pass   # only a game removed earlier might be offered as new
+
+    def installed_ids(self):
+        return [i.lower() for _, _, _, ids in self.launcher_games() for i in ids]
+
+    def save_installed(self):
+        memory = self.read_memory()
+        memory['installed'] = self.installed_ids()
+        self.save_memory(memory)
 
     # ------------------------------------------------------------------ network (NetworkManager)
     def read_state(self):
@@ -463,9 +567,11 @@ class Pilote:
         minutes), else what an earlier run left here, else the player's agreement on their own page.
         Nothing is typed. A refusal is an HTTPError the caller turns into words."""
         base = ALANBIX_URL.rstrip('/') + '/lancommander/'
-        if not self.code_spent:
+        # A run for a link's request leaves the steps of the last full run on the player's page
+        purpose = 'request' if self.request else 'run'
+        if not self.code_spent and self.code:   # the fixed copy the links start holds none
             try:
-                return http_json(base + 'setup', {'code': self.code})
+                return http_json(base + 'setup', {'code': self.code, 'purpose': purpose})
             except urllib.error.HTTPError as error:
                 if error.code not in (404, 429):   # 429: too many wrong codes from this address, which is not this PC's doing
                     raise
@@ -473,7 +579,7 @@ class Pilote:
         link = self.read_link()
         if link:
             try:
-                return http_json(base + 'setup', {'link': link})
+                return http_json(base + 'setup', {'link': link, 'purpose': purpose})
             except urllib.error.HTTPError as error:
                 if error.code != 404:
                     raise
@@ -485,7 +591,7 @@ class Pilote:
         until = time.time() + asked['expires_in']
         while time.time() < until:
             time.sleep(2)
-            answer = http_json(base + 'setup', {'request': asked['request']})
+            answer = http_json(base + 'setup', {'request': asked['request'], 'purpose': purpose})
             if not answer.get('pending'):
                 return answer
         raise urllib.error.HTTPError(base + 'setup', 404, 'expired', None, None)
@@ -572,18 +678,55 @@ class Pilote:
             if mine:
                 os.remove(path)
                 self.log = self.log + [text]
-                if path == LINK_HANDLER:   # the desktop's note that these links go to that file
-                    for config in (os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'mimeapps.list'),):
-                        try:
-                            with open(config, encoding='utf-8') as f:
-                                lines = f.read().split('\n')
-                            kept = [line for line in lines if not (line.startswith(LINK_KIND + '=') and os.path.basename(LINK_HANDLER) in line)]
-                            if kept != lines:
-                                with open(config, 'w', encoding='utf-8') as f:
-                                    f.write('\n'.join(kept))
-                        except OSError:
-                            pass
+                if path == LINK_HANDLER:
+                    forget_handler(LINK_KIND, LINK_HANDLER)
         run(['update-desktop-database', os.path.dirname(MENU_ENTRY)])
+
+    def register_link(self):
+        """The alanbix-pilote:// links, for this user only (no administrator). The desktop starts a fixed copy of this
+        script (the downloaded file may move or go), the link given as one argument that only ever has to match
+        LINK_PATTERN. Without a window (no GTK for Python), the link opens a terminal."""
+        os.makedirs(PILOTE_HOME, exist_ok=True)
+        copy = os.path.join(PILOTE_HOME, 'alanbix-pilote.sh')
+        if os.path.realpath(SCRIPT_FILE) != os.path.realpath(copy):
+            with open(SCRIPT_FILE, encoding='utf-8') as f:
+                text = f.read()
+            # without the one-time code of the download: it is spent, and the copy is started again and again
+            with open(copy, 'w', encoding='utf-8') as f:
+                f.write(re.sub(r"(?m)^CODE = '[^']*'", "CODE = ''", text, count=1))
+        os.makedirs(os.path.dirname(PILOTE_LINK_HANDLER), exist_ok=True)
+        with open(PILOTE_LINK_HANDLER, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(['[Desktop Entry]', 'Type=Application', 'Name=Alanbix Pilote', 'Comment=Opens alanbix-pilote:// links',
+                               'Exec=python3 "%s" --link %%u' % copy, 'Terminal=%s' % ('false' if self.windowed else 'true'),
+                               'NoDisplay=true', 'MimeType=%s;' % LINK_KIND_PILOTE, '']))
+        run(['xdg-mime', 'default', os.path.basename(PILOTE_LINK_HANDLER), LINK_KIND_PILOTE])
+        run(['update-desktop-database', os.path.dirname(PILOTE_LINK_HANDLER)])
+        # The player's "My games" page now offers buttons that open this window
+        self.tell_link(True)
+
+    def tell_link(self, declared):
+        if self.report_token:
+            try:
+                http_json(ALANBIX_URL.rstrip('/') + '/lancommander/pilote-link', {'token': self.report_token, 'declared': declared}, timeout=15)
+            except (OSError, ValueError):
+                pass
+
+    def remove_link(self):
+        """Takes back the alanbix-pilote:// links and the fixed copy they start, when they are this script's."""
+        try:
+            with open(PILOTE_LINK_HANDLER, encoding='utf-8') as f:
+                mine = PILOTE_HOME in f.read()
+        except OSError:
+            mine = False
+        if mine:
+            os.remove(PILOTE_LINK_HANDLER)
+            forget_handler(LINK_KIND_PILOTE, PILOTE_LINK_HANDLER)
+            run(['update-desktop-database', os.path.dirname(PILOTE_LINK_HANDLER)])
+            self.log = self.log + [T['log_pilote_link_removed']]
+        self.tell_link(False)
+        shutil.rmtree(PILOTE_HOME, ignore_errors=True)
+        if os.path.exists(PILOTE_HOME):
+            raise RuntimeError(PILOTE_HOME)
 
     # ------------------------------------------------------------------ the work
     def work(self):
@@ -601,6 +744,7 @@ class Pilote:
 
     def finish(self, result):
         self.installed = [g[0] for g in self.launcher_games()]
+        self.save_installed()
         self.progress = -1
         self.finished = result
 
@@ -625,13 +769,66 @@ class Pilote:
         self.report_token = setup['report_token']
         self.step('pair', 'done', T['pair_done'].format(setup['username']))
 
+        # A game the launcher had at the last run and has no longer was removed by the player (in the launcher, or here)
+        lan_games = {str(g['id']).lower(): g for g in setup.get('lan_games') or []}
+        memory = self.read_memory()
+        if os.path.exists(EXE):
+            now = self.installed_ids()
+            memory['removed'] = memory['removed'] + [i for i in memory['installed'] if i not in now]
+            memory['installed'] = now
+            self.save_memory(memory)
+
+        # ---- what a link (or a button of the window) asks: the player says yes, or ticks, before anything is done
+        request = self.request
+        if request:
+            self.step('network', 'skipped', T['req_kept'])
+            if request['kind'] == 'install':
+                ids = [i for i in request['ids'] if i in lan_games]   # only a game of the LAN
+                if not ids:
+                    self.step('launcher', 'skipped', T['req_kept'])
+                    self.step('games', 'failed', T['req_unknown_game'])
+                    return self.finish('failed')
+                request['ids'] = ids
+                self.confirm = {'kind': 'install', 'names': [lan_games[i]['name'] for i in ids]}
+            else:
+                # The installed games, those whose tournaments are over for the player first, then those of no
+                # tournament of theirs, then those they still play
+                # (P2P, next: the shared copies kept for the other PCs of the LAN go here, before any game.)
+                mine = {str(g['id']).lower() for g in setup.get('games') or []}
+                listing = []
+                for name, path, _, ids in self.launcher_games():
+                    ids = [i.lower() for i in ids]
+                    order = 2 if mine & set(ids) else 0 if any(lan_games.get(i, {}).get('finished') for i in ids) else 1
+                    count = folder_size(path)
+                    label = (T['free_game_finished'], T['free_game_other'], T['free_game_mine'])[order].format(name, size_text(count))
+                    listing.append({'name': name, 'path': path, 'ids': ids, 'order': order, 'bytes': count, 'label': label})
+                listing.sort(key=lambda g: (g['order'], -g['bytes']))
+                folder = next((d for d in self.games_dirs() if os.path.isdir(d)), None)
+                disk = T['free_disk'].format(folder, size_text(shutil.disk_usage(folder).free)) if folder else ''
+                self.confirm = {'kind': 'free-space', 'games': listing, 'disk': disk}
+            if request.get('confirmed'):
+                self.confirm_answer = 'go'   # a button of the window: the click was the yes
+            else:
+                self.confirm_answer = None
+                self.ask = 'confirm'
+                while self.confirm_answer is None:
+                    time.sleep(0.2)
+            if self.confirm_answer == 'cancel':
+                self.step('launcher', 'skipped', T['req_cancelled'])
+                self.step('games', 'skipped', T['req_cancelled'])
+                return self.finish('cancelled')
+            if request['kind'] == 'free-space':
+                return self.free_space(memory)
+
         # ---- 2. the network, only with the player's agreement. Whatever happens here, the rest goes on.
         try:
             self.step('network', 'running', T['net_checking'])
-            plan = self.network_plan(setup['server_url'])
+            # a request leaves the network as it is: the first run set it up
+            plan = {'skip': T['req_kept']} if request else self.network_plan(setup['server_url'])
             if plan.get('skip'):
                 self.step('network', 'skipped', plan['skip'])
-                self.report('network', 'skipped')
+                if not request:
+                    self.report('network', 'skipped')
             elif plan.get('ready'):
                 self.step('network', 'done', T['net_ready'])
                 self.report('network', 'done')
@@ -711,14 +908,33 @@ class Pilote:
             self.write_session(setup)
             if not ARGS.no_menu_entry:
                 self.write_menu_entry()
+                if not request:   # its own links, on a run from the downloaded file: a run for a link has them already
+                    try:
+                        self.register_link()
+                    except OSError:
+                        pass   # without them, the page only explains
             self.report('launcher', 'done')
         except Exception as error:
             self.step('launcher', 'failed', str(error))
             self.report('launcher', 'failed', str(error))
             return self.finish('failed')
 
-        # ---- 4. the games of the player's tournaments
+        # ---- 4. the games of the player's tournaments, but the ones they removed: offered in the window, not installed again
         games = setup.get('games') or []
+        if request:
+            # The game asked for, into the player's library first (LANCommander only hands the launcher those): it is
+            # no longer one the player removed
+            games = [{'id': i, 'name': lan_games[i]['name']} for i in request['ids']]
+            for game_id in request['ids']:
+                try:
+                    http_json('%s/api/Library/AddToLibrary/%s' % (setup['server_url'], game_id), {}, token=setup['token']['access_token'], timeout=30)
+                except (OSError, ValueError):
+                    pass
+            memory['removed'] = [i for i in memory['removed'] if i not in request['ids']]
+            self.save_memory(memory)
+        else:
+            self.offered = [g for g in games if str(g['id']).lower() in memory['removed']]
+            games = [g for g in games if str(g['id']).lower() not in memory['removed']]
         if not games:
             self.step('games', 'done', T['games_none'])
             self.report('games', 'done')
@@ -753,6 +969,26 @@ class Pilote:
             self.step('games', 'failed', str(error))
             self.report('games', 'failed', str(error))
             self.finish('failed')
+
+    def free_space(self, memory):
+        """The launcher uninstalls each game the player ticked (Alanbix hears it from LANCommander)."""
+        self.step('launcher', 'skipped', T['req_kept'])
+        self.stop_launcher()   # its library is about to change
+        gone, freed = 0, 0
+        for game in [g for g in self.confirm['games'] if g['path'] in self.confirm_answer]:
+            self.step('games', 'running', T['free_running'].format(game['name']))
+            if os.path.exists(EXE):
+                for game_id in game['ids']:
+                    self.launcher('Uninstall', '--GameId', game_id)
+            shutil.rmtree(game['path'], ignore_errors=True)
+            if os.path.exists(game['path']):
+                self.log = self.log + [T['log_game_kept'].format(game['name'])]
+            else:
+                gone, freed = gone + 1, freed + game['bytes']
+                memory['removed'] = memory['removed'] + game['ids']
+        self.save_memory(memory)
+        self.step('games', 'done', T['free_done'].format(gone, size_text(freed)))
+        self.finish('ok')
 
     def finish_setup(self):
         """Everything is installed. Before it starts a game the launcher reads the screens with xrandr, and
@@ -831,12 +1067,14 @@ class Pilote:
                         os.rmdir(folder)
                     except OSError:
                         pass
+                self.save_installed()   # deleted by the cleaning, not removed by the player: offered as new next time
                 self.step('games', 'skipped', T['clean_games_done'].format(gone))
                 self.report('games', 'removed')
             if choice.get('launcher') and os.path.exists(EXE):
                 self.clean_state = T['clean_running_launcher']
                 self.remove_menu_entry()
                 self.forget_link(tell=True)   # the session leaves with the launcher: this PC asks again next time
+                self.remove_link()
                 shutil.rmtree(LAUNCHER_DIR, ignore_errors=True)
                 if os.path.exists(LAUNCHER_DIR):
                     raise RuntimeError(LAUNCHER_DIR)
@@ -853,9 +1091,10 @@ class Pilote:
         self.installed = [g[0] for g in self.launcher_games()]
 
     # ------------------------------------------------------------------ what both the window and the terminal need
-    def start(self, clean=None):
+    def start(self, clean=None, request=None):
         if clean is None:
             self.reset()
+            self.request = request
         else:
             self.clean_result, self.clean_state, self.clean = None, '', clean
         threading.Thread(target=self.work, daemon=True).start()
@@ -939,6 +1178,24 @@ def run_terminal(app):
                 app.disable = [o['name'] for n, o in enumerate(others, 1) if str(n) not in keep]
                 app.answer = 'skip' if answer(T['term_apply']).lower() in ('n', 'no', 'non') else 'apply'
                 print()
+            if app.ask == 'confirm':
+                app.ask = None
+                confirm = app.confirm
+                if confirm['kind'] == 'install':
+                    print('\n' + T['req_install_text'].format(', '.join(confirm['names'])))
+                    app.confirm_answer = 'cancel' if answer(T['term_install']).lower() in ('n', 'no', 'non') else 'go'
+                else:
+                    print('\n' + T['free_title'])
+                    print('  ' + (T['free_text'] if confirm['games'] else T['free_none']))
+                    for number, game in enumerate(confirm['games'], 1):
+                        print('  %d. %s' % (number, game['label']))
+                    for line in (confirm['disk'], T['free_note'] if confirm['games'] else ''):
+                        if line:
+                            print('  ' + line)
+                    numbers = answer(T['term_free']).split() if confirm['games'] else []
+                    ticked = [g['path'] for n, g in enumerate(confirm['games'], 1) if str(n) in numbers]
+                    app.confirm_answer = ticked or 'cancel'
+                print()
             if app.ask == 'folder':
                 app.ask = None
                 default = app.default_games_dir()
@@ -948,8 +1205,10 @@ def run_terminal(app):
                 return
             time.sleep(0.2)
 
-    app.start()
+    app.start(request=app.request)
     follow(lambda: app.finished)
+    if app.offered:
+        print('\n' + T['offer_text'].format(', '.join(g['name'] for g in app.offered)))
     while True:
         choices = app.clean_choices()
         wanted = set(ARGS.cleanup.split('|')) if ARGS.cleanup else None
@@ -1176,12 +1435,73 @@ def run_window(app):
         code_panel.pack_start(widget, False, False, 0)
     root.pack_start(code_panel, False, False, 0)
 
+    # ---- what a link (or a button of this window) asks, shown for the player's yes: one game to install, or the
+    # installed games to tick for removal. Nothing is done before the answer.
+    req_panel = box(css='panel', spacing=7)
+    req_panel.set_margin_top(16)
+    req_title, req_text, req_boxes, req_note = label('', 'panel-title'), label('', 'panel-text', 44), box(), label('', 'muted')
+    req_buttons = box(vertical=False, spacing=8)
+    req_buttons.set_halign(Gtk.Align.END)
+
+    def answer_request(go):
+        ticked = [child.key for child in req_boxes.get_children() if child.get_active()]
+        req_panel.hide()
+        app.confirm_answer = 'cancel' if not go else 'go' if app.confirm['kind'] == 'install' else ticked or 'cancel'
+
+    req_go = button('', 'primary', lambda: answer_request(True))
+    req_buttons.pack_start(button(T['btn_cancel'], action=lambda: answer_request(False)), False, False, 0)
+    req_buttons.pack_start(req_go, False, False, 0)
+    for widget in (req_title, req_text, req_boxes, req_note, req_buttons):
+        req_panel.pack_start(widget, False, False, 0)
+    root.pack_start(req_panel, False, False, 0)
+
+    def show_front():
+        window.set_keep_above(True)
+        window.present()
+        window.set_keep_above(False)
+
+    def show_request_panel():
+        confirm = app.confirm
+        for child in req_boxes.get_children():
+            req_boxes.remove(child)
+        if confirm['kind'] == 'install':
+            req_title.set_text(T['req_install_title'])
+            req_text.set_text(T['req_install_text'].format(', '.join(confirm['names'])))
+            req_note.set_text('')
+            req_go.set_label(T['btn_install'])
+        else:
+            req_title.set_text(T['free_title'])
+            req_text.set_text(T['free_text'] if confirm['games'] else T['free_none'])
+            for game in confirm['games']:
+                req_boxes.pack_start(tick_box(game['label'], game['path'], False), False, False, 3)
+            req_note.set_text('\n'.join(line for line in (confirm['disk'], T['free_note'] if confirm['games'] else '') if line))
+            req_go.set_label(T['btn_uninstall'])
+        req_panel.show_all()
+        set_visible(req_note, bool(req_note.get_text()))
+        set_visible(req_go, confirm['kind'] == 'install' or bool(confirm['games']))
+        show_front()
+
+    # ---- the games of their tournaments the player removed: offered, never installed by themselves
+    offer_panel = box(css='card', spacing=8)
+    offer_panel.set_margin_top(16)
+    offer_text = label('', 'panel-text', 44)
+    offer_text.set_margin_top(8)
+    offer_buttons = box(vertical=False, spacing=8, bottom=8)
+    offer_buttons.set_halign(Gtk.Align.END)
+    offer_buttons.pack_start(button(T['btn_offer'], action=lambda: app.start(request={
+        'kind': 'install', 'ids': [str(g['id']).lower() for g in app.offered], 'confirmed': True})), False, False, 0)
+    offer_panel.pack_start(offer_text, False, False, 0)
+    offer_panel.pack_start(offer_buttons, False, False, 0)
+    root.pack_start(offer_panel, False, False, 0)
+
     footer = label(T['footer'], 'muted')
     footer.set_margin_top(14)
     root.pack_start(footer, False, False, 0)
 
     links = box(vertical=False, spacing=18)
     links.set_margin_top(10)
+    free_link = button(T['btn_free_space'], 'link', lambda: app.start(request={'kind': 'free-space'}))
+    links.pack_start(free_link, False, False, 0)
     clean_link = button(T['btn_clean'], 'link', show_clean_panel)
     details_text = label('', width=50)
     details_panel = box(css='details')
@@ -1209,7 +1529,7 @@ def run_window(app):
 
     def retry():
         footer.set_text(T['footer'])
-        app.start()
+        app.start(request=app.request)   # the same request again, if it was one
 
     def open_launcher():
         subprocess.Popen([EXE], cwd=LAUNCHER_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -1233,6 +1553,31 @@ def run_window(app):
 
     def tick():
         ui['tick'] += 1
+        # Started again while this window is open (a second link, the file run twice): the other run handed its
+        # request over and left. This window comes to the front and takes the request once the work in hand is over.
+        try:
+            other, _ = app.listener.accept() if app.listener else (None, None)
+        except OSError:
+            other = None
+        if other:
+            try:
+                other.settimeout(2)
+                asked = to_request(other.recv(500).decode('utf-8', 'replace'))
+            except OSError:
+                asked = None
+            other.close()
+            show_front()
+            if asked:
+                ui['waiting'] = asked
+        if ui.get('waiting') and app.finished and not app.clean and not clean_panel.get_visible():
+            asked, ui['waiting'] = ui['waiting'], None
+            footer.set_text(T['footer'])
+            app.start(request=asked)
+            return True
+        if app.ask == 'confirm':
+            app.ask = None
+            show_request_panel()
+
         # The window grows with its panels: it moves up rather than let its buttons slip below the screen
         frame = window.get_window().get_frame_extents()   # the window with its title bar
         below = frame.y + frame.height - (screen.y + screen.height)
@@ -1318,6 +1663,11 @@ def run_window(app):
         set_visible(code_panel, bool(app.approval) and not done)
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         set_visible(clean_link, done and not busy and not clean_panel.get_visible() and bool(app.clean_choices()))
+        # and room to free whenever games of the launcher are on it
+        set_visible(free_link, done and not busy and not clean_panel.get_visible() and bool(app.installed))
+        if app.offered:
+            offer_text.set_text(T['offer_text'].format(', '.join(g['name'] for g in app.offered)))
+        set_visible(offer_panel, done and not busy and bool(app.offered))
         if not done or busy:
             return True
         if ARGS.cleanup and ui['cleanup'] < 2:
@@ -1346,7 +1696,8 @@ def run_window(app):
         return True
 
     window.show_all()
-    for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button):
+    for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button,
+                   req_panel, offer_panel, free_link):
         widget.hide()
 
     def safe_tick():
@@ -1360,19 +1711,27 @@ def run_window(app):
             return True
 
     GLib.timeout_add(150, safe_tick)
-    app.start()
+    app.start(request=app.request)
     Gtk.main()
     return 0 if app.finished == 'ok' else 1
 
 
 def main():
     app = Pilote()
+    if ARGS.link is not None:
+        app.request = to_request(ARGS.link)
+        if not app.request:
+            return 0   # a link that is not one of the two: nothing at all
+    app.listener = claim_window(ARGS.link)
+    if not app.listener:
+        return 0   # the open window takes it from here
     if not ARGS.terminal and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
         try:
             import gi
             gi.require_version('Gtk', '3.0')
             from gi.repository import Gtk
             if Gtk.init_check(sys.argv)[0]:
+                app.windowed = True
                 return run_window(app)
         except (ImportError, ValueError):
             pass

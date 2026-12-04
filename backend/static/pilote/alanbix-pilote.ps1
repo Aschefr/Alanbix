@@ -284,6 +284,37 @@ if ($NetworkTask) {
     exit
 }
 
+# ------------------------------------------------------------------ alanbix-pilote:// links
+# A button of the player's "My games" page opens Alanbix Pilote with one of these two links, and nothing else:
+# install one game of the LAN, or free up space. Whatever the link asks, the window shows it and the player
+# says yes first. Windows starts the fixed copy of this script for them (see Register-PiloteLink).
+$LinkPattern = '^alanbix-pilote://(?:install/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|(free-space))/?$'
+function ConvertTo-Request([string]$Link) {
+    if ("$Link".Trim() -notmatch $LinkPattern) { return $null }
+    if ($Matches[1]) { @{ Kind = 'install'; Ids = @($Matches[1].ToLower()) } } else { @{ Kind = 'free-space' } }
+}
+$LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPPDATA 'LANCommander\LANCommander.Launcher' }
+# Beside the launcher: the fixed copy of this script the links start, and the games the player removed
+$PiloteHome = Join-Path (Split-Path $LauncherDir) 'AlanbixPilote'
+$FromLink = Test-Path Env:ALANBIX_PILOTE_LINK
+$Request = $null
+if ($FromLink) {
+    $Request = ConvertTo-Request $env:ALANBIX_PILOTE_LINK
+    $LinkText = "$env:ALANBIX_PILOTE_LINK"; Remove-Item Env:ALANBIX_PILOTE_LINK   # the programs started from here have no use for it
+    if (-not $Request) { exit }   # a link that is not one of the two: nothing at all
+}
+# One window at a time. Opened again (a second link, the file run twice), the open one gets the request and comes to the front.
+$Single = New-Object Threading.Mutex($false, 'Local\AlanbixPilote')
+$first = $false
+try { $first = $Single.WaitOne(0) } catch [Threading.AbandonedMutexException] { $first = $true }
+if (-not $first) {
+    try {
+        New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null
+        Set-Content -LiteralPath (Join-Path $PiloteHome 'request.txt') -Value $(if ($Request) { $LinkText } else { 'show' }) -Encoding ASCII
+    } catch {}
+    exit
+}
+
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -291,8 +322,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 # The launcher keeps its settings and session in a "Data" folder under the folder it is started from,
 # and under %LOCALAPPDATA%\LANCommander\LANCommander.Launcher when that folder cannot be written to:
 # the case of a lancommander:// link opened from a browser. Installed right there, both are one folder,
-# so a link from Alanbix finds the launcher signed in instead of asking for the server again.
-$LauncherDir = if ($InstallRoot) { $InstallRoot } else { Join-Path $env:LOCALAPPDATA 'LANCommander\LANCommander.Launcher' }
+# so a link from Alanbix finds the launcher signed in instead of asking for the server again ($LauncherDir, above).
 $S = [hashtable]::Synchronized(@{
     AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
     LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
@@ -308,6 +338,10 @@ $S = [hashtable]::Synchronized(@{
     # A simulation keeps its own in the folder of its network part, known once that part has started.
     StateFile = $(if ($Simulation) { Join-Path $env:TEMP 'AlanbixPilote-simulation\network-state.json' } else { Join-Path $env:ProgramData 'AlanbixPilote\network-state.json' })
     InstalledGames = @(); Clean = $null; CleanState = ''; CleanResult = $null
+    PiloteHome = $PiloteHome
+    Request = $null           # what a link (or a button of this window) asks: @{ Kind = 'install'; Ids } or @{ Kind = 'free-space' }
+    Confirm = $null; ConfirmAnswer = $null   # what the player is asked about that request, and their answer
+    Offered = @()             # games of their tournaments the player removed: offered, not installed again
 })
 
 # ------------------------------------------------------------------ the work (runs beside the window)
@@ -331,13 +365,15 @@ $Work = {
     # else what an earlier run left here, else the player's agreement on their own page. Nothing is typed.
     function Get-Setup {
         $base = "$($S.AlanbixUrl)/lancommander"
-        if (-not $S.CodeSpent) {
-            try { return (Send-Json "$base/setup" @{ code = $S.Code }) }
+        # A run for a link's request leaves the steps of the last full run on the player's page
+        $purpose = if ($S.Request) { 'request' } else { 'run' }
+        if (-not $S.CodeSpent -and $S.Code) {   # the fixed copy the links start holds none
+            try { return (Send-Json "$base/setup" @{ code = $S.Code; purpose = $purpose }) }
             catch { if ((Get-HttpStatus $_) -notin 404, 429) { throw }; $S.CodeSpent = $true }   # 429: too many wrong codes from this address, not this PC's doing
         }
         $link = Read-Link
         if ($link) {
-            try { return (Send-Json "$base/setup" @{ link = $link }) }
+            try { return (Send-Json "$base/setup" @{ link = $link; purpose = $purpose }) }
             catch { if ((Get-HttpStatus $_) -ne 404) { throw }; Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue }
         }
         $asked = Send-Json "$base/approval" @{}
@@ -348,7 +384,7 @@ $Work = {
         $until = (Get-Date).AddSeconds([int]$asked.expires_in)
         while ((Get-Date) -lt $until) {
             Start-Sleep -Seconds 2
-            $answer = Send-Json "$base/setup" @{ request = "$($asked.request)" }
+            $answer = Send-Json "$base/setup" @{ request = "$($asked.request)"; purpose = $purpose }
             if (-not $answer.pending) { return $answer }
         }
         throw 'expired'
@@ -533,6 +569,62 @@ $Work = {
         catch { Start-Process cmd -ArgumentList '/c', 'rd', '/s', '/q', "`"\\?\$Path`"" -Wait -WindowStyle Hidden }   # paths too long for the first way
         -not (Test-Path -LiteralPath $Path)
     }
+    # ---- what Alanbix Pilote remembers on this PC: the games the launcher had at its last run, and the ones the
+    # player removed since (in "Free up space", or in the launcher). A removed game is not installed again by
+    # itself: the window offers it.
+    $stateFile = Join-Path $S.PiloteHome 'state.json'
+    function Read-PiloteState {
+        $state = @{ installed = @(); removed = @() }
+        try {
+            $saved = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $state.installed = @($saved.installed | Where-Object { $_ }); $state.removed = @($saved.removed | Where-Object { $_ })
+        } catch {}
+        $state
+    }
+    function Save-PiloteState($State) {
+        try {
+            New-Item -ItemType Directory -Force -Path $S.PiloteHome | Out-Null
+            @{ installed = @($State.installed | Select-Object -Unique); removed = @($State.removed | Select-Object -Unique) } |
+                ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding UTF8
+        } catch {}   # only a game removed earlier might be offered as new
+    }
+    function Get-InstalledIds { @(Get-LauncherGames | ForEach-Object { $_.Ids } | ForEach-Object { "$_".ToLower() }) }
+    function Save-Installed { $state = Read-PiloteState; $state.installed = Get-InstalledIds; Save-PiloteState $state }
+    function Get-Size([long]$Bytes) {
+        if ($Bytes -ge 1e9) { $S.T.size_gb -f [math]::Round($Bytes / 1e9, 1) } else { $S.T.size_mb -f [math]::Round($Bytes / 1e6) }
+    }
+
+    # ---- the alanbix-pilote:// links, for this user only (no administrator). Windows starts a fixed copy of this
+    # script (the downloaded file may move or go), through a few lines that hand it the link as a plain text: the
+    # link never reaches cmd.exe nor a parameter, it is only ever a text that must match $LinkPattern.
+    $piloteKey = 'HKCU:\Software\Classes\alanbix-pilote'
+    $LinkStarter = @'
+# Windows starts this for an alanbix-pilote:// link: Alanbix Pilote, beside it, gets the link as a plain text
+$env:ALANBIX_PILOTE_LINK = $(if ("$args") { "$args" } else { '-' })
+$env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
+& ([scriptblock]::Create((Get-Content -Raw -Encoding UTF8 -LiteralPath $env:ALANBIX_PILOTE_FILE)))
+'@
+    function Register-PiloteLink {
+        New-Item -ItemType Directory -Force -Path $S.PiloteHome | Out-Null
+        $copy = Join-Path $S.PiloteHome 'Alanbix-Pilote.cmd'
+        $utf8 = New-Object Text.UTF8Encoding $false   # cmd.exe reads the first lines: no byte order mark
+        if ([IO.Path]::GetFullPath($S.ScriptFile) -ne [IO.Path]::GetFullPath($copy)) {
+            # without the one-time code of the download: it is spent, and the copy is started again and again
+            $text = [IO.File]::ReadAllText($S.ScriptFile) -replace '(?m)^\$Code = ''[^'']*''', '$$Code = '''''
+            [IO.File]::WriteAllText($copy, $text, $utf8)
+        }
+        $starter = Join-Path $S.PiloteHome 'link.ps1'
+        [IO.File]::WriteAllText($starter, $LinkStarter, $utf8)
+        $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        New-Item -Path "$piloteKey\shell\open\command" -Force | Out-Null
+        Set-ItemProperty -LiteralPath $piloteKey -Name '(default)' -Value 'URL:Alanbix Pilote'
+        Set-ItemProperty -LiteralPath $piloteKey -Name 'URL Protocol' -Value ''
+        Set-ItemProperty -LiteralPath "$piloteKey\shell\open\command" -Name '(default)' `
+            -Value "`"$powershell`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$starter`" `"%1`""
+        # The player's "My games" page now offers buttons that open this window
+        if ($S.ReportToken) { try { Send-Json "$($S.AlanbixUrl)/lancommander/pilote-link" @{ token = $S.ReportToken; declared = $true } | Out-Null } catch {} }
+    }
+
     if ($S.Clean) {
         function Add-Line([string]$Text) { $S.NetworkLog = @($S.NetworkLog) + $Text }
         try {
@@ -583,6 +675,7 @@ $Work = {
                         Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
                     }
                 }
+                Save-Installed   # deleted by the cleaning, not removed by the player: offered as new next time
                 Set-Step 'games' 'skipped' ($S.T.clean_games_done -f $gone); Send-Progress 'games' 'removed' ''
             }
             if ($S.Clean.Launcher -and (Test-Path -LiteralPath $exe)) {
@@ -604,6 +697,11 @@ $Work = {
                 $link = Read-Link
                 if ($link) { try { Send-Json "$($S.AlanbixUrl)/lancommander/unlink" @{ link = $link } | Out-Null } catch {} }
                 Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue
+                # The alanbix-pilote:// links and the fixed copy they start, when they are this script's
+                $opens = "$((Get-ItemProperty -LiteralPath "$piloteKey\shell\open\command" -ErrorAction SilentlyContinue).'(default)')"
+                if ($opens.IndexOf($S.PiloteHome, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Remove-Item -LiteralPath $piloteKey -Recurse -Force; Add-Line $S.T.log_pilote_link_removed }
+                if ($S.ReportToken) { try { Send-Json "$($S.AlanbixUrl)/lancommander/pilote-link" @{ token = $S.ReportToken; declared = $false } | Out-Null } catch {} }
+                if ((Test-Path -LiteralPath $S.PiloteHome) -and -not (Remove-Folder $S.PiloteHome)) { throw $S.PiloteHome }
                 if (-not (Remove-Folder $S.LauncherDir)) { throw $S.LauncherDir }
                 $parent = Split-Path $S.LauncherDir   # ...\LANCommander, once nothing else is left in it
                 if ((Split-Path $parent -Leaf) -eq 'LANCommander' -and -not (Get-ChildItem -LiteralPath $parent -Force | Select-Object -First 1)) {
@@ -648,12 +746,79 @@ $Work = {
     function Complete([string]$Result) {
         if ($networkOn) { try { Send-NetworkRequest @{ task = 'exit' } } catch {} }
         $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
+        try { Save-Installed } catch {}
         $S.Progress = -1; $S.Finished = $Result
     }
+    # A game the launcher had at the last run and has no longer was removed by the player (in the launcher, or here)
+    $lanGames = @{}
+    foreach ($game in @($setup.lan_games)) { $lanGames["$($game.id)".ToLower()] = $game }
+    $memory = Read-PiloteState
+    if (Test-Path -LiteralPath $exe) {
+        $now = Get-InstalledIds
+        $memory.removed = @(@($memory.removed) + @($memory.installed | Where-Object { $_ -notin $now }))
+        $memory.installed = $now
+        Save-PiloteState $memory
+    }
+
+    # ---- what a link (or a button of this window) asks: the player says yes, or ticks, before anything is done
+    $request = $S.Request
+    if ($request) {
+        Set-Step 'network' 'skipped' $S.T.req_kept
+        if ($request.Kind -eq 'install') {
+            $ids = @($request.Ids | Where-Object { $lanGames.ContainsKey($_) })   # only a game of the LAN
+            if (-not $ids.Count) { Set-Step 'launcher' 'skipped' $S.T.req_kept; Set-Step 'games' 'failed' $S.T.req_unknown_game; Complete 'failed'; return }
+            $request.Ids = $ids
+            $S.Confirm = @{ Kind = 'install'; Names = @($ids | ForEach-Object { $lanGames[$_].name }) }
+        } else {
+            # The installed games, those whose tournaments are over for the player first, then those of no
+            # tournament of theirs, then those they still play
+            # (P2P, next: the shared copies kept for the other PCs of the LAN go here, before any game.)
+            $mine = @($setup.games | ForEach-Object { "$($_.id)".ToLower() })
+            $list = foreach ($game in Get-LauncherGames) {
+                $ids = @($game.Ids | ForEach-Object { "$_".ToLower() })
+                $order = if (@($ids | Where-Object { $_ -in $mine }).Count) { 2 } elseif (@($ids | Where-Object { $lanGames[$_].finished }).Count) { 0 } else { 1 }
+                $bytes = [long](Get-ChildItem -LiteralPath $game.Path -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+                @{ Name = $game.Name; Path = $game.Path; Ids = $ids; Order = $order; Bytes = $bytes
+                   Label = (@($S.T.free_game_finished, $S.T.free_game_other, $S.T.free_game_mine)[$order] -f $game.Name, (Get-Size $bytes)) }
+            }
+            $drive = Get-GamesDrive
+            $S.Confirm = @{ Kind = 'free-space'; Games = @($list | Sort-Object { $_.Order }, { -$_.Bytes })
+                            Disk = $(if ($drive) { $S.T.free_disk -f $drive.Name, (Get-Size $drive.AvailableFreeSpace) } else { '' }) }
+        }
+        $S.ConfirmAnswer = $null
+        if ($request.Confirmed) { $S.ConfirmAnswer = 'go' }   # a button of this window: the click was the yes
+        else { $S.Ask = 'confirm'; while ($null -eq $S.ConfirmAnswer) { Start-Sleep -Milliseconds 200 } }
+        if ($S.ConfirmAnswer -eq 'cancel') {
+            foreach ($name in 'launcher', 'games') { Set-Step $name 'skipped' $S.T.req_cancelled }
+            Complete 'cancelled'; return
+        }
+    }
+
+    # ---- free up space: the launcher uninstalls each game the player ticked (Alanbix hears it from LANCommander)
+    if ($request.Kind -eq 'free-space') {
+        Set-Step 'launcher' 'skipped' $S.T.req_kept
+        $gone = @(); $freed = 0
+        Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
+            ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its library is about to change
+        foreach ($game in @($S.Confirm.Games | Where-Object { $_.Path -in @($S.ConfirmAnswer) })) {
+            Set-Step 'games' 'running' ($S.T.free_running -f $game.Name)
+            if (Test-Path -LiteralPath $exe) { foreach ($id in $game.Ids) { [void](Invoke-Launcher @('Uninstall', '--GameId', $id)) } }
+            if (-not (Test-Path -LiteralPath $game.Path) -or (Remove-Folder $game.Path)) {
+                $gone += $game.Name; $freed += $game.Bytes
+                $memory.removed = @(@($memory.removed) + $game.Ids)
+            } else { $S.NetworkLog = @($S.NetworkLog) + ($S.T.log_game_kept -f $game.Name) }
+        }
+        Save-PiloteState $memory
+        Set-Step 'games' 'done' ($S.T.free_done -f $gone.Count, (Get-Size $freed))
+        Complete 'ok'; return
+    }
+
     try {
         Set-Step 'network' 'running' $S.T.net_checking
-        $plan = Get-NetworkPlan $setup.server_url
-        if ($plan.Skip) { Set-Step 'network' 'skipped' $plan.Reason; Send-Progress 'network' 'skipped' '' }
+        # a request leaves the network as it is: the first run set it up
+        $plan = if ($request) { @{ Skip = $true; Reason = $S.T.req_kept } } else { Get-NetworkPlan $setup.server_url }
+        if ($request) { Set-Step 'network' 'skipped' $plan.Reason }
+        elseif ($plan.Skip) { Set-Step 'network' 'skipped' $plan.Reason; Send-Progress 'network' 'skipped' '' }
         else {
             $S.NetworkPlan = $plan
             if (-not $S.NetworkPreset) { Set-Step 'network' 'running' $S.T.net_asking; $S.NetworkAnswer = $null; $S.Ask = 'network'; while (-not $S.NetworkAnswer) { Start-Sleep -Milliseconds 200 } }
@@ -736,6 +901,8 @@ $Work = {
             Set-ItemProperty -LiteralPath $link -Name 'URL Protocol' -Value ''
             Set-ItemProperty -LiteralPath "$link\DefaultIcon" -Name '(default)' -Value "`"$exe`",0"
             Set-ItemProperty -LiteralPath "$link\shell\open\command" -Name '(default)' -Value "`"$exe`" `"%1`""
+            # Its own links, on a run from the downloaded file: a run for a link has them already
+            if ($S.ScriptFile -and -not $request) { try { Register-PiloteLink } catch {} }   # without them, the page only explains
         }
         Send-Progress 'launcher' 'done' ''
     } catch {
@@ -755,8 +922,20 @@ $Work = {
         } catch { Set-Step 'network' 'failed' "$($_.Exception.Message)" }
     }
 
-    # ---- 4. the games of the player's tournaments
+    # ---- 4. the games of the player's tournaments, but the ones they removed: offered in the window, not installed again
     $games = @($setup.games)
+    if ($request) {
+        # The game asked for, into the player's library first (LANCommander only hands the launcher those): it is
+        # no longer one the player removed
+        $games = @($request.Ids | ForEach-Object { @{ id = $_; name = $lanGames[$_].name } })
+        foreach ($id in $request.Ids) {
+            try { Invoke-RestMethod -Method Post -Uri "$($setup.server_url)/api/Library/AddToLibrary/$id" -Headers @{ Authorization = "Bearer $($setup.token.access_token)" } -TimeoutSec 30 | Out-Null } catch {}
+        }
+        $memory.removed = @($memory.removed | Where-Object { $_ -notin $request.Ids }); Save-PiloteState $memory
+    } else {
+        $S.Offered = @($games | Where-Object { "$($_.id)".ToLower() -in @($memory.removed) })
+        $games = @($games | Where-Object { "$($_.id)".ToLower() -notin @($memory.removed) })
+    }
     if ($games.Count -eq 0) { Set-Step 'games' 'done' $S.T.games_none; Send-Progress 'games' 'done' ''; Open-Firewall; Complete 'ok'; return }
     try {
         Set-Step 'games' 'running' $S.T.games_sync; Send-Progress 'games' 'running' ''
@@ -943,8 +1122,29 @@ $Work = {
           </StackPanel>
         </StackPanel>
       </Border>
+      <Border x:Name="ReqPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="ReqTitle" FontSize="14" FontWeight="SemiBold" Foreground="#F3F5FB"/>
+          <TextBlock x:Name="ReqText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" Margin="0,7,0,0" LineHeight="19"/>
+          <StackPanel x:Name="ReqChoices" Margin="0,3,0,0"/>
+          <TextBlock x:Name="ReqNote" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="0,10,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="ReqCancel" Style="{StaticResource Btn}"/>
+            <Button x:Name="ReqGo" Style="{StaticResource Btn}" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border x:Name="OfferPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#242B42" BorderThickness="1" Padding="16,11">
+        <StackPanel>
+          <TextBlock x:Name="OfferText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" LineHeight="19"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button x:Name="OfferGo" Style="{StaticResource Btn}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
       <WrapPanel Margin="2,10,0,0">
+        <Button x:Name="FreeSpace" Style="{StaticResource Link}" Visibility="Collapsed"/>
         <Button x:Name="Clean" Style="{StaticResource Link}" Visibility="Collapsed"/>
         <Button x:Name="Details" Style="{StaticResource Link}" Visibility="Collapsed"/>
       </WrapPanel>
@@ -997,7 +1197,8 @@ $UI = @{}
 foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'ApprovePanel', 'ApproveTitle', 'ApproveText', 'ApproveWord', 'OpenPage', 'Footer', 'Retry', 'Open', 'Close',
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
                   'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
-                  'Details', 'DetailsPanel', 'DetailsText') { $UI[$name] = $Window.FindName($name) }
+                  'Details', 'DetailsPanel', 'DetailsText', 'ReqPanel', 'ReqTitle', 'ReqText', 'ReqChoices', 'ReqNote', 'ReqCancel', 'ReqGo',
+                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace') { $UI[$name] = $Window.FindName($name) }
 $UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer
 $UI.ApproveTitle.Text = $T.approve_title; $UI.ApproveText.Text = $T.approve_text; $UI.OpenPage.Content = $T.btn_open_page
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
@@ -1006,6 +1207,7 @@ $UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply
 $UI.Clean.Content = $T.btn_clean; $UI.CleanTitle.Text = $T.clean_title; $UI.CleanNote.Text = $T.clean_note
 $UI.CleanCancel.Content = $T.btn_cancel; $UI.CleanGo.Content = $T.btn_clean_go
 $UI.NetCardsLabel.Text = [char]0x2022 + ' ' + $T.net_plan_cards; $UI.Details.Content = $T.btn_details
+$UI.ReqCancel.Content = $T.btn_cancel; $UI.OfferGo.Content = $T.btn_offer; $UI.FreeSpace.Content = $T.btn_free_space
 
 function New-Brush([string]$Hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($Hex)) }
 $Brush = @{ Dim = New-Brush '#3A4262'; Accent = New-Brush '#5B7CFF'; Ok = New-Brush '#10B981'; Bad = New-Brush '#EF4444'
@@ -1142,9 +1344,62 @@ function Start-Clean {
     [void]$script:Runner.BeginInvoke()
 }
 
+function Show-Front {
+    if ($Window.WindowState -eq 'Minimized') { $Window.WindowState = 'Normal' }
+    $Window.Topmost = $true; [void]$Window.Activate(); $Window.Topmost = $false
+}
+
+# What a link (or a button of this window) asks, shown for the player's yes: one game to install, or the
+# installed games to tick for removal. Nothing is done before the answer.
+function Show-RequestPanel {
+    $confirm = $S.Confirm
+    $UI.ReqChoices.Children.Clear(); $UI.ReqGo.Visibility = 'Visible'; $UI.ReqNote.Text = ''
+    if ($confirm.Kind -eq 'install') {
+        $UI.ReqTitle.Text = $T.req_install_title; $UI.ReqGo.Content = $T.btn_install
+        $UI.ReqText.Text = $T.req_install_text -f (@($confirm.Names) -join ', ')
+    } else {
+        $games = @($confirm.Games)
+        $UI.ReqTitle.Text = $T.free_title; $UI.ReqGo.Content = $T.btn_uninstall
+        $UI.ReqText.Text = if ($games.Count) { $T.free_text } else { $T.free_none }
+        foreach ($game in $games) {
+            $label = New-Object Windows.Controls.TextBlock; $label.Text = $game.Label; $label.TextWrapping = 'Wrap'
+            $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
+            $box.Content = $label; $box.Tag = $game.Path; $box.IsChecked = $false
+            [void]$UI.ReqChoices.Children.Add($box)
+        }
+        $UI.ReqNote.Text = (@($confirm.Disk, $(if ($games.Count) { $T.free_note })) | Where-Object { $_ }) -join "`n"
+        if (-not $games.Count) { $UI.ReqGo.Visibility = 'Collapsed' }
+    }
+    $UI.ReqNote.Visibility = if ($UI.ReqNote.Text) { 'Visible' } else { 'Collapsed' }
+    $UI.ReqPanel.Visibility = 'Visible'
+    Show-Front
+}
+function Send-RequestAnswer([bool]$Go) {
+    $ticked = @($UI.ReqChoices.Children | Where-Object { $_.IsChecked } | ForEach-Object { "$($_.Tag)" })
+    $UI.ReqPanel.Visibility = 'Collapsed'
+    $S.ConfirmAnswer = if (-not $Go) { 'cancel' } elseif ($S.Confirm.Kind -eq 'install') { 'go' } elseif ($ticked.Count) { $ticked } else { 'cancel' }
+}
+
+# Started again while this window is open (a second link, the file run twice): the other one wrote its request
+# here and left. This window comes to the front and takes the request once the work in hand is over.
+$RequestFile = Join-Path $PiloteHome 'request.txt'
+Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue   # one left from before is no request
+$script:Waiting = $null
+
 $script:Tick = 0
 function Update-Window {
     $script:Tick++
+    if (Test-Path -LiteralPath $RequestFile) {
+        $text = "$(Get-Content -LiteralPath $RequestFile -Raw -ErrorAction SilentlyContinue)"
+        Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue
+        Show-Front
+        $asked = ConvertTo-Request $text
+        if ($asked) { $script:Waiting = $asked }
+    }
+    if ($script:Waiting -and $S.Finished -and -not $S.Clean -and $UI.CleanPanel.Visibility -ne 'Visible') {
+        $next = $script:Waiting; $script:Waiting = $null
+        Start-Work $next; return
+    }
     foreach ($name in $Rows.Keys) {
         $row = $Rows[$name]; $step = $S.Steps[$name]
         $state = if ($step) { $step.State } else { 'pending' }
@@ -1190,6 +1445,8 @@ function Update-Window {
         $UI.Fill.Width = $block; $UI.Fill.Margin = "$([int]$x),0,0,0"; $UI.Fill.Background = $Brush.Accent
     }
 
+    if ($S.Ask -eq 'confirm') { $S.Ask = $null; Show-RequestPanel }
+
     if ($S.Ask -eq 'folder') {
         $S.Ask = $null
         $best = [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | Sort-Object AvailableFreeSpace -Descending | Select-Object -First 1
@@ -1231,6 +1488,12 @@ function Update-Window {
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         $left = $hasLauncher -or @($S.InstalledGames).Count -or ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile))
         $UI.Clean.Visibility = if ($left -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
+        # Room to free whenever games of the launcher are on this PC
+        $UI.FreeSpace.Visibility = if (@($S.InstalledGames).Count -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
+        # The games of their tournaments the player removed: offered, never installed by themselves
+        $offered = @($S.Offered)
+        if ($offered.Count) { $UI.OfferText.Text = $T.offer_text -f (@($offered | ForEach-Object { $_.name }) -join ', ') }
+        $UI.OfferPanel.Visibility = if ($offered.Count -and -not $busy) { 'Visible' } else { 'Collapsed' }
         if ($Cleanup -and $script:CleanupAsked -lt 2) {
             $script:CleanupAsked++
             if ($script:CleanupAsked -eq 1) {
@@ -1257,7 +1520,10 @@ function Update-Window {
 }
 
 $script:Runner = $null
-function Start-Work {
+$script:LastRequest = $null
+function Start-Work($Request) {
+    $S.Request = $Request; $script:LastRequest = $Request; $S.Confirm = $null; $S.Offered = @()
+    $UI.ReqPanel.Visibility = 'Collapsed'; $UI.OfferPanel.Visibility = 'Collapsed'; $UI.FreeSpace.Visibility = 'Collapsed'
     $S.Steps.Clear(); $S.Progress = -1; $S.Finished = $null; $S.Approval = $null
     $S.NetworkAnswer = $S.NetworkPreset; $S.NetworkRequests = 0; $S.NetworkLog = @(); $S.NetworkDisable = $null
     $UI.Retry.Visibility = 'Collapsed'; $UI.Open.Visibility = 'Collapsed'; $UI.ApprovePanel.Visibility = 'Collapsed'
@@ -1283,7 +1549,13 @@ $UI.OpenPage.Add_Click({ Invoke-Safely 'page' { if ($S.Approval -and -not $S.Pag
 $UI.CleanCancel.Add_Click({ $UI.CleanPanel.Visibility = 'Collapsed' })
 $UI.CleanGo.Add_Click({ Invoke-Safely 'clean' { Start-Clean } })
 $UI.Retry.Add_Click({
-    Invoke-Safely 'retry' { Start-Work }
+    Invoke-Safely 'retry' { Start-Work $script:LastRequest }
+})
+$UI.ReqGo.Add_Click({ Invoke-Safely 'request yes' { Send-RequestAnswer $true } })
+$UI.ReqCancel.Add_Click({ Invoke-Safely 'request no' { Send-RequestAnswer $false } })
+$UI.FreeSpace.Add_Click({ Invoke-Safely 'free space' { Start-Work @{ Kind = 'free-space' } } })
+$UI.OfferGo.Add_Click({
+    Invoke-Safely 'offer' { Start-Work @{ Kind = 'install'; Ids = @($S.Offered | ForEach-Object { "$($_.id)".ToLower() }); Confirmed = $true } }
 })
 $UI.Open.Add_Click({
     Invoke-Safely 'open' {
@@ -1303,7 +1575,7 @@ $Window.Add_ContentRendered({
             [void][AlanbixPilote.Console]::ShowWindow([AlanbixPilote.Console]::GetConsoleWindow(), 0)
         } catch {}
     }
-    $Timer.Start(); Invoke-Safely 'start' { Start-Work }
+    $Timer.Start(); Invoke-Safely 'start' { Start-Work $Request }
 })
 $Window.Add_Closed({ $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() } })
 [void]$Window.ShowDialog()
