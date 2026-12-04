@@ -338,12 +338,15 @@ class ToLauncher(http.server.BaseHTTPRequestHandler):
                         gone = True   # the launcher let go: its own zip check found a damaged entry
                         break
                     held = held[len(held) - hold:]
-            if not gone and not cut and (not size or got == size):
+            # Shorter than announced: the sender's window closed or its PC left the LAN (the end of a connection
+            # reads as no more data), not a bad copy
+            whole = not gone and not cut and (not size or got == size)
+            if whole:
                 ok = expected is None or digest.hexdigest() == expected
             if ok:
                 self.wfile.write(held)   # the last mega-byte, once the archive is the right one
                 self.wfile.flush()
-            reason = 'cancelled' if gone else 'unreachable' if cut else '' if ok else 'mismatch'
+            reason = 'cancelled' if gone else '' if ok else 'mismatch' if whole else 'unreachable'
         except OSError as error:
             RELAY.error, reason, ok = str(error), 'unreachable', False
         finally:
