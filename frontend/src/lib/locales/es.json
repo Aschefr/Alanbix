@@ -2034,6 +2034,7 @@
   "games_empty_todo": "Nada pendiente: los juegos de sus torneos están instalados.",
   "games_col_game": "Juego",
   "games_col_tournament": "Torneo",
+  "games_card_label": "{label}:",
   "games_col_state": "Estado",
   "games_col_download": "Descarga",
   "games_col_installed": "Instalado",

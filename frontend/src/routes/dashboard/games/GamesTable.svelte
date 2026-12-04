@@ -109,7 +109,7 @@
 					{@const sharing = shared(copy)}
 					<tr class="game-row" class:todo={row.todo} class:failed={row.status === 'failed'}>
 						<td class="c-name"><span class="game-name">{row.name}</span></td>
-						<td class="c-tour" data-l={$t('games_col_tournament')}>
+						<td class="c-tour" data-l={$t('games_card_label', { label: $t('games_col_tournament') })}>
 							{#if row.mine}
 								<span class="tour-names">{row.tournaments.join(' · ')}</span>
 							{:else if row.finished_tournaments?.length}
@@ -121,12 +121,12 @@
 						<td class="c-state">
 							<span class="state state-{row.status}"><Icon name={STATE_ICON[row.status] || 'info'} size={14} /> {$t(`prep_status_${row.status}`)}</span>
 						</td>
-						<td class="num c-dl" data-l={$t('games_col_download')}>{row.status === 'unlinked' ? '—' : size(known?.download)}</td>
-						<td class="num c-inst" data-l={$t('games_col_installed')}>{row.status === 'unlinked' ? '—' : size(known?.installed)}</td>
-						<td class="c-src" class:empty={!from} data-l={$t('games_col_source')}>
+						<td class="num c-dl" data-l={$t('games_card_label', { label: $t('games_col_download') })}>{row.status === 'unlinked' ? '—' : size(known?.download)}</td>
+						<td class="num c-inst" data-l={$t('games_card_label', { label: $t('games_col_installed') })}>{row.status === 'unlinked' ? '—' : size(known?.installed)}</td>
+						<td class="c-src" class:empty={!from} data-l={$t('games_card_label', { label: $t('games_col_source') })}>
 							{#if from}<span class:lan={from.lan}>{from.text}</span>{:else}<span class="dim">—</span>{/if}
 						</td>
-						<td class="c-share" class:empty={!sharing} data-l={$t('games_col_share')}>
+						<td class="c-share" class:empty={!sharing} data-l={$t('games_card_label', { label: $t('games_col_share') })}>
 							{#if sharing}<span class:on={sharing.on} class:dim={!sharing.on}>{sharing.text}</span>{:else}<span class="dim">—</span>{/if}
 						</td>
 						<td class="c-act">
@@ -248,7 +248,7 @@
 		.c-dl, .c-inst { white-space: normal; }
 		.c-src.empty, .c-share.empty { display: none; }
 		.c-inst { grid-column: 2; }
-		.c-tour::before, .c-dl::before, .c-inst::before, .c-src::before, .c-share::before { content: attr(data-l) " : "; color: var(--text-muted); }
+		.c-tour::before, .c-dl::before, .c-inst::before, .c-src::before, .c-share::before { content: attr(data-l) " "; color: var(--text-muted); }
 		.c-act { grid-column: 1 / -1; text-align: left; }
 		.game-help { display: block; }
 		.game-help td { display: block; border: 1px solid var(--glass-border); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }

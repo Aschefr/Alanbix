@@ -2034,6 +2034,7 @@
   "games_empty_todo": "Rien à traiter : les jeux de vos tournois sont installés.",
   "games_col_game": "Jeu",
   "games_col_tournament": "Tournoi",
+  "games_card_label": "{label} :",
   "games_col_state": "État",
   "games_col_download": "Téléchargement",
   "games_col_installed": "Installé",
