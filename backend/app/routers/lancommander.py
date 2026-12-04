@@ -43,7 +43,6 @@ _LINKS_PER_PLAYER = 5
 PILOTE_STEPS = ("network", "launcher", "games")
 PILOTE_STATES = ("running", "done", "failed", "skipped", "removed")   # removed: taken back by the cleaning after the LAN
 _pilote_tokens: dict[str, int] = {}   # report token -> user id
-_pilote_pcs: dict[str, int] = {}      # report token -> the PC it was given to (LanCommanderPcLink.id)
 _pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
 
 
@@ -317,25 +316,17 @@ def _live_approvals() -> dict:
     return _approvals
 
 
-def _forget_link(db: Session, link) -> None:
-    """A PC forgotten: what it kept goes with it, since its id names a PC for game sharing and SQLite may give
-    it to the next PC set up (then holding copies it never had)."""
-    db.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.pc_link_id == link.id).delete(synchronize_session=False)
-    db.delete(link)
-
-
-def _new_link(db: Session, user_id: int) -> tuple:
-    """The token this PC keeps, and its row. A player's oldest PCs give way past a few."""
+def _new_link(db: Session, user_id: int) -> str:
+    """The token this PC keeps. A player's oldest PCs give way past a few."""
     token = secrets.token_urlsafe(32)
-    row = models.LanCommanderPcLink(user_id=user_id, token_hash=_link_hash(token))
-    db.add(row)
+    db.add(models.LanCommanderPcLink(user_id=user_id, token_hash=_link_hash(token)))
     db.commit()
     rows = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.user_id == user_id) \
         .order_by(models.LanCommanderPcLink.used_at.desc(), models.LanCommanderPcLink.id.desc()).all()
-    for old in rows[_LINKS_PER_PLAYER:]:
-        _forget_link(db, old)
+    for row in rows[_LINKS_PER_PLAYER:]:
+        db.delete(row)
     db.commit()
-    return token, row
+    return token
 
 
 @router.post("/approval")
@@ -391,7 +382,7 @@ async def forget_pc(data: dict, db: Session = Depends(database.get_db)):
     for row in rows.all():
         db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == row.user_id) \
             .update({models.LanCommanderAccount.pilote_link: False})
-        _forget_link(db, row)
+    rows.delete()
     db.commit()
     return {"ok": True}
 
@@ -410,7 +401,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
     if data.get("link"):
         link = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data["link"])).first()
         if link and link.used_at and (utcnow() - link.used_at).days >= LINK_DAYS:
-            _forget_link(db, link)
+            db.delete(link)
             db.commit()
             link = None
         user_id = link.user_id if link else None
@@ -451,26 +442,16 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
         _spend(code)
     if approval:
         _approvals.pop(str(data["request"]), None)   # agreed to once, used once
-    link_token = str(data["link"]) if link else ""
-    if not link and data.get("known_link"):
-        # A code or the page's agreement on a PC already set up for this player: still the same PC
-        known = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data["known_link"]),
-                                                          models.LanCommanderPcLink.user_id == user.id).first()
-        if known:
-            link, link_token = known, str(data["known_link"])
     if link:
         link.used_at = utcnow()
         db.commit()
+        link_token = str(data["link"])
     else:
-        link_token, link = _new_link(db, user.id)
-    # One report token per PC: a new one on this PC replaces its last one, the player's other PCs keep theirs
-    pc = link.id
-    for token in [t for t, owner in _pilote_pcs.items() if owner == pc]:
+        link_token = _new_link(db, user.id)
+    for token in [t for t, uid in _pilote_tokens.items() if uid == user.id]:
         _pilote_tokens.pop(token, None)
-        _pilote_pcs.pop(token, None)
     report_token = secrets.token_urlsafe(24)
     _pilote_tokens[report_token] = user.id
-    _pilote_pcs[report_token] = pc
     # A run opened from an alanbix-pilote:// link (one game to install, room to free) leaves the steps of the
     # PC's last full run on the player's page
     if data.get("purpose") != "request" or user.id not in _pilote_progress:
