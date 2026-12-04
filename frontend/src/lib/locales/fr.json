@@ -1888,6 +1888,8 @@
   "diag_server_title": "État du serveur Alanbix",
   "diag_server_error": "Impossible de lire l'état du serveur.",
   "diag_cpu": "Processeur",
+  "diag_proxy_untrusted": "Alanbix reçoit ses visiteurs par un proxy qu'il ne reconnaît pas ({address}) : ils passent tous pour une seule adresse, et le blocage après plusieurs mots de passe faux les touche tous ensemble. Ajoutez la variable FORWARDED_ALLOW_IPS={address} au conteneur Alanbix, puis redémarrez-le.",
+  "diag_proxy_ok": "Alanbix est derrière un proxy reconnu : chaque visiteur garde sa propre adresse.",
   "diag_cpu_value": "Charge {load} pour {cores} cœurs",
   "diag_cpu_help": "Une charge égale au nombre de cœurs signifie que le processeur est occupé à 100 %.",
   "diag_memory": "Mémoire",

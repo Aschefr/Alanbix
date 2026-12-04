@@ -7,6 +7,7 @@ from . import models
 from .routers import users, tournaments, room, ia, dashboard, notifications, players, devices
 
 from .websockets import manager
+from . import proxy_watch
 
 from contextlib import asynccontextmanager
 
@@ -554,6 +555,13 @@ def _cache_headers(file_path: str) -> dict:
 # Some page addresses are also API addresses (/dashboard/info). When the
 # browser opens one directly (reload, bookmark), serve the app, not the JSON.
 SPA_PAGES_SHARING_API_PATH = {"/dashboard/info"}
+
+@app.middleware("http")
+async def watch_proxies(request, call_next):
+    # A reverse proxy or a tunnel Alanbix does not trust makes every visitor look alike: say so (proxy_watch.py)
+    proxy_watch.note(request.client.host if request.client else "", request.headers.get("x-forwarded-for", ""),
+                     request.url.path)
+    return await call_next(request)
 
 @app.middleware("http")
 async def spa_page_navigation(request, call_next):

@@ -1888,6 +1888,8 @@
   "diag_server_title": "Alanbix server state",
   "diag_server_error": "Could not read the server state.",
   "diag_cpu": "Processor",
+  "diag_proxy_untrusted": "Alanbix receives its visitors through a proxy it does not trust ({address}): they all look like one address, and the lock after several wrong passwords hits all of them at once. Add the variable FORWARDED_ALLOW_IPS={address} to the Alanbix container, then restart it.",
+  "diag_proxy_ok": "Alanbix is behind a trusted proxy: each visitor keeps their own address.",
   "diag_cpu_value": "Load {load} for {cores} cores",
   "diag_cpu_help": "A load equal to the number of cores means the processor is 100% busy.",
   "diag_memory": "Memory",

@@ -93,6 +93,12 @@
 					<div class="bar" class:high={server.disk_use_percent >= 90} aria-hidden="true"><div style="width: {server.disk_use_percent}%"></div></div>
 				</div>
 			</div>
+			<!-- behind a reverse proxy or a tunnel: does each visitor keep their own address? -->
+			{#if server.proxy?.untrusted?.length}
+				<p class="message error" role="alert"><Icon name="alert-triangle" size={14} /> {$t('diag_proxy_untrusted', { address: server.proxy.untrusted.join(',') })}</p>
+			{:else if server.proxy?.trusted_seen}
+				<p class="message ok"><Icon name="check-circle" size={14} /> {$t('diag_proxy_ok')}</p>
+			{/if}
 		{/if}
 	</section>
 
