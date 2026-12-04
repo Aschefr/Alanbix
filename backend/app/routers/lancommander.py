@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .. import auth, database, models
 from .. import lancommander as lc
 from .. import lancommander_check
+from .. import lancommander_share
 from .. import pilote
 from ..clock import utcnow
 from ..websockets import manager as ws_manager
@@ -232,6 +233,11 @@ def my_preparation(db: Session = Depends(database.get_db), user: models.User = D
         "games": games,
         "other_games": other_games,
         "pilote": _pilote_progress.get(user.id),
+        # Game sharing between PCs: per game where this player's copy came from and what they share,
+        # how many PCs share it right now; and the games disk Alanbix Pilote saw
+        "share": lancommander_share.page_view(db, user.id),
+        "disk": {"total": account.disk_total, "free": account.disk_free,
+                 "at": account.disk_at.isoformat() + "Z" if account.disk_at else None} if account and account.disk_total else None,
     }
 
 

@@ -180,7 +180,8 @@ async def game_sizes(url: str, token: str, lc_ids: List[str]) -> dict:
         if not archives:
             return None
         latest = max(archives, key=lambda a: str(a.get("createdOn") or ""))
-        return {"download": int(latest.get("compressedSize") or 0), "installed": int(latest.get("uncompressedSize") or 0)}
+        return {"download": int(latest.get("compressedSize") or 0), "installed": int(latest.get("uncompressedSize") or 0),
+                "archive": str(latest.get("id") or "").lower() or None}
 
     wanted = [i for i in lc_ids if i not in _sizes or now - _sizes[i][0] > SIZES_TTL]
     for lc_id, found in zip(wanted, await asyncio.gather(*(one(i) for i in wanted), return_exceptions=True)):

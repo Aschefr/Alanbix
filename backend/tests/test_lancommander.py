@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from app import lancommander as lc
+from app import lancommander_share as lc_share
 from app import models
 from app.auth import get_current_user
 from app.clock import utcnow
@@ -30,6 +31,8 @@ class FakeLanCommander:
         self.library = {}     # username -> set of game ids
         self.games = [{"id": GAME_B.upper(), "title": "Zeta Racer"}, {"id": GAME_A, "title": "Alpha Arena"}]
         self.archives = {}    # game id -> archives listed by /api/Games/{id}
+        self.files = {}       # game id -> bytes of its archive, served by /api/Games/{id}/Download
+        self.downloads = []   # (username, game id) of each download
         self.down = False
         self.logins = 0
         self.details_asked = 0
@@ -70,6 +73,10 @@ class FakeLanCommander:
             return httpx.Response(200)
         if path == "/api/Games":
             return httpx.Response(200, json=self.games)
+        if path.startswith("/api/Games/") and path.endswith("/Download"):
+            game_id = path.split("/")[3]
+            self.downloads.append((name, game_id))
+            return httpx.Response(200, content=self.files[game_id]) if game_id in self.files else httpx.Response(404)
         if path.startswith("/api/Games/"):
             self.details_asked += 1
             game_id = path.rsplit("/", 1)[1]
@@ -93,6 +100,7 @@ def server(monkeypatch):
     lc_router._pilote_tokens.clear()
     lc_router._pilote_progress.clear()
     lc._sizes.clear()
+    lc_share.reset()
     return fake
 
 
@@ -229,7 +237,7 @@ def test_sizes_come_from_the_latest_archive_and_are_kept_a_while(client, db_sess
     _as(player)
     first = client.get("/lancommander/me/sizes").json()["sizes"]
     # Zeta Racer: LANCommander has no archive for it yet, its size stays unknown
-    assert first == {GAME_A: {"download": 300, "installed": 700}, GAME_B: None}
+    assert first == {GAME_A: {"download": 300, "installed": 700, "archive": None}, GAME_B: None}
     asked = server.details_asked
     assert client.get("/lancommander/me/sizes").json()["sizes"] == first
     assert server.details_asked == asked  # read once, then kept

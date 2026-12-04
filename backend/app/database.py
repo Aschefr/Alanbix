@@ -97,6 +97,10 @@ def init_db():
         _safe_add_column(conn, "lancommander_match_servers", "proposal", "JSON")
         # The player's Alanbix Pilote declared its alanbix-pilote:// links
         _safe_add_column(conn, "lancommander_accounts", "pilote_link", "BOOLEAN DEFAULT 0")
+        # The games disk of the player's PC, as Alanbix Pilote saw it (game sharing between PCs)
+        _safe_add_column(conn, "lancommander_accounts", "disk_total", "BIGINT")
+        _safe_add_column(conn, "lancommander_accounts", "disk_free", "BIGINT")
+        _safe_add_column(conn, "lancommander_accounts", "disk_at", "TIMESTAMP")
 
         # Create critical performance indexes if they don't exist
         indexes = [
