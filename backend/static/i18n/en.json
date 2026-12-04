@@ -2035,6 +2035,7 @@
   "games_empty_todo": "Nothing to do: the games of your tournaments are installed.",
   "games_col_game": "Game",
   "games_col_tournament": "Tournament",
+  "games_card_label": "{label}:",
   "games_col_state": "State",
   "games_col_download": "Download",
   "games_col_installed": "Installed",
