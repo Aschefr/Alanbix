@@ -46,6 +46,7 @@ This documentation is organized modularly to guide you step-by-step through the 
 * 🎮 **[LANCommander game server and Alanbix Pilote](features/lancommander.md)** (optional):
   * Link with a LANCommander server, install tracking, linked games.
   * The player's "Getting ready" page and Alanbix Pilote, which sets their PC up (launcher, games, network).
+  * Game sharing between the PCs of the LAN (hash checked, the server takes over when it fails), at the level the organisers choose; "My games" shows where each game came from, what is shared and the disk.
 * 🛡️ **[System Administration & Moderation](features/administration.md)**:
   * Full profile and password management.
   * Game library and automatic cover art downloader (SearXNG).

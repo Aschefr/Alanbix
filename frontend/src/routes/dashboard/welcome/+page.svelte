@@ -313,7 +313,7 @@
 							<strong>{$t('welcome_prep_title')}</strong>
 							<span>{$t('welcome_prep_desc')}</span>
 						</div>
-						<button class="btn-primary" on:click={() => goto('/dashboard/preparation')}>
+						<button class="btn-primary" on:click={() => goto('/dashboard/games')}>
 							<Icon name="download" size={16} /> {$t('welcome_prep_btn')}
 						</button>
 					</div>

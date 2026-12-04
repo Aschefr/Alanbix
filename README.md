@@ -87,6 +87,7 @@ Nommé en clin d'œil à *Alambix* de l'univers d'Astérix — une machinerie co
 - **Lien avec [LANCommander](https://github.com/LANCommander/LANCommander)** : LANCommander distribue, installe et lance les jeux ; Alanbix reste le site de la LAN et guide chaque joueur. Sans ce lien, rien ne change.
 - **Page « Ma préparation »** : les jeux des tournois du joueur et leur état d'installation, mis à jour en direct.
 - **Alanbix Pilote (Windows et Linux)** : un fichier téléchargé depuis Alanbix règle le réseau avec l'accord du joueur, installe le lanceur déjà connecté et les jeux de ses tournois, puis nettoie le PC après la LAN.
+- **Partage des jeux entre PC (facultatif)** : un PC qui a déjà un jeu l'envoie aux autres PC de la LAN, l'empreinte vérifiée, et le serveur prend le relais si ça échoue ; l'organisateur choisit le niveau (désactivé, vérifié, complet). Page « Mes jeux » : provenance, partage et place sur le disque.
 - **Serveurs de jeu pour les matchs** : un serveur LANCommander démarré pour un match, configuré avec le nom du match et le nombre de joueurs, arrêté à la saisie du score ; bouton « Rejoindre le match » pour les joueurs.
 - **Tableaux des organisateurs** : préparation des joueurs, serveurs de match et bouton « Vérifier le lien ».
 - Guide complet : [docs/fr/features/lancommander.md](docs/fr/features/lancommander.md).

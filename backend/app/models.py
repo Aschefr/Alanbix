@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, String, Boolean, ForeignKey, DateTime, JSON, Text
+from sqlalchemy import BigInteger, Column, Integer, Float, String, Boolean, ForeignKey, DateTime, JSON, Text
 from sqlalchemy.orm import relationship
 from .database import Base
 import datetime
@@ -352,6 +352,13 @@ class LanCommanderAccount(Base):
     access_token = Column(Text)
     refresh_token = Column(Text)
     expires_at = Column(DateTime, nullable=True)
+    # This player's Alanbix Pilote declared the alanbix-pilote:// links on their PC: the "My games" page may
+    # offer buttons that open it. Set and cleared by Alanbix Pilote itself.
+    pilote_link = Column(Boolean, default=False)
+    # The games disk of this player's PC, as Alanbix Pilote last saw it (bytes): the "My PC" bar of "My games"
+    disk_total = Column(BigInteger, nullable=True)
+    disk_free = Column(BigInteger, nullable=True)
+    disk_at = Column(DateTime, nullable=True)
 
 
 class LanCommanderPcLink(Base):
@@ -386,6 +393,33 @@ class LanCommanderMatchServer(Base):
     created_at = Column(DateTime, default=utcnow)
     # The score read on the server once the match ended, waiting for a player or an organiser to accept it
     proposal = Column(JSON, nullable=True)
+
+
+class LanCommanderCopy(Base):
+    """A game's archive as it went through a player's PC with Alanbix Pilote's relay (lancommander_share.py):
+    where it came from, and the copy the PC keeps for the others of the LAN."""
+    __tablename__ = "lancommander_copies"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    lc_game_id = Column(String, index=True)
+    via = Column(String, nullable=True)            # 'lan' or 'server': where the last install took it from
+    source_user_id = Column(Integer, nullable=True)  # the PC (its player) it came from, over the LAN
+    shared = Column(Boolean, default=False)        # the PC keeps a verified copy and offers it
+    sha256 = Column(String, nullable=True)         # of that copy, as the relay computed it while receiving it
+    size = Column(BigInteger, nullable=True)
+    uploads = Column(Integer, default=0)           # how many times it sent its copy to another PC
+    dropped = Column(String, default="")           # why the copy went: space, freed, cleaning
+    updated_at = Column(DateTime, default=utcnow)
+
+
+class LanCommanderArchiveHash(Base):
+    """SHA-256 of a game's archive on LANCommander, computed once by Alanbix: copies from PCs are checked against it."""
+    __tablename__ = "lancommander_archive_hashes"
+    lc_game_id = Column(String, primary_key=True)
+    archive_id = Column(String)
+    sha256 = Column(String)
+    size = Column(BigInteger)
+    computed_at = Column(DateTime, default=utcnow)
 
 
 class LanCommanderInstall(Base):
