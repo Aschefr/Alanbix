@@ -206,3 +206,22 @@ def test_the_link_of_another_player_never_names_the_pc(client, db_session, serve
     _script()
     theirs = client.post("/lancommander/setup", json={"code": code, "known_link": mine["link"]}).json()
     assert theirs["link"] != mine["link"] and theirs["username"] == "Player2"
+
+
+def test_a_forgotten_pc_takes_its_copies_with_it(client, db_session, server):
+    tokens = _lan(client, db_session, server, ("Player1", "Player2"))
+    second = _first_setup(client, db_session, "Player1")[1]
+    _script()
+    _source(client, second["report_token"])
+    _sharing(client, second["report_token"], "10.0.0.21")
+    pc = db_session.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.user_id == _player(db_session, "Player1").id) \
+        .order_by(models.LanCommanderPcLink.id.desc()).first().id
+    assert db_session.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.pc_link_id == pc).count() == 1
+    # Its cleaning removes the launcher and forgets the PC: SQLite may give its id to the next PC set up,
+    # which must not inherit a copy it never had
+    _script()
+    assert client.post("/lancommander/unlink", json={"link": second["link"]}).status_code == 200
+    db_session.expire_all()
+    assert db_session.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.pc_link_id == pc).count() == 0
+    assert share.holders(db_session, GAME_A, SHA) == []
+    assert _source(client, tokens["Player2"])["peer"] is None

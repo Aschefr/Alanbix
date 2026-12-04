@@ -51,17 +51,28 @@ if (-not $Texts.ContainsKey($Lang)) { $Lang = (Get-Culture).TwoLetterISOLanguage
 if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
 $T = $Texts[$Lang]
 
-# The inbound Block rules Windows keeps on Windows PowerShell, which this script runs in: a "Cancel" on the
-# firewall's question about it once left them, and they win over the sharing rule. Read in the registry:
-# quick, and allowed without administrator rights.
-function Get-PowerShellBlocks {
+# The rules of the PC's own firewall (Name, and Rule: "|Action=...|Name=...|"), read in the registry: quick, and
+# allowed without administrator rights, where Get-NetFirewallRule is refused to the window (seen in a Windows VM).
+function Get-FirewallRules {
     $rules = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' -ErrorAction SilentlyContinue
     if (-not $rules) { return @() }
-    @($rules.PSObject.Properties | Where-Object {
-        $rule = "|$($_.Value)|"
+    @($rules.PSObject.Properties | Where-Object { "$($_.Value)" -like 'v2.*' } | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Rule = "|$($_.Value)|" } })
+}
+# The inbound Block rules Windows keeps on Windows PowerShell, which this script runs in: a "Cancel" on the
+# firewall's question about it once left them, and they win over the sharing rule.
+function Get-PowerShellBlocks($Rules = (Get-FirewallRules)) {
+    @($Rules | Where-Object {
+        $rule = $_.Rule
         $rule -match '\|Action=Block\|' -and $rule -match '\|Active=TRUE\|' -and $rule -match '\|Dir=In\|' -and
-            $rule -match '\|App=[^|]*\WindowsPowerShell\v1\.0\powershell\.exe\|'
+            $rule -match '\|App=[^|]*\\WindowsPowerShell\\v1\.0\\powershell\.exe\|'
     } | ForEach-Object Name)
+}
+# Is the sharing rule the network step sets (see Set-LanNetwork) there, and on?
+function Test-ShareRule($Rules = (Get-FirewallRules)) {
+    [bool](@($Rules | Where-Object {
+        $rule = $_.Rule
+        $rule -match '\|Action=Allow\|' -and $rule -match '\|Active=TRUE\|' -and $rule -match '\|Name=Alanbix Pilote - partage\|'
+    }).Count)
 }
 
 # ================================================================== the network part (administrator)
@@ -1494,8 +1505,9 @@ function Update-Sharing {
     if (($script:Tick % 16) -eq 1) {
         # The LAN side never listens before the network step made its firewall rule, nor while a Block rule on
         # PowerShell keeps the other PCs out: Windows would only ask its question, and the copies serve no one
-        $script:ShareBlocked = -not $ShareOn -and @(Get-PowerShellBlocks).Count -gt 0
-        $script:ShareAllowed = $ShareOn -or (-not $script:ShareBlocked -and [bool](Get-NetFirewallRule -DisplayName 'Alanbix Pilote - partage' -ErrorAction SilentlyContinue))
+        $rules = if ($ShareOn) { @() } else { Get-FirewallRules }
+        $script:ShareBlocked = -not $ShareOn -and @(Get-PowerShellBlocks $rules).Count -gt 0
+        $script:ShareAllowed = $ShareOn -or (-not $script:ShareBlocked -and (Test-ShareRule $rules))
         $script:CopyCount = @([AlanbixPilote.Relay]::Games()).Count
     }
     $relay = [AlanbixPilote.Relay]

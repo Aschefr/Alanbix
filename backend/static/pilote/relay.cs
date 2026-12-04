@@ -504,14 +504,15 @@ namespace AlanbixPilote
         }
 
         // ------------------------------------------------------------------ LAN side
-        // bindAddress: null for every card (tests: 127.0.0.1, nothing reaches it from the LAN)
+        // bindAddress: none for every card (tests: 127.0.0.1, nothing reaches it from the LAN). PowerShell hands
+        // its $null to a string as "": both mean none (once taken for an address, on every refresh: seen in a Windows VM)
         public static bool StartSharing(string lanUrl, string bindAddress)
         {
             lock (Gate)
             {
                 if (peers == null)
                 {
-                    var listener = new TcpListener(bindAddress == null ? IPAddress.Any : IPAddress.Parse(bindAddress), SharePort);
+                    var listener = new TcpListener(string.IsNullOrEmpty(bindAddress) ? IPAddress.Any : IPAddress.Parse(bindAddress), SharePort);
                     try { listener.Start(); }
                     catch (Exception e) { Error = e.Message; return false; }
                     peers = listener;

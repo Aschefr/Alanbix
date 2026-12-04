@@ -317,6 +317,13 @@ def _live_approvals() -> dict:
     return _approvals
 
 
+def _forget_link(db: Session, link) -> None:
+    """A PC forgotten: what it kept goes with it, since its id names a PC for game sharing and SQLite may give
+    it to the next PC set up (then holding copies it never had)."""
+    db.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.pc_link_id == link.id).delete(synchronize_session=False)
+    db.delete(link)
+
+
 def _new_link(db: Session, user_id: int) -> tuple:
     """The token this PC keeps, and its row. A player's oldest PCs give way past a few."""
     token = secrets.token_urlsafe(32)
@@ -326,7 +333,7 @@ def _new_link(db: Session, user_id: int) -> tuple:
     rows = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.user_id == user_id) \
         .order_by(models.LanCommanderPcLink.used_at.desc(), models.LanCommanderPcLink.id.desc()).all()
     for old in rows[_LINKS_PER_PLAYER:]:
-        db.delete(old)
+        _forget_link(db, old)
     db.commit()
     return token, row
 
@@ -384,7 +391,7 @@ async def forget_pc(data: dict, db: Session = Depends(database.get_db)):
     for row in rows.all():
         db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == row.user_id) \
             .update({models.LanCommanderAccount.pilote_link: False})
-    rows.delete()
+        _forget_link(db, row)
     db.commit()
     return {"ok": True}
 
@@ -403,7 +410,7 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
     if data.get("link"):
         link = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data["link"])).first()
         if link and link.used_at and (utcnow() - link.used_at).days >= LINK_DAYS:
-            db.delete(link)
+            _forget_link(db, link)
             db.commit()
             link = None
         user_id = link.user_id if link else None
