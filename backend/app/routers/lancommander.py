@@ -374,7 +374,8 @@ async def forget_pc(data: dict, db: Session = Depends(database.get_db)):
     alanbix-pilote:// links, removed with the launcher, are no longer offered on the player's page."""
     rows = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data.get("link")))
     for row in rows.all():
-        db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == row.user_id)             .update({models.LanCommanderAccount.pilote_link: False})
+        db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == row.user_id) \
+            .update({models.LanCommanderAccount.pilote_link: False})
     rows.delete()
     db.commit()
     return {"ok": True}
