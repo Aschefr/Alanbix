@@ -107,6 +107,9 @@ def sent(db: Session, user_id: int, ticket: str, ok: bool) -> bool:
         if transfer["ticket"] == ticket and transfer["source"] == user_id and transfer["user"] is None:
             share._transfers.pop(tid)
             if ok:
+                # Sent whole: the next download of this game by that PC is a new one, not a retry after a cut
+                for key in [k for k, (_, t) in _tried.items() if t == tid]:
+                    _tried.pop(key)
                 sender = share._copy(db, user_id, transfer["game"], create=True)
                 sender.uploads = (sender.uploads or 0) + 1
                 db.commit()

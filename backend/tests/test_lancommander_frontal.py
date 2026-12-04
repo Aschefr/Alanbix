@@ -92,6 +92,19 @@ def test_a_second_try_from_the_same_pc_goes_to_the_server(client, db_session, se
     assert not [t for t in frontal.share._transfers.values() if t["user"] is None]
 
 
+def test_after_a_whole_send_the_next_download_is_a_new_one(client, db_session, server, answering):
+    tokens = _ready(client, db_session, server, answering)
+    session = _session(db_session, "Player2")
+    ticket = _ask(client, session, "10.0.0.12").headers["location"].split("ticket=", 1)[1]
+    client.post("/lancommander/share/sent", json={"token": tokens["Player1"], "ticket": ticket, "ok": True})
+    # uninstalled and installed again a minute later: the LAN again, not the server
+    assert _ask(client, session, "10.0.0.12").status_code == 302
+    # a send cut halfway leaves the retry rule as it is
+    ticket = _ask(client, _session(db_session, "Player3"), "10.0.0.13").headers["location"].split("ticket=", 1)[1]
+    client.post("/lancommander/share/sent", json={"token": tokens["Player1"], "ticket": ticket, "ok": False})
+    assert _ask(client, _session(db_session, "Player3"), "10.0.0.13").status_code == 204
+
+
 def test_a_pc_that_does_not_answer_is_skipped_and_nobody_is_sent_to_itself(client, db_session, server, answering):
     tokens = _ready(client, db_session, server, answering)
     answering.clear()

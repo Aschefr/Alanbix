@@ -300,7 +300,7 @@ Many players also install games themselves, with the Install button of the LANCo
 **How it works.** The frontal is a [Caddy](https://caddyserver.com/) that passes everything to LANCommander, WebSocket included. Before each game download (`GET /api/Games/<id>/Download`), it asks Alanbix where to take it from:
 
 * a PC of the LAN that shares a checked copy of the current archive: Alanbix answers with a redirect to that PC, with a one-time ticket in the address (the launcher does not send its session to another address). Alanbix first checks that the PC answers (one second at most): a silent PC would make the launcher give up at once;
-* else the server, as without a frontal: no PC shares the game, Alanbix does not have the archive's hash yet, the call does not come from a launcher signed in to LANCommander, or this PC already tried a PC of the LAN for this game in the last ten minutes. When a transfer is cut, the launcher retries through the frontal's address; that second try therefore goes to the server.
+* else the server, as without a frontal: no PC shares the game, Alanbix does not have the archive's hash yet, the call does not come from a launcher signed in to LANCommander, or this PC tried a PC of the LAN for this game in the last ten minutes and the transfer did not finish. When a transfer is cut, the launcher retries through the frontal's address; that second try therefore goes to the server.
 
 A PC still sends no more than two games at a time, counting the relays' and the frontal's.
 
@@ -318,6 +318,7 @@ A PC still sends no more than two games at a time, counting the relays' and the 
 * On this path, only the launcher checks the archive (its check of the zip's files): the hash Alanbix computed is not checked. Only PCs whose copy has the right hash are offered, but a copy damaged afterwards is only caught by that zip check.
 * The frontal becomes a required hop: if it stops, the launchers that use it no longer reach the server. Restart Caddy, or turn the frontal off and run Alanbix Pilote again on the PCs.
 * A launcher set up by hand keeps its address: only launchers set up by Alanbix Pilote go through the frontal.
+* Tried with the LANCommander 2.2.1 launcher on Windows, from the command line and with its Install button. Other launcher versions, or the launcher on Linux, may handle the redirect differently: when in doubt, turn the frontal off.
 
 ### Windows warnings
 

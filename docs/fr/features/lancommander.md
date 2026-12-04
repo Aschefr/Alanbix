@@ -300,7 +300,7 @@ Beaucoup de joueurs installent aussi des jeux eux-mêmes, avec le bouton Install
 **Comment ça marche.** Le frontal est un [Caddy](https://caddyserver.com/) qui transmet tout à LANCommander, WebSocket compris. Avant chaque téléchargement de jeu (`GET /api/Games/<id>/Download`), il demande à Alanbix où le prendre :
 
 * un PC de la LAN qui partage une copie vérifiée de l'archive actuelle : Alanbix répond par une redirection vers ce PC, avec un ticket à usage unique dans l'adresse (le lanceur n'envoie pas sa session à une autre adresse). Alanbix vérifie d'abord que ce PC répond (une seconde au plus) : un PC muet ferait abandonner le lanceur tout de suite ;
-* sinon le serveur, comme sans frontal : aucun PC ne partage le jeu, Alanbix n'a pas encore l'empreinte de l'archive, l'appel ne vient pas d'un lanceur connecté à LANCommander, ou ce PC a déjà essayé un PC de la LAN pour ce jeu dans les dix dernières minutes. Quand un envoi est coupé, le lanceur réessaie par l'adresse du frontal ; ce second essai part donc au serveur.
+* sinon le serveur, comme sans frontal : aucun PC ne partage le jeu, Alanbix n'a pas encore l'empreinte de l'archive, l'appel ne vient pas d'un lanceur connecté à LANCommander, ou ce PC a essayé un PC de la LAN pour ce jeu dans les dix dernières minutes sans que l'envoi aille au bout. Quand un envoi est coupé, le lanceur réessaie par l'adresse du frontal ; ce second essai part donc au serveur.
 
 Un PC n'envoie toujours pas plus de deux jeux à la fois, en comptant ceux des relais et ceux du frontal.
 
@@ -318,6 +318,7 @@ Un PC n'envoie toujours pas plus de deux jeux à la fois, en comptant ceux des r
 * Sur ce chemin, seul le lanceur vérifie l'archive (le contrôle des fichiers du zip) : l'empreinte calculée par Alanbix ne l'est pas. Seuls les PC dont la copie a la bonne empreinte sont proposés, mais une copie abîmée après coup n'est vue que par ce contrôle du zip.
 * Le frontal devient un point de passage obligé : s'il s'arrête, les lanceurs qui l'utilisent ne joignent plus le serveur. Relancez Caddy, ou désactivez le frontal puis relancez Alanbix Pilote sur les PC.
 * Un lanceur réglé à la main garde son adresse : seuls les lanceurs préparés par Alanbix Pilote passent par le frontal.
+* Essayé avec le lanceur LANCommander 2.2.1 sous Windows, en ligne de commande et par son bouton Installer. D'autres versions du lanceur, ou le lanceur sous Linux, peuvent se comporter autrement face à la redirection : en cas de doute, désactivez le frontal.
 
 ### Les avertissements de Windows
 
