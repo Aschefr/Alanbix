@@ -352,6 +352,9 @@ class LanCommanderAccount(Base):
     access_token = Column(Text)
     refresh_token = Column(Text)
     expires_at = Column(DateTime, nullable=True)
+    # This player's Alanbix Pilote declared the alanbix-pilote:// links on their PC: the "My games" page may
+    # offer buttons that open it. Set and cleared by Alanbix Pilote itself.
+    pilote_link = Column(Boolean, default=False)
 
 
 class LanCommanderPcLink(Base):

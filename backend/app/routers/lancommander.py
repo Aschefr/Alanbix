@@ -227,6 +227,8 @@ def my_preparation(db: Session = Depends(database.get_db), user: models.User = D
         "enabled": True,
         "server_url": config["url"],
         "account": {"username": account.lc_username} if account else None,
+        # Alanbix Pilote opens on this PC from an alanbix-pilote:// link: the page may offer direct buttons
+        "pilote_link": bool(account and account.pilote_link),
         "games": games,
         "other_games": other_games,
         "pilote": _pilote_progress.get(user.id),
@@ -368,8 +370,12 @@ async def answer_approval(request_id: str, data: dict, db: Session = Depends(dat
 
 @router.post("/unlink")
 async def forget_pc(data: dict, db: Session = Depends(database.get_db)):
-    """Called by the setup script when its cleaning removes the launcher: this PC's token stops working."""
-    db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data.get("link"))).delete()
+    """Called by the setup script when its cleaning removes the launcher: this PC's token stops working, and its
+    alanbix-pilote:// links, removed with the launcher, are no longer offered on the player's page."""
+    rows = db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.token_hash == _link_hash(data.get("link")))
+    for row in rows.all():
+        db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == row.user_id)             .update({models.LanCommanderAccount.pilote_link: False})
+    rows.delete()
     db.commit()
     return {"ok": True}
 
@@ -439,8 +445,15 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
         _pilote_tokens.pop(token, None)
     report_token = secrets.token_urlsafe(24)
     _pilote_tokens[report_token] = user.id
-    _pilote_progress[user.id] = {"steps": {}, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    # A run opened from an alanbix-pilote:// link (one game to install, room to free) leaves the steps of the
+    # PC's last full run on the player's page
+    if data.get("purpose") != "request" or user.id not in _pilote_progress:
+        _pilote_progress[user.id] = {"steps": {}, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     await _notify(db, user.id, paired=True)
+    # Every game of the LAN: what a link may ask to install, and, on "Free up space", the games whose
+    # tournaments are over for this player come first
+    mine = {g["game_id"] for g in lc.needed_games(db, user)}
+    finished = lc.finished_games(db, user)
     return {
         "server_url": config["url"],
         "username": user.username,
@@ -452,6 +465,8 @@ async def redeem_pairing_code(data: dict, request: Request, db: Session = Depend
             "expiration": account.expires_at.replace(tzinfo=datetime.timezone.utc).isoformat() if account.expires_at else None,
         },
         "games": [{"id": g["lancommander_id"], "name": g["name"]} for g in games],
+        "lan_games": [{"id": g.lancommander_id.lower(), "name": g.name, "finished": g.id in finished and g.id not in mine}
+                      for g in lc.lan_games(db)],
     }
 
 
@@ -467,6 +482,21 @@ async def pilote_progress(data: dict, db: Session = Depends(database.get_db)):
     progress = _pilote_progress.setdefault(user_id, {"steps": {}})
     progress["steps"][step] = {"state": state, "detail": str(data.get("detail") or "")[:120]}
     progress["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    await _notify(db, user_id)
+    return {"ok": True}
+
+
+@router.post("/pilote-link")
+async def pilote_link(data: dict, db: Session = Depends(database.get_db)):
+    """Alanbix Pilote declared its alanbix-pilote:// links on the player's PC, or took them back. Only the token
+    it received with the player's session is accepted, as for its progress."""
+    user_id = _pilote_tokens.get(str(data.get("token") or ""))
+    if not user_id:
+        raise HTTPException(status_code=404, detail={"code": "pilote_token_unknown"})
+    account = db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == user_id).first()
+    if account:
+        account.pilote_link = bool(data.get("declared"))
+        db.commit()
     await _notify(db, user_id)
     return {"ok": True}
 

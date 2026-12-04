@@ -95,6 +95,8 @@ def init_db():
         # Reading the result of a match on its server, and the score it proposes
         _safe_add_column(conn, "games", "lancommander_score_reader", "VARCHAR")
         _safe_add_column(conn, "lancommander_match_servers", "proposal", "JSON")
+        # The player's Alanbix Pilote declared its alanbix-pilote:// links
+        _safe_add_column(conn, "lancommander_accounts", "pilote_link", "BOOLEAN DEFAULT 0")
 
         # Create critical performance indexes if they don't exist
         indexes = [
