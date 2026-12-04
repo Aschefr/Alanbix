@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.53.0] - 2026-12-04
 
 ### ✨ Improvements
 - **Alanbix Pilote: alanbix-pilote:// links**: once the launcher is set up, Alanbix Pilote keeps a copy of itself and declares `alanbix-pilote://` links for the player's account only (no administrator rights). Only `install/<game>` and `free-space` are accepted; Pilote always opens its window and asks the player to confirm, and a second launch hands its request to the window already open. On a computer where the links are declared, the help of Install, Try again and Uninstall on "My games" starts with a direct button to Alanbix Pilote. The cleaning after the LAN removes the links and the copy, and the buttons go away.
