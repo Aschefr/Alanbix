@@ -1504,6 +1504,12 @@ $script:ShareAllowed = $false
 $script:ShareBlocked = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
+    if ($S.Setup -and $S.Setup.sharing -eq $false) {
+        # The organisers turned game sharing between PCs off: nothing offered, nothing served
+        if ([AlanbixPilote.Relay]::ShareUrl) { [AlanbixPilote.Relay]::StopSharing() }
+        $UI.SharePanel.Visibility = 'Collapsed'
+        return
+    }
     if (($script:Tick % 16) -eq 1) {
         # The LAN side never listens before the network step made its firewall rule, nor while a Block rule on
         # PowerShell keeps the other PCs out: Windows would only ask its question, and the copies serve no one
