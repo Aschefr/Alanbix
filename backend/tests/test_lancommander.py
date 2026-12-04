@@ -29,8 +29,10 @@ class FakeLanCommander:
         self.sessions = {}    # access token -> username
         self.library = {}     # username -> set of game ids
         self.games = [{"id": GAME_B.upper(), "title": "Zeta Racer"}, {"id": GAME_A, "title": "Alpha Arena"}]
+        self.archives = {}    # game id -> archives listed by /api/Games/{id}
         self.down = False
         self.logins = 0
+        self.details_asked = 0
 
     def client(self):
         return httpx.AsyncClient(transport=httpx.MockTransport(self.handle))
@@ -68,6 +70,12 @@ class FakeLanCommander:
             return httpx.Response(200)
         if path == "/api/Games":
             return httpx.Response(200, json=self.games)
+        if path.startswith("/api/Games/"):
+            self.details_asked += 1
+            game_id = path.rsplit("/", 1)[1]
+            if game_id not in self.archives:
+                return httpx.Response(404)
+            return httpx.Response(200, json={"id": game_id, "archives": self.archives[game_id]})
         if path.startswith("/api/Library/AddToLibrary/"):
             self.library.setdefault(name, set()).add(path.rsplit("/", 1)[1])
             return httpx.Response(200, json=True)
@@ -84,6 +92,7 @@ def server(monkeypatch):
     lc_router._spent_codes.clear()
     lc_router._pilote_tokens.clear()
     lc_router._pilote_progress.clear()
+    lc._sizes.clear()
     return fake
 
 
@@ -200,6 +209,34 @@ def test_preparation_lists_the_games_of_the_players_live_tournaments(client, db_
         ("Alpha Arena", "missing", ["Arena Cup", "Arena Night"]),
         ("Board Game", "unlinked", ["Table"]),
     ]
+    # The rest of the LAN's games, the finished tournaments named; a game only a hidden tournament uses stays out
+    assert [(g["name"], g["status"], g["finished_tournaments"]) for g in mine["other_games"]] == [
+        ("Old Game", "missing", ["Finished"]),
+        ("Zeta Racer", "missing", []),
+    ]
+
+
+def test_sizes_come_from_the_latest_archive_and_are_kept_a_while(client, db_session, server):
+    _enable(client)
+    player = _player(db_session)
+    _tournament(db_session, player, name="Arena Cup")
+    _tournament(db_session, player, game_name="Zeta Racer", lc_id=GAME_B, name="Race")
+    server.archives[GAME_A] = [
+        {"compressedSize": 100, "uncompressedSize": 250, "createdOn": "2026-11-01T10:00:00"},
+        {"compressedSize": 300, "uncompressedSize": 700, "createdOn": "2026-12-01T10:00:00"},
+    ]
+    server.archives[GAME_B] = []
+    _as(player)
+    first = client.get("/lancommander/me/sizes").json()["sizes"]
+    # Zeta Racer: LANCommander has no archive for it yet, its size stays unknown
+    assert first == {GAME_A: {"download": 300, "installed": 700}, GAME_B: None}
+    asked = server.details_asked
+    assert client.get("/lancommander/me/sizes").json()["sizes"] == first
+    assert server.details_asked == asked  # read once, then kept
+
+    server.down = True
+    lc._sizes.clear()
+    assert client.get("/lancommander/me/sizes").json()["sizes"] == {GAME_A: None, GAME_B: None}
 
 
 def test_team_members_get_the_game_too(client, db_session, server):

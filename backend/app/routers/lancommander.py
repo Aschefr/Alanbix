@@ -213,13 +213,39 @@ def my_preparation(db: Session = Depends(database.get_db), user: models.User = D
     for game in games:
         # 'unlinked': the organisers have not tied this game to LANCommander, it is installed another way
         game["status"] = statuses.get(game["lancommander_id"], "missing") if game["lancommander_id"] else "unlinked"
+    # The other games of the LAN, with the player's finished tournaments on them
+    mine = {g["game_id"] for g in games}
+    finished = lc.finished_games(db, user)
+    other_games = [{
+        "game_id": game.id,
+        "name": game.name,
+        "lancommander_id": game.lancommander_id.lower(),
+        "finished_tournaments": finished.get(game.id, []),
+        "status": statuses.get(game.lancommander_id.lower(), "missing"),
+    } for game in lc.lan_games(db) if game.id not in mine]
     return {
         "enabled": True,
         "server_url": config["url"],
         "account": {"username": account.lc_username} if account else None,
         "games": games,
+        "other_games": other_games,
         "pilote": _pilote_progress.get(user.id),
     }
+
+
+@router.get("/me/sizes")
+async def my_game_sizes(db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
+    """Download and installed size of every game of the LAN, from LANCommander. Apart from /me: a slow
+    LANCommander must not hold the page."""
+    config = lc.get_config(db)
+    if not lc.is_enabled(config):
+        return {"sizes": {}}
+    ids = [g.lancommander_id.lower() for g in lc.lan_games(db)]
+    try:
+        token = await lc.service_token(db, config)
+        return {"sizes": await lc.game_sizes(config["url"], token, ids)}
+    except lc.LanCommanderError:
+        return {"sizes": {}}
 
 
 @router.post("/pairing")

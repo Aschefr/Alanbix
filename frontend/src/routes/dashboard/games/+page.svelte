@@ -1,6 +1,6 @@
 <script>
-	// What the player has left to do before playing, when the LAN uses a LANCommander server
-	// (backend routers/lancommander.py): tournaments, their PC, the games of their tournaments.
+	// "My games", when the LAN uses a LANCommander server (backend routers/lancommander.py): the player's
+	// tournaments, their PC (Alanbix Pilote), and every game of the LAN with its state and size.
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
 	import { api } from '$lib/api';
@@ -8,15 +8,18 @@
 	import { wsMessageStore } from '$lib/ws';
 	import Icon from '$lib/components/Icon.svelte';
 	import PiloteApproval from './PiloteApproval.svelte';
+	import GamesTable from './GamesTable.svelte';
 
 	let loading = true;
-	let prep = null; // { enabled, server_url, account, games, pilote }
+	let prep = null; // { enabled, server_url, account, games, other_games, pilote }
+	let sizes = {};  // LANCommander game id -> { download, installed } (bytes), or null when unknown
 	let codeError = '';
 	let asking = false;
 	let downloaded = false;
 	// Alanbix Pilote runs on the PC: on a phone, or on a system it has no version for, the page says so
 	const agent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 	const platform = /Windows/i.test(agent) ? 'windows' : (/Linux/i.test(agent) && !/Android/i.test(agent)) ? 'linux' : '';
+	const onComputer = !/Android|iPhone|iPad/i.test(agent);
 	const PILOTE_STEPS = ['network', 'launcher', 'games'];
 
 	$: games = prep?.games || [];
@@ -28,6 +31,8 @@
 	async function load() {
 		try { prep = await api.get('/lancommander/me'); } catch { prep = { enabled: false }; }
 		loading = false;
+		// Asked apart: LANCommander answers it, and a slow one must not hold the page
+		if (prep?.enabled) api.get('/lancommander/me/sizes').then(res => (sizes = res.sizes || {})).catch(() => {});
 	}
 
 	onMount(load);
@@ -64,7 +69,6 @@
 		}
 	}
 
-	const STATUS_ICON = { installed: 'check-circle', failed: 'alert-triangle', missing: 'download', removed: 'download', unlinked: 'info' };
 </script>
 
 <div class="prep-page animate-in">
@@ -136,27 +140,8 @@
 					</p>
 				</div>
 			</div>
-			{#if games.length > 0}
-				<ul class="prep-games">
-					{#each games as game (game.game_id)}
-						<li class="prep-game status-{game.status}">
-							<span class="prep-game-icon"><Icon name={STATUS_ICON[game.status] || 'info'} size={16} /></span>
-							<div class="prep-game-text">
-								<span class="prep-game-name">{game.name}</span>
-								<span class="prep-game-sub">{game.tournaments.join(' · ')}</span>
-							</div>
-							<span class="prep-game-status">{$t(`prep_status_${game.status}`)}</span>
-							{#if game.lancommander_id}
-								<a class="prep-game-open" href={`lancommander://game/${game.lancommander_id}`} title={$t('prep_open_launcher')} aria-label={$t('prep_open_launcher')}>
-									<Icon name="external-link" size={15} />
-								</a>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-				{#if games.some(g => g.status === 'failed')}
-					<p class="prep-error"><Icon name="alert-triangle" size={15} /> {$t('prep_failed_hint')}</p>
-				{/if}
+			{#if games.length > 0 || prep.other_games?.length}
+				<GamesTable {games} otherGames={prep.other_games || []} {sizes} {onComputer} onPilote={platform ? downloadPilote : () => {}} />
 				{#if games.some(g => g.status === 'unlinked')}
 					<p class="prep-note">{$t('prep_unlinked_hint')}</p>
 				{/if}
@@ -166,7 +151,7 @@
 </div>
 
 <style>
-	.prep-page { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; max-width: 760px; margin: 0 auto; }
+	.prep-page { display: flex; flex-direction: column; gap: 0.8rem; width: 100%; max-width: 1040px; margin: 0 auto; }
 	.prep-header h1 { margin: 0; font-size: var(--fs-page); }
 	.prep-lead { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
 	.prep-card { border-radius: var(--radius-lg); border: 1px solid var(--glass-border); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
@@ -188,18 +173,6 @@
 	.prep-pilote-detail { min-width: 0; overflow-wrap: anywhere; }
 	.prep-note { margin: 0; font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
 	.prep-error { margin: 0; display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.8rem; color: var(--danger); line-height: 1.45; }
-	.prep-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-	.prep-game { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: var(--surface-sunken); min-width: 0; transition: border-color 0.15s ease; }
-	.prep-game:hover { border-color: var(--border-strong); }
-	.prep-game-icon { color: var(--text-dim); display: flex; flex-shrink: 0; }
-	.prep-game-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-	.prep-game-name { font-size: 0.86rem; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.prep-game-sub { font-size: 0.72rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.prep-game-status { font-size: 0.74rem; font-weight: 700; color: var(--text-dim); flex-shrink: 0; }
-	.prep-game.status-installed .prep-game-icon, .prep-game.status-installed .prep-game-status { color: var(--success); }
-	.prep-game.status-failed .prep-game-icon, .prep-game.status-failed .prep-game-status { color: var(--danger); }
-	.prep-game-open { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); color: var(--text-dim); flex-shrink: 0; transition: color 0.15s ease, border-color 0.15s ease; }
-	.prep-game-open:hover { color: var(--accent); border-color: var(--accent); }
 
 	@media (max-width: 480px) {
 		.prep-action { width: 100%; text-align: center; }
