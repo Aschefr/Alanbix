@@ -264,7 +264,7 @@ Deux liens seulement sont acceptés, tout autre est ignoré :
 
 Un lien n'agit jamais seul : Alanbix Pilote ouvre sa fenêtre et demande au joueur de confirmer (**Installer** ou **Annuler**). Un jeu que la LAN ne connaît pas est refusé. Une exécution lancée par un lien ne touche pas au réseau et laisse sur la page « Mes jeux » l'avancement de la dernière préparation complète.
 
-Alanbix Pilote ne s'ouvre qu'une fois par PC : si sa fenêtre est déjà ouverte, un clic sur un lien lui passe la demande et la ramène au premier plan.
+Alanbix Pilote ne s'ouvre qu'une fois par PC : si sa fenêtre est déjà ouverte, un clic sur un lien lui passe la demande et la ramène au premier plan. Le navigateur demande d'abord son accord : « Ce site tente d'ouvrir Alanbix Pilote » (Edge), « Autoriser ce site à ouvrir le lien alanbix-pilote avec Alanbix Pilote ? » (Firefox).
 
 Le navigateur demande d'abord son accord, comme pour les liens du lanceur. Le nettoyage d'après la LAN retire les liens et la copie.
 

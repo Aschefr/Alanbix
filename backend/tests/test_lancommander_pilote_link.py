@@ -97,3 +97,16 @@ def test_both_scripts_accept_only_an_install_of_one_game_or_free_space(client, d
                 "alanbix-pilote://free-space?then=format", "alanbix-pilote://clean", "lancommander://game/" + GAME_A,
                 " alanbix-pilote://free-space", "alanbix-pilote://free-space\nalanbix-pilote://clean", ""):
         assert not link.match(bad), bad
+
+
+def test_the_windows_work_keeps_the_link_request_and_names_its_links(client, db_session, server):
+    _enable(client)
+    _as(_player(db_session))
+    windows = client.post("/lancommander/pilote", json={"platform": "windows", "origin": "http://lan-site.test:41481", "lang": "fr"}).json()["content"]
+    # The work reads the request of a link into $request: a first install of the launcher once took that name for its
+    # download, so the run declared no link and took the download for a link to follow (seen in a Windows VM)
+    work = [line.strip() for line in windows.splitlines() if re.match(r"\s*\$request\s*=", line)]
+    assert work == ["$request = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json",   # the network part's own
+                    "$request = $S.Request"]
+    # The browser names it when it asks whether to open the link ("Windows PowerShell" otherwise)
+    assert "-Name 'FriendlyAppName' -Value 'Alanbix Pilote'" in windows

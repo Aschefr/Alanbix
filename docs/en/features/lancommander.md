@@ -264,7 +264,7 @@ Only two links are accepted, any other is ignored:
 
 A link never acts by itself: Alanbix Pilote opens its window and asks the player to confirm (**Install** or **Cancel**). A game the LAN does not know is refused. A run started from a link leaves the network alone and leaves the progress of the last full setup on the "My games" page.
 
-Alanbix Pilote opens only once per PC: if its window is already open, clicking a link hands it the request and brings it to the front.
+Alanbix Pilote opens only once per PC: if its window is already open, clicking a link hands it the request and brings it to the front. The browser first asks for the player's agreement: "This site is trying to open Alanbix Pilote" (Edge), "Allow this site to open the alanbix-pilote link with Alanbix Pilote?" (Firefox).
 
 The browser asks first, as for the launcher's links. The cleaning after the LAN removes the links and the copy.
 

@@ -648,6 +648,8 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         New-Item -Path "$piloteKey\shell\open\command" -Force | Out-Null
         Set-ItemProperty -LiteralPath $piloteKey -Name '(default)' -Value 'URL:Alanbix Pilote'
         Set-ItemProperty -LiteralPath $piloteKey -Name 'URL Protocol' -Value ''
+        # the name the browser shows when it asks whether to open the link (without it: "Windows PowerShell")
+        Set-ItemProperty -LiteralPath "$piloteKey\shell\open" -Name 'FriendlyAppName' -Value 'Alanbix Pilote'
         Set-ItemProperty -LiteralPath "$piloteKey\shell\open\command" -Name '(default)' `
             -Value "`"$powershell`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$starter`" `"%1`""
         # The player's "My games" page now offers buttons that open this window
@@ -907,9 +909,9 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         else {
             Set-Step 'launcher' 'running' ($S.T.launcher_download -f 0); Send-Progress 'launcher' 'running' ''
             $zip = Join-Path $env:TEMP 'AlanbixPilote-launcher.zip'
-            $request = [Net.HttpWebRequest]::Create("$($setup.server_url)/api/Launcher/Download?platform=Windows&architecture=x64")
-            $request.Timeout = 30000; $request.ReadWriteTimeout = 60000
-            $response = $request.GetResponse(); $total = $response.ContentLength
+            $download = [Net.HttpWebRequest]::Create("$($setup.server_url)/api/Launcher/Download?platform=Windows&architecture=x64")
+            $download.Timeout = 30000; $download.ReadWriteTimeout = 60000
+            $response = $download.GetResponse(); $total = $response.ContentLength
             $in = $response.GetResponseStream(); $out = [IO.File]::Create($zip)
             try {
                 $buffer = New-Object byte[] 1048576; $done = 0
