@@ -32,6 +32,7 @@ param(
     [switch]$ShowDetails,   # tests: opens the detail of the changes before the picture
     [string]$Cleanup,       # tests: once the work ends, cleans up with these boxes ticked ('network|launcher|games');
                             #        the picture of the panel goes to <Capture>.cleanup.png
+    [string]$ShareOn,       # tests: shares games on this address only (127.0.0.1), whatever the firewall says
     [string]$ScriptFile,    # this very file, when it was not started by its own .cmd header
     # The part that runs as administrator (started by the window, never by hand)
     [string]$NetworkTask,   # 'Serve' (waits for requests) or 'Undo'
@@ -53,6 +54,7 @@ $T = $Texts[$Lang]
 # ================================================================== the network part (administrator)
 if ($NetworkTask) {
     $FirewallGroup = 'Alanbix Pilote'
+    $SharePort = 47200   # the same as AlanbixPilote.Relay.SharePort
     $stateDir = if ($Simulation) { $NetworkDir } else { Join-Path $env:ProgramData 'AlanbixPilote' }
     $stateFile = Join-Path $stateDir 'network-state.json'
     $script:Log = New-Object Collections.Generic.List[string]
@@ -138,6 +140,13 @@ if ($NetworkTask) {
         if (-not (Get-NetFirewallRule -DisplayName "$FirewallGroup - ping" -ErrorAction SilentlyContinue)) {
             Invoke-System $T.log_fw_ping {
                 New-NetFirewallRule -DisplayName "$FirewallGroup - ping" -Group $FirewallGroup -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -Action Allow -Profile Private, Domain | Out-Null
+            }
+        }
+        # The port the PCs of the LAN take shared games from, open to the LAN's own network only. Nothing listens
+        # on it unless the player ticks "Share" in the window; the cleaning removes it with the group.
+        if (-not (Get-NetFirewallRule -DisplayName "$FirewallGroup - partage" -ErrorAction SilentlyContinue)) {
+            Invoke-System ($T.log_fw_share -f $SharePort) {
+                New-NetFirewallRule -DisplayName "$FirewallGroup - partage" -Group $FirewallGroup -Direction Inbound -Protocol TCP -LocalPort $SharePort -RemoteAddress LocalSubnet -Action Allow -Profile Private, Domain | Out-Null
             }
         }
     }
@@ -317,6 +326,9 @@ if (-not $first) {
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+# The relay that lets the PCs of the LAN share game archives (relay.cs, put here by Alanbix when it hands this file out)
+#__RELAY__#
+Add-Type -TypeDefinition $RelaySource -ReferencedAssemblies System.Web.Extensions, System.Core
 
 # ------------------------------------------------------------------ what the work shares with the window
 # The launcher keeps its settings and session in a "Data" folder under the folder it is started from,
@@ -342,6 +354,8 @@ $S = [hashtable]::Synchronized(@{
     Request = $null           # what a link (or a button of this window) asks: @{ Kind = 'install'; Ids } or @{ Kind = 'free-space' }
     Confirm = $null; ConfirmAnswer = $null   # what the player is asked about that request, and their answer
     Offered = @()             # games of their tournaments the player removed: offered, not installed again
+    Share = $false            # "Share my games with the LAN", ticked in this window (remembered in state.json)
+    RelaySet = $false         # the relay knows the player's session: sharing may start
 })
 
 # ------------------------------------------------------------------ the work (runs beside the window)
@@ -436,6 +450,21 @@ $Work = {
     }
     function Get-GamesDrive {
         try { New-Object IO.DriveInfo ([IO.Path]::GetPathRoot(@(Get-GamesDirs)[0])) } catch { $null }   # none for a network folder
+    }
+    # ---- game sharing between the PCs of the LAN (relay.cs). The copies kept for the others live on the games
+    # disk, in a folder of the games folder that the launcher does not know (it carries no .lancommander mark).
+    function Get-CopiesDir { $dir = @(Get-GamesDirs)[0]; if ($dir) { Join-Path $dir '.alanbix-partage' } }
+    function Set-Relay($Setup) {
+        [AlanbixPilote.Relay]::Setup("$($Setup.server_url)", $S.AlanbixUrl, "$($Setup.report_token)", (Get-CopiesDir))
+        $S.RelaySet = $true
+    }
+    # The launcher's server address: the relay on this PC while it installs, then the LAN's server again
+    function Set-ServerAddress([string]$Address) {
+        $text = [IO.File]::ReadAllText($settings)
+        $text = [regex]::Replace($text, '(?m)^(  ServerAddress:)[^
+
+]*', "`$1 $Address/")
+        [IO.File]::WriteAllText($settings, $text, (New-Object Text.UTF8Encoding $false))
     }
     # ---- network: what would change (read without rights), then the part that runs as administrator
     function Get-NetworkPlan([string]$ServerUrl) {
@@ -650,6 +679,15 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
             if ($S.Clean.Games -or $S.Clean.Launcher) {
                 Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
                     ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }
+                # The copies kept for the other PCs go first, and sharing stops
+                $copies = Get-CopiesDir
+                if ($copies -and (Test-Path -LiteralPath $copies)) {
+                    [AlanbixPilote.Relay]::Setup("$($S.Setup.server_url)", $S.AlanbixUrl, "$($S.ReportToken)", $copies)
+                    $S.Share = $false; [AlanbixPilote.Relay]::StopSharing()
+                    $count = [AlanbixPilote.Relay]::DropAll('cleaning')
+                    if (Test-Path -LiteralPath $copies) { [void](Remove-Folder $copies) }
+                    Add-Line ($S.T.log_copies_removed -f $count)
+                }
             }
             if ($S.Clean.Games) {
                 # A launcher that reaches its server uninstalls for good: the server, and Alanbix, hear about it.
@@ -740,6 +778,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
     }
     $S.ReportToken = $setup.report_token
     Set-Step 'pair' 'done' ($S.T.pair_done -f $setup.username)
+    try { Set-Relay $setup } catch {}
 
     # ---- 2. the network, only with the player's agreement. Whatever happens here, the rest goes on.
     $networkOn = $false
@@ -747,6 +786,8 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         if ($networkOn) { try { Send-NetworkRequest @{ task = 'exit' } } catch {} }
         $S.InstalledGames = @(Get-LauncherGames | ForEach-Object { $_.Name })
         try { Save-Installed } catch {}
+        # The room on the games disk, for the "My PC" bar of the player's page
+        if ($S.RelaySet) { try { Set-Relay $setup; [AlanbixPilote.Relay]::SendState($null, $null) } catch {} }
         $S.Progress = -1; $S.Finished = $Result
     }
     # A game the launcher had at the last run and has no longer was removed by the player (in the launcher, or here)
@@ -772,9 +813,16 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         } else {
             # The installed games, those whose tournaments are over for the player first, then those of no
             # tournament of theirs, then those they still play
-            # (P2P, next: the shared copies kept for the other PCs of the LAN go here, before any game.)
             $mine = @($setup.games | ForEach-Object { "$($_.id)".ToLower() })
-            $list = foreach ($game in Get-LauncherGames) {
+            # The copies kept for the other PCs of the LAN come before any game, ticked
+            $copies = @([AlanbixPilote.Relay]::Games()).Count
+            $list = @()
+            if ($copies) {
+                $bytes = [AlanbixPilote.Relay]::CopiesSize()
+                $list += @{ Name = ''; Path = '::copies'; Ids = @(); Order = -1; Bytes = $bytes; Ticked = $true
+                            Label = ($S.T.free_copies -f $copies, (Get-Size $bytes)) }
+            }
+            $list += foreach ($game in Get-LauncherGames) {
                 $ids = @($game.Ids | ForEach-Object { "$_".ToLower() })
                 $order = if (@($ids | Where-Object { $_ -in $mine }).Count) { 2 } elseif (@($ids | Where-Object { $lanGames[$_].finished }).Count) { 0 } else { 1 }
                 $bytes = [long](Get-ChildItem -LiteralPath $game.Path -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
@@ -800,7 +848,12 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         $gone = @(); $freed = 0
         Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
             ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its library is about to change
-        foreach ($game in @($S.Confirm.Games | Where-Object { $_.Path -in @($S.ConfirmAnswer) })) {
+        if ('::copies' -in @($S.ConfirmAnswer)) {
+            $bytes = [AlanbixPilote.Relay]::CopiesSize()
+            $S.Share = $false; [AlanbixPilote.Relay]::StopSharing()   # unticked in the window: nothing left to share
+            [void][AlanbixPilote.Relay]::DropAll('freed'); $freed += $bytes
+        }
+        foreach ($game in @($S.Confirm.Games | Where-Object { $_.Path -ne '::copies' -and $_.Path -in @($S.ConfirmAnswer) })) {
             Set-Step 'games' 'running' ($S.T.free_running -f $game.Name)
             if (Test-Path -LiteralPath $exe) { foreach ($id in $game.Ids) { [void](Invoke-Launcher @('Uninstall', '--GameId', $id)) } }
             if (-not (Test-Path -LiteralPath $game.Path) -or (Remove-Folder $game.Path)) {
@@ -937,9 +990,14 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         $games = @($games | Where-Object { "$($_.id)".ToLower() -notin @($memory.removed) })
     }
     if ($games.Count -eq 0) { Set-Step 'games' 'done' $S.T.games_none; Send-Progress 'games' 'done' ''; Open-Firewall; Complete 'ok'; return }
+    $relayPort = 0
     try {
         Set-Step 'games' 'running' $S.T.games_sync; Send-Progress 'games' 'running' ''
         [void](Invoke-Launcher @('Sync'))
+        # The installs go through the relay on this PC: it takes each game from another PC of the LAN when one shares
+        # it. Without it, the launcher takes everything from the server, as before.
+        try { Set-Relay $setup; $relayPort = [AlanbixPilote.Relay]::StartLauncher(); Set-ServerAddress "http://127.0.0.1:$relayPort" }
+        catch { $relayPort = 0 }
         $ready = 0; $failed = @(); $i = 0
         foreach ($game in $games) {
             $i++; $S.Progress = [int](100 * ($i - 1) / $games.Count)
@@ -955,7 +1013,8 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
                 if ($size -gt 0 -and $drive) {
                     $percent = [int][math]::Floor([math]::Max(0, [math]::Min(99, 100 * ($watch.Free - $drive.AvailableFreeSpace) / $size)))
                     $S.Progress = [int](100 * ($i - 1 + $percent / 100) / $games.Count)
-                    Set-Step 'games' 'running' ($S.T.game_installing_pct -f $game.name, $i, $games.Count, $percent)
+                    $from = [AlanbixPilote.Relay]::Current
+                    Set-Step 'games' 'running' (($S.T.game_installing_pct -f $game.name, $i, $games.Count, $percent) + $(if ($from) { ' ' + ($S.T.game_from_peer -f $from) }))
                 }
                 # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
                 if ($percent -ge $watch.Told + 10 -or ((Get-Date) - $watch.At).TotalSeconds -ge 300) {
@@ -967,6 +1026,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
             if (Test-GameInstalled $game.id) { $ready++ } else { $failed += $game.name }
         }
         $S.Progress = -1
+        if ($relayPort) { Set-ServerAddress $setup.server_url.TrimEnd('/'); [AlanbixPilote.Relay]::StopLauncher(); $relayPort = 0 }
         Open-Firewall
         if ($failed.Count) {
             $detail = $S.T.games_failed -f $ready, ($failed -join ', ')
@@ -977,6 +1037,9 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
     } catch {
         Set-Step 'games' 'failed' $_.Exception.Message; Send-Progress 'games' 'failed' $_.Exception.Message
         Complete 'failed'
+    } finally {
+        # Whatever happened, the launcher talks to the LAN's server again
+        if ($relayPort) { try { Set-ServerAddress $setup.server_url.TrimEnd('/') } catch {}; [AlanbixPilote.Relay]::StopLauncher() }
     }
 }
 
@@ -1142,6 +1205,12 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
           </StackPanel>
         </StackPanel>
       </Border>
+      <Border x:Name="SharePanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#242B42" BorderThickness="1" Padding="16,9,16,11">
+        <StackPanel>
+          <CheckBox x:Name="ShareBox" Style="{StaticResource Chk}"><TextBlock x:Name="ShareLabel" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#F3F5FB"/></CheckBox>
+          <TextBlock x:Name="ShareNote" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="28,3,0,0"/>
+        </StackPanel>
+      </Border>
       <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
       <WrapPanel Margin="2,10,0,0">
         <Button x:Name="FreeSpace" Style="{StaticResource Link}" Visibility="Collapsed"/>
@@ -1198,7 +1267,7 @@ foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'ApprovePanel', 
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
                   'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
                   'Details', 'DetailsPanel', 'DetailsText', 'ReqPanel', 'ReqTitle', 'ReqText', 'ReqChoices', 'ReqNote', 'ReqCancel', 'ReqGo',
-                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace') { $UI[$name] = $Window.FindName($name) }
+                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace', 'SharePanel', 'ShareBox', 'ShareLabel', 'ShareNote') { $UI[$name] = $Window.FindName($name) }
 $UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer
 $UI.ApproveTitle.Text = $T.approve_title; $UI.ApproveText.Text = $T.approve_text; $UI.OpenPage.Content = $T.btn_open_page
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
@@ -1208,6 +1277,7 @@ $UI.Clean.Content = $T.btn_clean; $UI.CleanTitle.Text = $T.clean_title; $UI.Clea
 $UI.CleanCancel.Content = $T.btn_cancel; $UI.CleanGo.Content = $T.btn_clean_go
 $UI.NetCardsLabel.Text = [char]0x2022 + ' ' + $T.net_plan_cards; $UI.Details.Content = $T.btn_details
 $UI.ReqCancel.Content = $T.btn_cancel; $UI.OfferGo.Content = $T.btn_offer; $UI.FreeSpace.Content = $T.btn_free_space
+$UI.ShareLabel.Text = $T.share_box
 
 function New-Brush([string]$Hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($Hex)) }
 $Brush = @{ Dim = New-Brush '#3A4262'; Accent = New-Brush '#5B7CFF'; Ok = New-Brush '#10B981'; Bad = New-Brush '#EF4444'
@@ -1364,7 +1434,7 @@ function Show-RequestPanel {
         foreach ($game in $games) {
             $label = New-Object Windows.Controls.TextBlock; $label.Text = $game.Label; $label.TextWrapping = 'Wrap'
             $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
-            $box.Content = $label; $box.Tag = $game.Path; $box.IsChecked = $false
+            $box.Content = $label; $box.Tag = $game.Path; $box.IsChecked = [bool]$game.Ticked
             [void]$UI.ReqChoices.Children.Add($box)
         }
         $UI.ReqNote.Text = (@($confirm.Disk, $(if ($games.Count) { $T.free_note })) | Where-Object { $_ }) -join "`n"
@@ -1386,9 +1456,50 @@ $RequestFile = Join-Path $PiloteHome 'request.txt'
 Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue   # one left from before is no request
 $script:Waiting = $null
 
+# "Share my games with the LAN": remembered on this PC. The relay serves the copies while this window is open,
+# from the port the network step opened to the LAN's own network (without that step, nothing could reach it).
+$ShareMark = Join-Path $PiloteHome 'share.on'
+$S.Share = Test-Path -LiteralPath $ShareMark
+$script:CopyCount = 0
+$script:ShareAllowed = $false
+function Update-Sharing {
+    if (-not $S.RelaySet) { return }
+    if (($script:Tick % 16) -eq 1) {
+        $script:ShareAllowed = $ShareOn -or [bool](Get-NetFirewallRule -DisplayName 'Alanbix Pilote - partage' -ErrorAction SilentlyContinue)
+        $script:CopyCount = @([AlanbixPilote.Relay]::Games()).Count
+    }
+    $relay = [AlanbixPilote.Relay]
+    if ($S.Share -and $script:ShareAllowed -and -not $relay::ShareUrl) {
+        $ip = if ($ShareOn) { $ShareOn } else { $relay::LanAddress(([Uri]"$($S.Setup.server_url)").Host) }
+        if ($ip) { [void]$relay::StartSharing("http://$($ip):$($relay::SharePort)", $(if ($ShareOn) { $ShareOn } else { $null })) }
+    } elseif (-not $S.Share -and $relay::ShareUrl) { $relay::StopSharing() }
+    $UI.SharePanel.Visibility = 'Visible'
+    if ($UI.ShareBox.IsChecked -ne $S.Share) { $UI.ShareBox.IsChecked = $S.Share }
+    $UI.ShareNote.Text = if (-not $script:ShareAllowed) { $T.share_needs_network }
+        elseif ($relay::ShareUrl) { $T.share_on -f $script:CopyCount, (Get-Size ($relay::CopiesSize())), $relay::Sent, $relay::Sending }
+        else { $T.share_off }
+}
+function Get-Size([long]$Bytes) {
+    if ($Bytes -ge 1e9) { $T.size_gb -f [math]::Round($Bytes / 1e9, 1) } else { $T.size_mb -f [math]::Round($Bytes / 1e6) }
+}
+function Switch-Sharing([bool]$On) {
+    if ($On -eq $S.Share) { return }
+    $S.Share = $On
+    try {
+        if ($On) { New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null; Set-Content -LiteralPath $ShareMark -Value '1' -Encoding ASCII }
+        else { Remove-Item -LiteralPath $ShareMark -Force -ErrorAction SilentlyContinue }
+    } catch {}
+    if (-not $On -and $S.RelaySet) {
+        # Unticked: the copies kept for the others have no use left, the room comes back
+        [AlanbixPilote.Relay]::StopSharing(); [void][AlanbixPilote.Relay]::DropAll('freed'); $script:CopyCount = 0
+    }
+    $script:Tick = 0   # the next refresh looks again at once
+}
+
 $script:Tick = 0
 function Update-Window {
     $script:Tick++
+    Update-Sharing
     if (Test-Path -LiteralPath $RequestFile) {
         $text = "$(Get-Content -LiteralPath $RequestFile -Raw -ErrorAction SilentlyContinue)"
         Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue
@@ -1423,6 +1534,7 @@ function Update-Window {
         $lines = @($T.net_plan_card -f $plan.LanName)
         if ($plan.Static) { $lines += $T.net_plan_dhcp -f $plan.Static }
         $lines += $T.net_plan_other
+        $lines += $T.net_plan_share
         $UI.NetLines.Text = ($lines | ForEach-Object { [char]0x2022 + ' ' + $_ }) -join "`n"
         # One box per other card, ticked: the player unticks the ones to keep (a second screen's dock, a VPN for work)
         $UI.NetCards.Children.Clear()
@@ -1488,8 +1600,8 @@ function Update-Window {
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         $left = $hasLauncher -or @($S.InstalledGames).Count -or ($S.ScriptFile -and (Test-Path -LiteralPath $S.StateFile))
         $UI.Clean.Visibility = if ($left -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
-        # Room to free whenever games of the launcher are on this PC
-        $UI.FreeSpace.Visibility = if (@($S.InstalledGames).Count -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
+        # Room to free whenever games of the launcher, or copies kept for the LAN, are on this PC
+        $UI.FreeSpace.Visibility = if ((@($S.InstalledGames).Count -or $script:CopyCount) -and -not $busy -and $UI.CleanPanel.Visibility -ne 'Visible') { 'Visible' } else { 'Collapsed' }
         # The games of their tournaments the player removed: offered, never installed by themselves
         $offered = @($S.Offered)
         if ($offered.Count) { $UI.OfferText.Text = $T.offer_text -f (@($offered | ForEach-Object { $_.name }) -join ', ') }
@@ -1554,6 +1666,7 @@ $UI.Retry.Add_Click({
 $UI.ReqGo.Add_Click({ Invoke-Safely 'request yes' { Send-RequestAnswer $true } })
 $UI.ReqCancel.Add_Click({ Invoke-Safely 'request no' { Send-RequestAnswer $false } })
 $UI.FreeSpace.Add_Click({ Invoke-Safely 'free space' { Start-Work @{ Kind = 'free-space' } } })
+$UI.ShareBox.Add_Click({ Invoke-Safely 'share' { Switch-Sharing ([bool]$UI.ShareBox.IsChecked) } })
 $UI.OfferGo.Add_Click({
     Invoke-Safely 'offer' { Start-Work @{ Kind = 'install'; Ids = @($S.Offered | ForEach-Object { "$($_.id)".ToLower() }); Confirmed = $true } }
 })
@@ -1577,5 +1690,8 @@ $Window.Add_ContentRendered({
     }
     $Timer.Start(); Invoke-Safely 'start' { Start-Work $Request }
 })
-$Window.Add_Closed({ $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() } })
+$Window.Add_Closed({
+    $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() }
+    try { [AlanbixPilote.Relay]::Offline() } catch {}   # this PC no longer serves its copies
+})
 [void]$Window.ShowDialog()

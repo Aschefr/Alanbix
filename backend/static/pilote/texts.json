@@ -149,7 +149,16 @@
     "size_mb": "{0} Mo",
     "log_pilote_link_removed": "Liens alanbix-pilote:// et copie d'Alanbix Pilote retirés",
     "term_install": "Installer ce jeu ? [O/n] ",
-    "term_free": "Numéros des jeux à désinstaller, séparés par des espaces (Entrée : aucun) : "
+    "term_free": "Numéros des jeux à désinstaller, séparés par des espaces (Entrée : aucun) : ",
+    "net_plan_share": "Port 47200 ouvert au réseau de la LAN seulement, pour partager vos jeux si vous cochez « Partager »",
+    "log_fw_share": "Pare-feu : port {0} ouvert au réseau de la LAN (partage des jeux)",
+    "share_box": "Partager mes jeux avec les autres PC de la LAN",
+    "share_off": "Garde une copie de chaque jeu installé et l'envoie aux PC qui l'installent, tant que cette fenêtre est ouverte. Les copies partent les premières si la place manque.",
+    "share_on": "Partage en cours : {0} copie(s), {1}. Envoyées {2} fois, {3} en cours. Laissez cette fenêtre ouverte.",
+    "share_needs_network": "Le partage passe par l'étape réseau (pare-feu) : relancez Alanbix Pilote et acceptez les réglages réseau.",
+    "game_from_peer": "· depuis le PC de {0}",
+    "free_copies": "Copies partagées avec la LAN · {0} jeu(x) · {1}",
+    "log_copies_removed": "Copies partagées retirées : {0}"
   },
   "en": {
     "subtitle": "Gets this PC ready for the LAN",
@@ -301,7 +310,16 @@
     "size_mb": "{0} MB",
     "log_pilote_link_removed": "alanbix-pilote:// links and the copy of Alanbix Pilote removed",
     "term_install": "Install this game? [Y/n] ",
-    "term_free": "Numbers of the games to uninstall, separated by spaces (Enter: none): "
+    "term_free": "Numbers of the games to uninstall, separated by spaces (Enter: none): ",
+    "net_plan_share": "Port 47200 open to the LAN's own network only, to share your games if you tick \"Share\"",
+    "log_fw_share": "Firewall: port {0} open to the LAN's network (game sharing)",
+    "share_box": "Share my games with the other PCs of the LAN",
+    "share_off": "Keeps a copy of each installed game and sends it to the PCs installing it, while this window is open. Copies go first when room runs short.",
+    "share_on": "Sharing: {0} copy(ies), {1}. Sent {2} times, {3} going on. Keep this window open.",
+    "share_needs_network": "Sharing goes through the network step (firewall): start Alanbix Pilote again and accept the network settings.",
+    "game_from_peer": "· from {0}'s PC",
+    "free_copies": "Copies shared with the LAN · {0} game(s) · {1}",
+    "log_copies_removed": "Shared copies removed: {0}"
   },
   "es": {
     "subtitle": "Prepara este PC para la LAN",
@@ -453,6 +471,15 @@
     "size_mb": "{0} MB",
     "log_pilote_link_removed": "Enlaces alanbix-pilote:// y copia de Alanbix Pilote quitados",
     "term_install": "¿Instalar este juego? [S/n] ",
-    "term_free": "Números de los juegos que desinstalar, separados por espacios (Intro: ninguno): "
+    "term_free": "Números de los juegos que desinstalar, separados por espacios (Intro: ninguno): ",
+    "net_plan_share": "Puerto 47200 abierto solo a la red de la LAN, para compartir sus juegos si marca «Compartir»",
+    "log_fw_share": "Cortafuegos: puerto {0} abierto a la red de la LAN (juegos compartidos)",
+    "share_box": "Compartir mis juegos con los demás PC de la LAN",
+    "share_off": "Guarda una copia de cada juego instalado y la envía a los PC que lo instalan, mientras esta ventana esté abierta. Las copias se van primero si falta espacio.",
+    "share_on": "Compartiendo: {0} copia(s), {1}. Enviadas {2} veces, {3} en curso. Deje esta ventana abierta.",
+    "share_needs_network": "Compartir pasa por el paso de red (cortafuegos): vuelva a abrir Alanbix Pilote y acepte los ajustes de red.",
+    "game_from_peer": "· desde el PC de {0}",
+    "free_copies": "Copias compartidas con la LAN · {0} juego(s) · {1}",
+    "log_copies_removed": "Copias compartidas eliminadas: {0}"
   }
 }

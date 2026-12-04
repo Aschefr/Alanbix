@@ -69,6 +69,7 @@ parser.add_argument('--cleanup', default='', help="tests: once the work ends, cl
 parser.add_argument('--capture', help='tests: saves a picture of the window once everything ends, then closes')
 parser.add_argument('--capture-panel', help='tests: saves a picture of the network agreement panel, then answers apply')
 parser.add_argument('--show-details', action='store_true', help='tests: opens the detail of the changes before the picture')
+parser.add_argument('--share-on', help='tests: shares games on this address only (127.0.0.1), whatever the firewall says')
 parser.add_argument('--page-file', help='tests: the address of the page where the player agrees goes to this file, no browser is opened')
 ARGS = parser.parse_args()
 
@@ -217,6 +218,16 @@ def reachable(host, port, seconds=1.5):
         return False
 
 
+#__RELAY__# the relay that lets the PCs of the LAN share games lives in relay.py; Alanbix puts it here when it hands this file out
+try:
+    RELAY
+except NameError:   # the file as it sits in the repository, started by hand for a test
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'relay.py'), encoding='utf-8') as _f:
+        exec(_f.read())
+# "Share my games with the LAN", ticked in the window: remembered on this PC
+SHARE_MARK = os.path.join(PILOTE_HOME, 'share.on')
+
+
 class Pilote:
     """The work, and what it shares with whatever shows it (window or terminal)."""
 
@@ -234,6 +245,8 @@ class Pilote:
         self.request = None        # what a link (or a button of the window) asks: {'kind': 'install', 'ids'} or {'kind': 'free-space'}
         self.windowed = False      # shown in a window (else in a terminal)
         self.listener = None       # where a second run hands its request over (see claim_window)
+        self.share = os.path.exists(SHARE_MARK)
+        self.relay_set = False     # the relay knows the player's session: sharing may start
         self.reset()
 
     def reset(self):
@@ -328,6 +341,52 @@ class Pilote:
 
     def game_installed(self, game_id):
         return any(game_id in ids for _, _, _, ids in self.launcher_games())
+
+    # ---- game sharing between the PCs of the LAN (relay.py). The copies kept for the others live on the games
+    # disk, in a folder of the games folder that the launcher does not know (it carries no .lancommander mark).
+    def copies_dir(self):
+        folders = self.games_dirs()
+        return os.path.join(folders[0], '.alanbix-partage') if folders else None
+
+    def set_relay(self, setup):
+        RELAY.setup(setup['server_url'], setup['report_token'], self.copies_dir())
+        self.relay_set = True
+
+    def set_server_address(self, address):
+        """The launcher's server address: the relay on this PC while it installs, then the LAN's server again."""
+        with open(SETTINGS, encoding='utf-8') as f:
+            text = f.read()
+        text = re.sub(r'(?m)^(  ServerAddress:).*$', lambda found: found.group(1) + ' ' + address + '/', text)
+        with open(SETTINGS, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def share_allowed(self):
+        """Other PCs can reach the sharing port: no firewall is on, or the network step opened it to the LAN."""
+        state = self.read_state() or {}
+        if any(state.get(key) for key in ('ufw', 'ufw_seen', 'firewalld', 'firewalld_seen')):
+            return True
+        try:
+            with open('/etc/ufw/ufw.conf', encoding='utf-8') as f:
+                if re.search(r'(?m)^\s*ENABLED\s*=\s*yes', f.read()) and shutil.which('ufw'):
+                    return False
+        except OSError:
+            pass
+        return not (shutil.which('firewall-cmd') and run(['systemctl', 'is-active', 'firewalld'])[1] == 'active')
+
+    def switch_sharing(self, on):
+        """Ticked or unticked in the window. Unticked, the copies kept for the others have no use left: they go."""
+        self.share = on
+        try:
+            if on:
+                os.makedirs(PILOTE_HOME, exist_ok=True)
+                open(SHARE_MARK, 'w').close()
+            elif os.path.exists(SHARE_MARK):
+                os.remove(SHARE_MARK)
+        except OSError:
+            pass
+        if not on and self.relay_set:
+            RELAY.stop_sharing()
+            RELAY.drop_all('freed')
 
     # ---- what Alanbix Pilote remembers on this PC: the games the launcher had at its last run, and the ones the
     # player removed since (in "Free up space", or in the launcher). A removed game is not installed again by
@@ -745,6 +804,9 @@ class Pilote:
     def finish(self, result):
         self.installed = [g[0] for g in self.launcher_games()]
         self.save_installed()
+        if self.relay_set and self.setup:   # the room on the games disk, for the "My PC" bar of the player's page
+            self.set_relay(self.setup)
+            RELAY.send_state()
         self.progress = -1
         self.finished = result
 
@@ -768,6 +830,7 @@ class Pilote:
             self.write_link(setup.get('link'))
         self.report_token = setup['report_token']
         self.step('pair', 'done', T['pair_done'].format(setup['username']))
+        self.set_relay(setup)
 
         # A game the launcher had at the last run and has no longer was removed by the player (in the launcher, or here)
         lan_games = {str(g['id']).lower(): g for g in setup.get('lan_games') or []}
@@ -793,9 +856,13 @@ class Pilote:
             else:
                 # The installed games, those whose tournaments are over for the player first, then those of no
                 # tournament of theirs, then those they still play
-                # (P2P, next: the shared copies kept for the other PCs of the LAN go here, before any game.)
                 mine = {str(g['id']).lower() for g in setup.get('games') or []}
                 listing = []
+                # The copies kept for the other PCs of the LAN come before any game, ticked
+                if RELAY.games():
+                    count = RELAY.copies_size()
+                    listing.append({'name': '', 'path': '::copies', 'ids': [], 'order': -1, 'bytes': count, 'ticked': True,
+                                    'label': T['free_copies'].format(len(RELAY.games()), size_text(count))})
                 for name, path, _, ids in self.launcher_games():
                     ids = [i.lower() for i in ids]
                     order = 2 if mine & set(ids) else 0 if any(lan_games.get(i, {}).get('finished') for i in ids) else 1
@@ -943,6 +1010,13 @@ class Pilote:
             self.step('games', 'running', T['games_sync'])
             self.report('games', 'running')
             self.launcher('Sync')
+            # The installs go through the relay on this PC: it takes each game from another PC of the LAN when one
+            # shares it. Without it, the launcher takes everything from the server, as before.
+            try:
+                self.set_relay(setup)
+                self.set_server_address('http://127.0.0.1:%d' % RELAY.start_launcher())
+            except (OSError, RuntimeError):
+                RELAY.stop_launcher()
             ready, failed = 0, []
             for number, game in enumerate(games, 1):
                 self.progress = int(100 * (number - 1) / len(games))
@@ -958,6 +1032,7 @@ class Pilote:
                     ready += 1
                 else:
                     failed.append(game['name'])
+            self.end_relay(setup)
             if failed:
                 self.step('games', 'failed', T['games_failed'].format(ready, ', '.join(failed)))
                 self.report('games', 'failed', ', '.join(failed))
@@ -969,13 +1044,29 @@ class Pilote:
             self.step('games', 'failed', str(error))
             self.report('games', 'failed', str(error))
             self.finish('failed')
+        finally:
+            self.end_relay(setup)
+
+    def end_relay(self, setup):
+        """Whatever happened, the launcher talks to the LAN's server again."""
+        if RELAY.port:
+            try:
+                self.set_server_address(setup['server_url'].rstrip('/'))
+            except OSError:
+                pass
+            RELAY.stop_launcher()
 
     def free_space(self, memory):
         """The launcher uninstalls each game the player ticked (Alanbix hears it from LANCommander)."""
         self.step('launcher', 'skipped', T['req_kept'])
         self.stop_launcher()   # its library is about to change
         gone, freed = 0, 0
-        for game in [g for g in self.confirm['games'] if g['path'] in self.confirm_answer]:
+        if '::copies' in self.confirm_answer:
+            freed += RELAY.copies_size()
+            self.share = False   # unticked in the window: nothing left to share
+            RELAY.stop_sharing()
+            RELAY.drop_all('freed')
+        for game in [g for g in self.confirm['games'] if g['path'] != '::copies' and g['path'] in self.confirm_answer]:
             self.step('games', 'running', T['free_running'].format(game['name']))
             if os.path.exists(EXE):
                 for game_id in game['ids']:
@@ -1018,7 +1109,8 @@ class Pilote:
             if size > 0:
                 percent = int(max(0, min(99, 100 * (free - shutil.disk_usage(folder).free) / size)))
                 self.progress = int(100 * (number - 1 + percent / 100) / count)
-                self.step('games', 'running', T['game_installing_pct'].format(game['name'], number, count, percent))
+                source = (' ' + T['game_from_peer'].format(RELAY.current)) if RELAY.current else ''
+                self.step('games', 'running', T['game_installing_pct'].format(game['name'], number, count, percent) + source)
             # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
             if percent >= watch['told'] + 10 or time.time() - watch['at'] >= 300:
                 if percent >= 0:
@@ -1040,6 +1132,15 @@ class Pilote:
                 self.report('network', 'removed')
             if choice.get('games') or choice.get('launcher'):
                 self.stop_launcher()
+                # The copies kept for the other PCs go first, and sharing stops
+                copies = self.copies_dir()
+                if copies and os.path.isdir(copies):
+                    RELAY.setup((self.setup or {}).get('server_url'), self.report_token, copies)
+                    self.share = False
+                    RELAY.stop_sharing()
+                    count = RELAY.drop_all('cleaning')
+                    shutil.rmtree(copies, ignore_errors=True)
+                    self.log = self.log + [T['log_copies_removed'].format(count)]
             if choice.get('games'):
                 # A launcher that reaches its server uninstalls for good: the server, and Alanbix, hear about it.
                 # At home, away from the LAN, the folders are simply deleted.
@@ -1323,6 +1424,7 @@ def run_window(app):
     window.get_style_context().add_class('pilote')   # the styles above stop at this window: a folder dialog keeps the desktop's own
     window.set_resizable(False)
     window.set_position(Gtk.WindowPosition.CENTER)
+    window.connect('destroy', lambda _: RELAY.stop_sharing(wait=True))   # Alanbix hears at once that this PC no longer serves its copies
     window.connect('destroy', Gtk.main_quit)
     root = box(spacing=0, top=24, bottom=22, start=26, end=26)
     root.set_size_request(418, -1)
@@ -1473,7 +1575,7 @@ def run_window(app):
             req_title.set_text(T['free_title'])
             req_text.set_text(T['free_text'] if confirm['games'] else T['free_none'])
             for game in confirm['games']:
-                req_boxes.pack_start(tick_box(game['label'], game['path'], False), False, False, 3)
+                req_boxes.pack_start(tick_box(game['label'], game['path'], game.get('ticked', False)), False, False, 3)
             req_note.set_text('\n'.join(line for line in (confirm['disk'], T['free_note'] if confirm['games'] else '') if line))
             req_go.set_label(T['btn_uninstall'])
         req_panel.show_all()
@@ -1493,6 +1595,52 @@ def run_window(app):
     offer_panel.pack_start(offer_text, False, False, 0)
     offer_panel.pack_start(offer_buttons, False, False, 0)
     root.pack_start(offer_panel, False, False, 0)
+
+    # ---- "Share my games with the LAN": the relay serves the copies while this window is open, from the LAN's own
+    # network (the network step opened the firewall to it; without that step, nothing could reach the PC)
+    share_panel = box(css='card', spacing=3)
+    share_panel.set_margin_top(16)
+    share_box = Gtk.CheckButton()
+    share_box.add(label(T['share_box'], 'step-title', 44))
+    share_box.set_active(app.share)
+    share_box.set_margin_top(8)
+    share_note = label('', 'muted', 46)
+    share_note.set_margin_start(28)
+    share_note.set_margin_bottom(8)
+
+    def toggle_share(widget):
+        if widget.get_active() != app.share:
+            app.switch_sharing(widget.get_active())
+            ui['tick'] = 0   # the next refresh looks again at once
+
+    share_box.connect('toggled', toggle_share)
+    share_panel.pack_start(share_box, False, False, 0)
+    share_panel.pack_start(share_note, False, False, 0)
+    root.pack_start(share_panel, False, False, 0)
+
+    def update_sharing():
+        if not app.relay_set:
+            return
+        if ui['tick'] % 20 == 1:
+            ui['share_ok'], ui['copies'] = bool(ARGS.share_on) or app.share_allowed(), len(RELAY.games())
+            ui['copies_size'] = RELAY.copies_size() if ui['copies'] else 0
+        if app.share and ui.get('share_ok') and not RELAY.share_url:
+            ip = ARGS.share_on or RELAY.lan_address(urllib.parse.urlparse(app.setup['server_url']).hostname)
+            if ip:
+                RELAY.start_sharing('http://%s:%d' % (ip, RELAY.SHARE_PORT), ARGS.share_on or '0.0.0.0')
+        elif not app.share and RELAY.share_url:
+            RELAY.stop_sharing()
+        set_visible(share_panel, True)
+        if share_box.get_active() != app.share:
+            share_box.set_active(app.share)
+        if not ui.get('share_ok'):
+            note = T['share_needs_network']
+        elif RELAY.share_url:
+            note = T['share_on'].format(ui.get('copies', 0), size_text(ui.get('copies_size', 0)), RELAY.sent, RELAY.sending)
+        else:
+            note = T['share_off']
+        if share_note.get_text() != note:
+            share_note.set_text(note)
 
     footer = label(T['footer'], 'muted')
     footer.set_margin_top(14)
@@ -1553,6 +1701,7 @@ def run_window(app):
 
     def tick():
         ui['tick'] += 1
+        update_sharing()
         # Started again while this window is open (a second link, the file run twice): the other run handed its
         # request over and left. This window comes to the front and takes the request once the work in hand is over.
         try:
@@ -1664,7 +1813,7 @@ def run_window(app):
         # Once the work is over, the cleaning is on offer whenever something of the LAN is left on this PC
         set_visible(clean_link, done and not busy and not clean_panel.get_visible() and bool(app.clean_choices()))
         # and room to free whenever games of the launcher are on it
-        set_visible(free_link, done and not busy and not clean_panel.get_visible() and bool(app.installed))
+        set_visible(free_link, done and not busy and not clean_panel.get_visible() and bool(app.installed or ui.get('copies')))
         if app.offered:
             offer_text.set_text(T['offer_text'].format(', '.join(g['name'] for g in app.offered)))
         set_visible(offer_panel, done and not busy and bool(app.offered))
@@ -1697,7 +1846,7 @@ def run_window(app):
 
     window.show_all()
     for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button,
-                   req_panel, offer_panel, free_link):
+                   req_panel, offer_panel, free_link, share_panel):
         widget.hide()
 
     def safe_tick():

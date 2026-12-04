@@ -12,6 +12,7 @@ PILOTE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 PLATFORMS = ("windows", "linux")
 TEXTS_MARKER = "#__TEXTS__#"
 WATCH_MARKER = "#__WATCH__#"
+RELAY_MARKER = "#__RELAY__#"   # the relay that lets the PCs of the LAN share games: relay.cs (Windows), relay.py (Linux)
 
 
 def _read(name: str) -> str:
@@ -44,6 +45,13 @@ def _powershell_watch() -> str:
     return "$WatchScript = @'\n" + "\n".join(lines) + "\n'@"
 
 
+def _powershell_relay() -> str:
+    """The relay's C# source, as a text the Windows script compiles."""
+    lines = _read("relay.cs").splitlines()
+    assert not any(line.startswith("'@") for line in lines)   # it travels inside a here-string
+    return "$RelaySource = @'\n" + "\n".join(lines) + "\n'@"
+
+
 def build(platform: str, origin: str, code: str, lang: str) -> tuple:
     """(file name, file content). origin, code and lang end up inside a script: the caller has checked them."""
     texts = json.loads(_read("texts.json"))
@@ -53,11 +61,13 @@ def build(platform: str, origin: str, code: str, lang: str) -> tuple:
 
     if platform == "windows":
         script = _with_block(_read("alanbix-pilote.ps1"), TEXTS_MARKER, _powershell_texts(texts))
+        script = _with_block(script, RELAY_MARKER, _powershell_relay())
         script = fill(_with_block(script, WATCH_MARKER, _powershell_watch()))
         # cmd.exe wants Windows line ends
         return "Alanbix-Pilote.cmd", "\r\n".join((_read("windows-header.cmd") + script).splitlines()) + "\r\n"
     if platform == "linux":
-        script = fill(_with_block(_read("alanbix-pilote.py"), TEXTS_MARKER, _python_texts(texts)))
+        script = _with_block(_read("alanbix-pilote.py"), RELAY_MARKER, _read("relay.py").rstrip("\n"))
+        script = fill(_with_block(script, TEXTS_MARKER, _python_texts(texts)))
         # a shell wants Unix line ends, whatever the checkout this server was built from
         return "Alanbix-Pilote.sh", "\n".join(script.splitlines()) + "\n"
     raise ValueError(platform)
