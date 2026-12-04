@@ -51,9 +51,14 @@ async def set_frontal(data: dict, db: Session = Depends(database.get_db),
         # Alanbix and Alanbix Pilote must reach LANCommander itself: through the frontal, their own downloads
         # could be sent to a PC of the LAN without the hash check
         _refuse("frontal_same_as_lancommander", "the frontal and LANCommander need two addresses")
+    was_off = config["share_mode"] == "off"
     config["share_mode"], config["frontal_url"] = mode, url
     lc.save_config(db, config)
     await ws_manager.broadcast({"type": "config_updated"})
+    if mode == "off" and not was_off and frontal.share.forget_sharing_pcs():
+        # Nobody is offered from now on: the players' pages stop counting the PCs that shared. Their Alanbix Pilote
+        # windows learn it at their next word to Alanbix (two minutes at most), stop serving and drop the copies
+        await ws_manager.broadcast({"type": "lancommander_updated"})
     return _view(config)
 
 

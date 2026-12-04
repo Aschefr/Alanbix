@@ -48,6 +48,7 @@ namespace AlanbixPilote
         public static int Sent;            // copies sent to other PCs since the window opened
         public static int Sending;         // copies being sent now
         public static string Error = "";   // the last thing that went wrong, for the window's detail
+        public static bool Allowed = true; // the organisers let the PCs share games (Alanbix's last word on it)
 
         // ------------------------------------------------------------------ settings
         public static void Setup(string serverUrl, string alanbixUrl, string reportToken, string cacheDir)
@@ -155,7 +156,11 @@ namespace AlanbixPilote
                     body["dropped"] = dropped.Select(g => (object)Bag("game", g, "reason", reason)).ToArray();
                 var disk = Disk();
                 if (disk != null && disk.IsReady) body["disk"] = Bag("total", disk.TotalSize, "free", disk.AvailableFreeSpace);
-                lock (StateGate) { Call("/state", body); }
+                Dictionary<string, object> answer;
+                lock (StateGate) { answer = Call("/state", body); }
+                // The organisers may turn sharing off (or on again) while the window is open: Alanbix says so here
+                object on;
+                if (answer.TryGetValue("sharing", out on) && on is bool) Allowed = (bool)on;
             }
             catch (Exception e) { Error = e.Message; }
         }

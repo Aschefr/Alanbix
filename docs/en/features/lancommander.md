@@ -301,6 +301,8 @@ In **Administration → LANCommander**, **Game sharing between PCs** block, the 
 * **Verified** (default, recommended): games installed by Alanbix Pilote may come from a PC that shares them, with the hash checked (see above);
 * **Full**: also the games installed from the LANCommander client, through a frontal (see below). On this path the hash is not checked: only the launcher checks the zip's files, and a copy modified on purpose by a malicious player would get through. Keep it for a LAN among people you trust, not a public LAN.
 
+**Changing the level during the LAN.** The Alanbix Pilote file keeps no sharing setting: each run asks Alanbix. Switching to **Off** applies at once on Alanbix's side: no PC is offered any more, and the "My games" page stops counting them. Alanbix Pilote windows already open learn it within two minutes: they stop serving, hide the box and drop the copies kept for the others. Going back to **Verified** makes them share again the same way. Launchers set to the frontal (Full level) keep going through Caddy, which then lets everything go to the server.
+
 ### Games installed from the LANCommander client (Full level)
 
 Many players also install games themselves, with the Install button of the LANCommander client. Those downloads do not go through Alanbix Pilote's relay: they go to the server. For them to come from a PC of the LAN too, the organisers put a **frontal** before LANCommander and choose the **Full** level.

@@ -99,4 +99,5 @@ async def state(data: dict, db: Session = Depends(database.get_db)):
     await _notify(db, user_id)
     if changed:
         await _changed()
-    return {"ok": True}
+    # Alanbix Pilote's open windows hear from it here when the organisers turn sharing off, or on again
+    return {"ok": True, "sharing": lc.get_config(db)["share_mode"] != "off"}

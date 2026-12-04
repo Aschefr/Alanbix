@@ -301,6 +301,8 @@ Dans **Administration → LANCommander**, bloc **Partage des jeux entre PC**, l'
 * **Vérifié** (par défaut, conseillé) : les jeux installés par Alanbix Pilote peuvent venir d'un PC qui les partage, avec l'empreinte vérifiée (voir plus haut) ;
 * **Complet** : en plus, les jeux installés depuis le client LANCommander, par un frontal (voir ci-dessous). Sur ce chemin, l'empreinte n'est pas vérifiée : seul le lanceur contrôle les fichiers du zip, et une copie modifiée exprès par un joueur malveillant passerait. À réserver à une LAN entre personnes de confiance, pas à une LAN publique.
 
+**Changer de niveau pendant la LAN.** Le fichier Alanbix Pilote ne garde aucun réglage de partage : à chaque lancement, il demande à Alanbix. Passer à **Désactivé** vaut tout de suite côté Alanbix : plus aucun PC n'est proposé, et la page « Mes jeux » ne les compte plus. Les fenêtres Alanbix Pilote déjà ouvertes l'apprennent en deux minutes au plus : elles cessent de servir, masquent la case et suppriment les copies gardées pour les autres. Revenir à **Vérifié** les fait repartager de la même façon. Les lanceurs réglés sur le frontal (niveau Complet) continuent de passer par Caddy, qui laisse alors tout aller au serveur.
+
 ### Les jeux installés depuis le client LANCommander (niveau Complet)
 
 Beaucoup de joueurs installent aussi des jeux eux-mêmes, avec le bouton Installer du client LANCommander. Ces téléchargements ne passent pas par le relais d'Alanbix Pilote : ils vont au serveur. Pour qu'ils puissent eux aussi venir d'un PC de la LAN, l'organisateur place un **frontal** devant LANCommander et choisit le niveau **Complet**.

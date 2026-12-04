@@ -36,6 +36,7 @@ class Relay:
         self.sent = 0              # copies sent to other PCs since the window opened
         self.sending = 0
         self.error = ''
+        self.allowed = True        # the organisers let the PCs share games (Alanbix's last word on it)
         self.gate = threading.Lock()
         self.state_gate = threading.Lock()
 
@@ -96,7 +97,10 @@ class Relay:
                 pass
             try:
                 with self.state_gate:
-                    self.call('/state', body)
+                    answer = self.call('/state', body)
+                # The organisers may turn sharing off (or on again) while the window is open: Alanbix says so here
+                if isinstance(answer.get('sharing'), bool):
+                    self.allowed = answer['sharing']
             except (OSError, ValueError) as error:
                 self.error = str(error)
         if wait:
