@@ -49,7 +49,8 @@ async def source(data: dict, background: BackgroundTasks, db: Session = Depends(
         account = db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == user_id).first()
         tokens = [token] + ([account.access_token] if account and account.access_token else [])
         background.add_task(share.compute_reference, config["url"], tokens, game, known["archive"])
-    picked = share.pick_source(db, user_id, game, ref)
+    # Sharing turned off by the organiser: the server, every time
+    picked = share.pick_source(db, user_id, game, ref if config["share_mode"] != "off" else None)
     peer = None
     if picked["source"]:
         who = db.query(models.User.username).filter(models.User.id == picked["source"]).first()
@@ -92,6 +93,8 @@ async def state(data: dict, db: Session = Depends(database.get_db)):
     """What this PC keeps and shares now ("url": where its relay serves copies, none when it does not), the copies
     it dropped and why, and the room on its games disk."""
     user_id = _pilote(data)
+    if lc.get_config(db)["share_mode"] == "off":
+        data = {**data, "url": ""}   # not offered to anyone while sharing is off
     changed = share.set_state(db, user_id, data)
     await _notify(db, user_id)
     if changed:

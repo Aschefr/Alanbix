@@ -282,7 +282,7 @@ Alanbix Pilote retient les jeux qui ont disparu du PC (désinstallés par « Lib
 
 Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir trente PC à la fois. Alanbix Pilote peut prendre un jeu sur le PC d'un autre joueur plutôt que sur le serveur, et garder une copie pour les suivants. C'est facultatif, et rien ne change pour un joueur qui ne partage pas.
 
-**Prendre un jeu à la LAN.** Pendant qu'Alanbix Pilote installe les jeux, le lanceur passe par un petit relais sur le PC (`127.0.0.1`, ports 47100 à 47119), puis retrouve l'adresse du serveur une fois les jeux faits. Pour chaque jeu, le relais demande à Alanbix d'où le prendre : un PC qui partage ce jeu, sinon le serveur. Tout le reste va au serveur, comme avant. Les jeux installés plus tard depuis le lanceur viennent du serveur.
+**Prendre un jeu à la LAN.** Pendant qu'Alanbix Pilote installe les jeux, le lanceur passe par un petit relais sur le PC (`127.0.0.1`, ports 47100 à 47119), puis retrouve l'adresse du serveur une fois les jeux faits. Pour chaque jeu, le relais demande à Alanbix d'où le prendre : un PC qui partage ce jeu, sinon le serveur. Tout le reste va au serveur, comme avant. Les jeux installés plus tard depuis le lanceur viennent du serveur, sauf si l'organisateur a mis un frontal (voir plus bas).
 
 **Une copie vérifiée.** Alanbix calcule une fois l'empreinte SHA-256 de l'archive du jeu sur le serveur. Le relais calcule celle de ce qu'il reçoit au fil du téléchargement et ne donne au lanceur le dernier mégaoctet qu'une fois l'empreinte identique. Une copie abîmée ou modifiée fait donc échouer l'installation : le lanceur réessaie, et Alanbix désigne une autre source, le serveur au besoin. Le PC fautif n'est plus proposé pour ce jeu.
 
@@ -292,6 +292,45 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 * **Linux** : l'étape réseau ouvre déjà le pare-feu au réseau de la LAN ; sans pare-feu actif, la case est proposée directement. En mode terminal, Alanbix Pilote ne partage pas.
 
 **La place.** Les copies passent en premier : quand la place manque pour un jeu, Alanbix Pilote retire d'abord des copies (les plus anciennes), et la page « Mes jeux » affiche « Retiré (place) ». Une nouvelle copie n'est gardée que s'il reste ensuite au moins 10 % du disque libre (1 Go au minimum).
+
+### Le niveau de partage choisi par l'organisateur
+
+Dans **Administration → LANCommander**, bloc **Partage des jeux entre PC**, l'organisateur choisit jusqu'où va le partage :
+
+* **Désactivé** : tous les jeux viennent du serveur, Alanbix Pilote ne propose pas le partage ;
+* **Vérifié** (par défaut, conseillé) : les jeux installés par Alanbix Pilote peuvent venir d'un PC qui les partage, avec l'empreinte vérifiée (voir plus haut) ;
+* **Complet** : en plus, les jeux installés depuis le client LANCommander, par un frontal (voir ci-dessous). Sur ce chemin, l'empreinte n'est pas vérifiée : seul le lanceur contrôle les fichiers du zip, et une copie modifiée exprès par un joueur malveillant passerait. À réserver à une LAN entre personnes de confiance, pas à une LAN publique.
+
+### Les jeux installés depuis le client LANCommander (niveau Complet)
+
+Beaucoup de joueurs installent aussi des jeux eux-mêmes, avec le bouton Installer du client LANCommander. Ces téléchargements ne passent pas par le relais d'Alanbix Pilote : ils vont au serveur. Pour qu'ils puissent eux aussi venir d'un PC de la LAN, l'organisateur place un **frontal** devant LANCommander et choisit le niveau **Complet**.
+
+Ce niveau est provisoire : LANCommander prévoit de partager lui-même les jeux entre ses clients (version 2.3, son ticket n° 150). Ce jour-là, le frontal sera retiré d'Alanbix et d'Alanbix Pilote.
+
+**Comment ça marche.** Le frontal est un [Caddy](https://caddyserver.com/) qui transmet tout à LANCommander, WebSocket compris. Avant chaque téléchargement de jeu (`GET /api/Games/<id>/Download`), il demande à Alanbix où le prendre :
+
+* un PC de la LAN qui partage une copie de l'archive actuelle, avec la bonne empreinte quand il l'a annoncée : Alanbix répond par une redirection vers ce PC, avec un ticket à usage unique dans l'adresse (le lanceur n'envoie pas sa session à une autre adresse). Alanbix vérifie d'abord que ce PC répond (une seconde au plus) : un PC muet ferait abandonner le lanceur tout de suite ;
+* sinon le serveur, comme sans frontal : aucun PC ne partage le jeu, Alanbix n'a pas encore l'empreinte de l'archive, l'appel ne vient pas d'un lanceur connecté à LANCommander, ou ce PC a essayé un PC de la LAN pour ce jeu dans les dix dernières minutes sans que l'envoi aille au bout. Quand un envoi est coupé, le lanceur réessaie par l'adresse du frontal ; ce second essai part donc au serveur.
+
+Un PC n'envoie toujours pas plus de deux jeux à la fois, en comptant ceux des relais et ceux du frontal.
+
+**Le mettre en place.** Le plus simple est de laisser aux joueurs l'adresse qu'ils connaissent : Caddy prend le port 1337 et LANCommander passe sur un autre port.
+
+1. Déplacez LANCommander sur un autre port, par exemple 1339 (en Docker, changez seulement le port publié : `1339:1337`).
+2. Dans **Administration → LANCommander**, mettez la nouvelle adresse de LANCommander (`http://192.168.1.10:1339`) et enregistrez. Alanbix et Alanbix Pilote parlent à LANCommander directement, jamais par le frontal : Alanbix refuse que les deux adresses soient les mêmes.
+3. Bloc **Partage des jeux entre PC** : choisissez **Complet**, indiquez l'adresse du frontal telle que les PC la joignent (`http://192.168.1.10:1337`) et enregistrez. Ouvrez **Mettre en place le frontal** et copiez les lignes pour Caddy : il y écoute sur le port de cette adresse.
+4. Lancez Caddy avec ces lignes, sur le port 1337 ouvert au réseau de la LAN.
+5. Dans LANCommander, **Paramètres → Beacon**, mettez l'adresse du frontal (`http://192.168.1.10:1337`). Laissée vide, la balise de découverte (UDP 35891) annonce l'adresse et le port de LANCommander lui-même : les lanceurs qui trouvent le serveur ainsi passeraient à côté du frontal.
+
+Les lanceurs déjà réglés sur le port 1337 passent alors par le frontal sans rien changer ; Alanbix Pilote leur donne aussi cette adresse.
+
+**Retour arrière.** Arrêtez Caddy, remettez LANCommander sur le port 1337 (et l'adresse LANCommander d'Alanbix), videz l'adresse de la balise, puis choisissez **Vérifié**. Les lanceurs retrouvent LANCommander à l'adresse qu'ils avaient.
+
+**Limites.**
+
+* Pas d'empreinte sur ce chemin, seulement le contrôle du zip par le lanceur (voir le niveau Complet plus haut). Seuls les PC dont la copie annoncée a la bonne empreinte sont proposés, mais rien ne prouve ce qu'ils envoient.
+* Le frontal devient un point de passage obligé : s'il s'arrête, les lanceurs qui l'utilisent ne joignent plus le serveur. Relancez Caddy, ou faites le retour arrière.
+* Essayé avec le lanceur LANCommander 2.2.1 sous Windows, en ligne de commande et par son bouton Installer. D'autres versions du lanceur, ou le lanceur sous Linux, peuvent se comporter autrement face à la redirection : en cas de doute, restez au niveau Vérifié.
 
 ### Les avertissements de Windows
 

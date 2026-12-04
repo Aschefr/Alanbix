@@ -383,9 +383,13 @@ class ToPeers(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        found = ARCHIVE_PATH.match(self.path)
+        address, _, query = self.path.partition('?')
+        found = ARCHIVE_PATH.match(address)
         path = os.path.join(RELAY.cache, found.group(1) + '.zip') if found and RELAY.cache else None
-        ticket = self.headers.get('X-Alanbix-Ticket')
+        # From another PC's relay, in a header; from a launcher the organiser's frontal sent here, in the address
+        # (a launcher does not take a header along a redirect)
+        by_frontal = urllib.parse.parse_qs(query).get('ticket', [''])[0]
+        ticket = self.headers.get('X-Alanbix-Ticket') or by_frontal
         if not path or not ticket or not RELAY.share_url or not os.path.exists(path):
             self.send_response(404)
             self.send_header('Content-Length', '0')
@@ -407,7 +411,13 @@ class ToPeers(http.server.BaseHTTPRequestHandler):
                 self.end_headers()
                 shutil.copyfileobj(f, self.wfile, 1 << 20)
             RELAY.sent += 1
+            done = True
         except OSError:
-            pass
+            done = False
         finally:
             RELAY.sending -= 1
+        if by_frontal and not self.headers.get('X-Alanbix-Ticket'):
+            try:   # nobody else tells Alanbix this send is over: its slot frees now
+                RELAY.call('/sent', {'ticket': ticket, 'ok': done})
+            except (OSError, ValueError):
+                pass

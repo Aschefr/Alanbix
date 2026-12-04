@@ -125,6 +125,12 @@ def run(command, timeout=120):
         return 1, str(error)
 
 
+
+def launcher_address(setup):
+    """The address the launcher keeps: the organiser's frontal when there is one (the launcher's own game downloads
+    may then come from a PC of the LAN), else the server. This script itself always talks to the server."""
+    return (setup.get('launcher_url') or setup['server_url']).rstrip('/')
+
 class Refused(RuntimeError):
     """The player did not give the administrator rights: prompt closed, wrong password."""
 
@@ -662,7 +668,7 @@ class Pilote:
         if expiration.tzinfo:
             expiration = expiration.astimezone(datetime.timezone.utc)
         expires = expiration.strftime('%Y-%m-%dT%H:%M:%S.') + '%07dZ' % (expiration.microsecond * 10)
-        session = ['Authentication:', '  ServerAddress: %s/' % setup['server_url'], '  Token:',
+        session = ['Authentication:', '  ServerAddress: %s/' % launcher_address(setup), '  Token:',
                    '    AccessToken: %s' % setup['token']['access_token'], '    RefreshToken: %s' % setup['token']['refresh_token'],
                    '    Expiration: %s' % expires]
         lines = []
@@ -1051,7 +1057,7 @@ class Pilote:
         """Whatever happened, the launcher talks to the LAN's server again."""
         if RELAY.port:
             try:
-                self.set_server_address(setup['server_url'].rstrip('/'))
+                self.set_server_address(launcher_address(setup))
             except OSError:
                 pass
             RELAY.stop_launcher()

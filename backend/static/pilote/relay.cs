@@ -581,13 +581,26 @@ namespace AlanbixPilote
             string ticket = null;
             foreach (string line in lines)
                 if (line.StartsWith("X-Alanbix-Ticket:", StringComparison.OrdinalIgnoreCase)) ticket = line.Substring(17).Trim();
-            var m = first.Length == 3 && first[0] == "GET" ? Archive.Match(first[1]) : Match.Empty;
+            // From another PC's relay, in a header; from a launcher the organiser's frontal sent here, in the
+            // address (a launcher does not take a header along a redirect)
+            string target = first.Length == 3 ? first[1] : "";
+            string byFrontal = null;
+            int q = target.IndexOf('?');
+            if (q >= 0)
+            {
+                foreach (string pair in target.Substring(q + 1).Split('&'))
+                    if (pair.StartsWith("ticket=")) byFrontal = Uri.UnescapeDataString(pair.Substring(7));
+                target = target.Substring(0, q);
+            }
+            if (ticket == null) ticket = byFrontal; else byFrontal = null;
+            var m = first.Length == 3 && first[0] == "GET" ? Archive.Match(target) : Match.Empty;
             string game = m.Success ? m.Groups[1].Value : null;
             string path = game != null ? Path.Combine(cache, game + ".zip") : null;
             if (path == null || ticket == null || ShareUrl == null || !File.Exists(path)) { Reply(s, "404 Not Found"); return; }
             try { Call("/ticket", Bag("ticket", ticket, "game", game)); }
             catch (Exception) { Reply(s, "403 Forbidden"); return; }
             Interlocked.Increment(ref Sending);
+            bool done = false;
             try
             {
                 using (var f = File.OpenRead(path))
@@ -598,8 +611,12 @@ namespace AlanbixPilote
                     f.CopyTo(s, 1 << 20);
                 }
                 Interlocked.Increment(ref Sent);
+                done = true;
             }
+            catch (IOException) { }
             finally { Interlocked.Decrement(ref Sending); }
+            // Nobody else tells Alanbix this send is over: its slot frees now
+            if (byFrontal != null) { try { Call("/sent", Bag("ticket", byFrontal, "ok", done)); } catch (Exception) { } }
         }
     }
 }

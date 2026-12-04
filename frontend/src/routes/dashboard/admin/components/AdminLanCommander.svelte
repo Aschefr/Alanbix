@@ -8,6 +8,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import AdminLanCommanderServers from './AdminLanCommanderServers.svelte';
 	import AdminLanCommanderCheck from './AdminLanCommanderCheck.svelte';
+	import AdminLanCommanderFrontal from './AdminLanCommanderFrontal.svelte';
 
 	export let toast = (msg, type) => {};
 
@@ -164,6 +165,8 @@
 		</div>
 
 		<AdminLanCommanderServers {toast} />
+
+		<AdminLanCommanderFrontal {toast} />
 	{/if}
 </div>
 
