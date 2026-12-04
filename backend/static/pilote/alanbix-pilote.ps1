@@ -7,7 +7,7 @@
       2. with the player's agreement, sets the network up for the LAN (see below);
       3. installs the LANCommander launcher from the LAN's server (in the user's profile);
       4. signs the launcher in and has it install those games.
-    It tells Alanbix where it is, so the player's "Getting ready" page follows along.
+    It tells Alanbix where it is, so the player's "My games" page follows along.
 
     The network step is the only one that asks for administrator rights, and only after the player agreed
     to the list of changes shown in the window: the other network cards are switched off (games look for
@@ -341,7 +341,7 @@ $Work = {
             catch { if ((Get-HttpStatus $_) -ne 404) { throw }; Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue }
         }
         $asked = Send-Json "$base/approval" @{}
-        $S.Approval = @{ Url = "$($S.AlanbixUrl)/dashboard/preparation?pilote=$($asked.request)"; Word = "$($asked.word)" }
+        $S.Approval = @{ Url = "$($S.AlanbixUrl)/dashboard/games?pilote=$($asked.request)"; Word = "$($asked.word)" }
         Set-Step 'pair' 'running' ($S.T.pair_waiting -f $asked.word)
         if ($S.PageFile) { Set-Content -LiteralPath $S.PageFile -Value $S.Approval.Url -Encoding ASCII }
         else { try { Start-Process $S.Approval.Url } catch {} }

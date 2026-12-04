@@ -1,5 +1,5 @@
 <script>
-	// Alanbix Pilote, started without a valid code, opens the preparation page with ?pilote=<request>: the signed-in
+	// Alanbix Pilote, started without a valid code, opens the "My games" page with ?pilote=<request>: the signed-in
 	// player agrees here once they have seen the same word in its window (backend routers/lancommander.py).
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';

@@ -14,7 +14,7 @@ What it does, in order (the same as its Windows twin, alanbix-pilote.ps1):
   2. with the player's agreement, sets the network up for the LAN (see below);
   3. installs the LANCommander launcher from the LAN's server, in the user's own folders;
   4. signs the launcher in and has it install those games.
-It tells Alanbix where it is, so the player's "Getting ready" page follows along. After the LAN it can take
+It tells Alanbix where it is, so the player's "My games" page follows along. After the LAN it can take
 back what it did: the network, the launcher, and (only if asked) the games.
 
 The network step only works with NetworkManager, and only after the player agreed to the list shown:
@@ -479,7 +479,7 @@ class Pilote:
                     raise
                 self.forget_link()
         asked = http_json(base + 'approval', {})
-        self.approval = {'url': ALANBIX_URL.rstrip('/') + '/dashboard/preparation?pilote=' + asked['request'], 'word': asked['word']}
+        self.approval = {'url': ALANBIX_URL.rstrip('/') + '/dashboard/games?pilote=' + asked['request'], 'word': asked['word']}
         self.step('pair', 'running', T['pair_waiting'].format(asked['word']))
         self.open_page()
         until = time.time() + asked['expires_in']
