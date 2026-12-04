@@ -1558,9 +1558,18 @@ def run_window(app):
     root.pack_start(req_panel, False, False, 0)
 
     def show_front():
+        # Asked from a browser, the window must come out from behind it. A plain present() is refused by the
+        # focus-stealing guard of window managers (seen on XFCE): on X11 it gets the server's time, which counts
+        # as fresh, and it stays above for a moment, longer than the browser's own refocus.
+        window.deiconify()
         window.set_keep_above(True)
-        window.present()
-        window.set_keep_above(False)
+        try:
+            gi.require_version('GdkX11', '3.0')
+            from gi.repository import GdkX11
+            window.present_with_time(GdkX11.x11_get_server_time(window.get_window()))
+        except (ImportError, ValueError, TypeError):
+            window.present()
+        GLib.timeout_add(2000, lambda: window.set_keep_above(False) or False)
 
     def show_request_panel():
         confirm = app.confirm
