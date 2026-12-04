@@ -475,14 +475,16 @@ namespace AlanbixPilote
                     }
                     sha.TransformFinalBlock(new byte[0], 0, 0);
                     hash = BitConverter.ToString(sha.Hash).Replace("-", "").ToLowerInvariant();
-                    if (!gone && !cut && (size <= 0 || got == size))
+                    // Shorter than announced: the sender's window closed or its PC left the LAN, not a bad copy
+                    bool whole = !gone && !cut && (size <= 0 || got == size);
+                    if (whole)
                         ok = expected == null || hash == expected;
                     if (ok)
                     {
                         resp.OutputStream.Write(held, 0, heldLen);   // the last mega-byte, once the archive is the right one
                         resp.OutputStream.Close();
                     }
-                    reason = gone ? "cancelled" : cut ? "unreachable" : ok ? "" : "mismatch";
+                    reason = gone ? "cancelled" : ok ? "" : whole ? "mismatch" : "unreachable";
                 }
             }
             catch (Exception e) { Error = e.Message; reason = "unreachable"; ok = false; }
