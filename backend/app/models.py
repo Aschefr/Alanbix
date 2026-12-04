@@ -401,6 +401,7 @@ class LanCommanderCopy(Base):
     __tablename__ = "lancommander_copies"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pc_link_id = Column(Integer, nullable=True, index=True)   # the PC (LanCommanderPcLink.id): a player may have two
     lc_game_id = Column(String, index=True)
     via = Column(String, nullable=True)            # 'lan' or 'server': where the last install took it from
     source_user_id = Column(Integer, nullable=True)  # the PC (its player) it came from, over the LAN

@@ -174,3 +174,35 @@ def test_a_lan_address_only(client, db_session, server):
     tokens = _lan(client, db_session, server, ("Player1",))
     client.post("/lancommander/share/state", json={"token": tokens["Player1"], "url": "http://evil.example:80/x"})
     assert share._online == {}
+
+
+def test_two_pcs_of_one_player_each_share_and_the_second_does_not_stop_the_first(client, db_session, server):
+    tokens = _lan(client, db_session, server, ("Player1", "Player2"))
+    _source(client, tokens["Player1"])
+    _sharing(client, tokens["Player1"], "10.0.0.11")
+    # Player1 sets up a second PC (a new code): their first PC keeps its token and goes on sharing
+    second = _first_setup(client, db_session, "Player1")[1]
+    _script()
+    assert _source(client, tokens["Player2"])["peer"]["url"] == "http://10.0.0.11:47200"
+    # The second PC may take the game from the first one, and then share it too
+    got = _source(client, second["report_token"])
+    assert got["peer"]["url"] == "http://10.0.0.11:47200"
+    _done(client, second["report_token"], got["transfer"])
+    _sharing(client, second["report_token"], "10.0.0.21")
+    assert len(share.holders(db_session, GAME_A, SHA)) == 2
+    _as(_player(db_session, "Player1"))
+    view = client.get("/lancommander/me").json()["share"]
+    assert view["copies"][GAME_A]["shared"] is True and view["copies"][GAME_A]["uploads"] == 1 and view["sharing"] is True
+    _as(_player(db_session, "Player2"))
+    assert client.get("/lancommander/me").json()["share"]["holders"] == {GAME_A: 2}
+
+
+def test_the_link_of_another_player_never_names_the_pc(client, db_session, server):
+    _lan(client, db_session, server, ("Player1",))
+    mine = _first_setup(client, db_session, "Player1")[1]
+    player2 = _player(db_session, "Player2")
+    _as(player2)
+    code = client.post("/lancommander/pairing").json()["code"]
+    _script()
+    theirs = client.post("/lancommander/setup", json={"code": code, "known_link": mine["link"]}).json()
+    assert theirs["link"] != mine["link"] and theirs["username"] == "Player2"

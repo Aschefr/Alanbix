@@ -98,6 +98,7 @@ def server(monkeypatch):
     lc_router._approvals.clear()
     lc_router._spent_codes.clear()
     lc_router._pilote_tokens.clear()
+    lc_router._pilote_pcs.clear()
     lc_router._pilote_progress.clear()
     lc._sizes.clear()
     lc_share.reset()
@@ -470,7 +471,8 @@ def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, d
     assert client.get("/lancommander/me").json()["pilote"] is None
 
     code = client.post("/lancommander/pairing").json()["code"]
-    token = client.post("/lancommander/setup", json={"code": code}).json()["report_token"]
+    first = client.post("/lancommander/setup", json={"code": code}).json()
+    token = first["report_token"]
     assert client.get("/lancommander/me").json()["pilote"]["steps"] == {}
 
     step = {"token": token, "step": "games", "state": "running", "detail": "Alpha Arena (1/2)"}
@@ -485,11 +487,19 @@ def test_pilote_progress_shows_on_the_players_page_and_needs_its_token(client, d
     assert client.post("/lancommander/progress", json={**step, "step": "launcher", "state": "removed", "detail": ""}).status_code == 200
     assert client.get("/lancommander/me").json()["pilote"]["steps"]["launcher"]["state"] == "removed"
 
-    # A new run starts from a clean slate, and the previous run's token stops working
+    # A new run starts from a clean slate. On another PC (a new code, no link of its own) the first PC's token
+    # keeps working: each PC has its own
     code = client.post("/lancommander/pairing").json()["code"]
-    client.post("/lancommander/setup", json={"code": code})
+    other = client.post("/lancommander/setup", json={"code": code}).json()
     assert client.get("/lancommander/me").json()["pilote"]["steps"] == {}
+    assert client.post("/lancommander/progress", json=step).status_code == 200
+    assert other["link"] != first["link"]
+    # On the same PC (a new code, with the link this PC keeps), the new token replaces its earlier one
+    code = client.post("/lancommander/pairing").json()["code"]
+    again = client.post("/lancommander/setup", json={"code": code, "known_link": first["link"]}).json()
+    assert again["link"] == first["link"]
     assert client.post("/lancommander/progress", json=step).status_code == 404
+    assert client.post("/lancommander/progress", json={**step, "token": other["report_token"]}).status_code == 200
 
 
 # ------------------------------------------------------------------ the organisers' board

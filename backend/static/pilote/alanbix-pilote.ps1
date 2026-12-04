@@ -402,11 +402,13 @@ $Work = {
         $base = "$($S.AlanbixUrl)/lancommander"
         # A run for a link's request leaves the steps of the last full run on the player's page
         $purpose = if ($S.Request) { 'request' } else { 'run' }
+        # With a code or the page's agreement, the link an earlier run left says it is still the same PC
+        # (each PC of the player has its own report token)
+        $link = Read-Link
         if (-not $S.CodeSpent -and $S.Code) {   # the fixed copy the links start holds none
-            try { return (Send-Json "$base/setup" @{ code = $S.Code; purpose = $purpose }) }
+            try { return (Send-Json "$base/setup" @{ code = $S.Code; purpose = $purpose; known_link = $link }) }
             catch { if ((Get-HttpStatus $_) -notin 404, 429) { throw }; $S.CodeSpent = $true }   # 429: too many wrong codes from this address, not this PC's doing
         }
-        $link = Read-Link
         if ($link) {
             try { return (Send-Json "$base/setup" @{ link = $link; purpose = $purpose }) }
             catch { if ((Get-HttpStatus $_) -ne 404) { throw }; Remove-Item -LiteralPath $linkFile -Force -ErrorAction SilentlyContinue }
@@ -419,7 +421,7 @@ $Work = {
         $until = (Get-Date).AddSeconds([int]$asked.expires_in)
         while ((Get-Date) -lt $until) {
             Start-Sleep -Seconds 2
-            $answer = Send-Json "$base/setup" @{ request = "$($asked.request)"; purpose = $purpose }
+            $answer = Send-Json "$base/setup" @{ request = "$($asked.request)"; purpose = $purpose; known_link = $link }
             if (-not $answer.pending) { return $answer }
         }
         throw 'expired'

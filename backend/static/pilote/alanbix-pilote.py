@@ -628,14 +628,16 @@ class Pilote:
         base = ALANBIX_URL.rstrip('/') + '/lancommander/'
         # A run for a link's request leaves the steps of the last full run on the player's page
         purpose = 'request' if self.request else 'run'
+        # With a code or the page's agreement, the link an earlier run left says it is still the same PC
+        # (each PC of the player has its own report token)
+        link = self.read_link()
         if not self.code_spent and self.code:   # the fixed copy the links start holds none
             try:
-                return http_json(base + 'setup', {'code': self.code, 'purpose': purpose})
+                return http_json(base + 'setup', {'code': self.code, 'purpose': purpose, 'known_link': link})
             except urllib.error.HTTPError as error:
                 if error.code not in (404, 429):   # 429: too many wrong codes from this address, which is not this PC's doing
                     raise
                 self.code_spent = True
-        link = self.read_link()
         if link:
             try:
                 return http_json(base + 'setup', {'link': link, 'purpose': purpose})
@@ -650,7 +652,7 @@ class Pilote:
         until = time.time() + asked['expires_in']
         while time.time() < until:
             time.sleep(2)
-            answer = http_json(base + 'setup', {'request': asked['request'], 'purpose': purpose})
+            answer = http_json(base + 'setup', {'request': asked['request'], 'purpose': purpose, 'known_link': link})
             if not answer.get('pending'):
                 return answer
         raise urllib.error.HTTPError(base + 'setup', 404, 'expired', None, None)

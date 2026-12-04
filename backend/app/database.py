@@ -101,6 +101,8 @@ def init_db():
         _safe_add_column(conn, "lancommander_accounts", "disk_total", "BIGINT")
         _safe_add_column(conn, "lancommander_accounts", "disk_free", "BIGINT")
         _safe_add_column(conn, "lancommander_accounts", "disk_at", "TIMESTAMP")
+        # Each PC of a player keeps its own copies (a report token per PC)
+        _safe_add_column(conn, "lancommander_copies", "pc_link_id", "INTEGER")
 
         # Create critical performance indexes if they don't exist
         indexes = [
