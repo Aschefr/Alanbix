@@ -65,3 +65,25 @@ def test_for_admins_only(client):
     app.dependency_overrides.pop(get_current_user)
     assert client.get("/diagnostics/server").status_code == 401
     assert client.post("/diagnostics/run", json={"tool": "ping", "host": "example.com"}).status_code == 401
+
+
+def test_a_proxy_alanbix_does_not_trust_is_named_in_the_diagnostic(client):
+    from app import proxy_watch
+    proxy_watch.reset()
+    # through an untrusted proxy, uvicorn leaves the proxy's own address: every visitor looks like it
+    client.get("/health", headers={"X-Forwarded-For": "203.0.113.7"})
+    proxy = client.get("/diagnostics/server").json()["proxy"]
+    assert proxy["untrusted"] == ["testclient"] and proxy["trusted_seen"] is False
+    assert proxy["trusted"] == "127.0.0.1"   # uvicorn's own default when FORWARDED_ALLOW_IPS is unset
+    proxy_watch.reset()
+
+
+def test_a_trusted_proxy_hands_over_each_visitor_s_address():
+    from app import proxy_watch
+    proxy_watch.reset()
+    # FORWARDED_ALLOW_IPS set: uvicorn put the visitor's address (taken from the header) in place of the proxy's
+    proxy_watch.note("203.0.113.7", "203.0.113.7", "/token")
+    proxy_watch.note("10.0.0.5", "", "/token")                                 # no proxy at all
+    proxy_watch.note("10.0.0.9", "10.0.0.31", "/lancommander/frontal/check")   # Caddy's frontal, on purpose
+    assert proxy_watch.state()["untrusted"] == [] and proxy_watch.state()["trusted_seen"] is True
+    proxy_watch.reset()
