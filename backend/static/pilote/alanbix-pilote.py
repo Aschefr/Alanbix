@@ -224,8 +224,8 @@ try:
 except NameError:   # the file as it sits in the repository, started by hand for a test
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'relay.py'), encoding='utf-8') as _f:
         exec(_f.read())
-# "Share my games with the LAN", ticked in the window: remembered on this PC
-SHARE_MARK = os.path.join(PILOTE_HOME, 'share.on')
+# "Share my games with the LAN": ticked by default (sharing is usual at a LAN), unticked is remembered on this PC
+SHARE_MARK = os.path.join(PILOTE_HOME, 'share.off')
 
 
 class Pilote:
@@ -245,7 +245,7 @@ class Pilote:
         self.request = None        # what a link (or a button of the window) asks: {'kind': 'install', 'ids'} or {'kind': 'free-space'}
         self.windowed = False      # shown in a window (else in a terminal)
         self.listener = None       # where a second run hands its request over (see claim_window)
-        self.share = os.path.exists(SHARE_MARK)
+        self.share = not os.path.exists(SHARE_MARK)
         self.relay_set = False     # the relay knows the player's session: sharing may start
         self.reset()
 
@@ -377,7 +377,7 @@ class Pilote:
         """Ticked or unticked in the window. Unticked, the copies kept for the others have no use left: they go."""
         self.share = on
         try:
-            if on:
+            if not on:
                 os.makedirs(PILOTE_HOME, exist_ok=True)
                 open(SHARE_MARK, 'w').close()
             elif os.path.exists(SHARE_MARK):

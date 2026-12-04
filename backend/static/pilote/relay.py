@@ -24,6 +24,7 @@ class Relay:
     SHARE_PORT = 47200
     HOLD = 1 << 20
     MARGIN = 1 << 30   # room left on the disk beside a game and its copy
+    COPY_SHARE = 10    # and a new copy is kept only with a tenth of the disk still free (MARGIN at least)
 
     def __init__(self):
         self.server = self.token = self.cache = None
@@ -70,6 +71,14 @@ class Relay:
             return shutil.disk_usage(self.cache if os.path.isdir(self.cache) else os.path.dirname(self.cache)).free
         except (OSError, TypeError):
             return None
+
+    def copy_margin(self):
+        """The room a new copy leaves free on the disk, beside the game: a tenth of the disk, MARGIN at least."""
+        try:
+            total = shutil.disk_usage(self.cache if os.path.isdir(self.cache) else os.path.dirname(self.cache)).total
+        except (OSError, TypeError):
+            total = 0
+        return max(self.MARGIN, total // self.COPY_SHARE)
 
     def send_state(self, dropped=None, reason=None, wait=False):
         """Tells Alanbix what this PC shares (all its copies when it serves them), what it dropped, and its disk.
@@ -288,7 +297,7 @@ class ToLauncher(http.server.BaseHTTPRequestHandler):
             dropped += RELAY.make_room(installed + RELAY.MARGIN, game)
         keep = RELAY.keep and RELAY.share_url is not None and size > 0
         if keep:
-            wanted = installed + size + RELAY.MARGIN
+            wanted = installed + size + RELAY.copy_margin()
             if (RELAY.free() or 0) < wanted:
                 dropped += RELAY.make_room(wanted, game)
             keep = (RELAY.free() or 0) >= wanted

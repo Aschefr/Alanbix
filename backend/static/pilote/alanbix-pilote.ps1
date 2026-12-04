@@ -51,6 +51,30 @@ if (-not $Texts.ContainsKey($Lang)) { $Lang = (Get-Culture).TwoLetterISOLanguage
 if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
 $T = $Texts[$Lang]
 
+# The rules of the PC's own firewall (Name, and Rule: "|Action=...|Name=...|"), read in the registry: quick, and
+# allowed without administrator rights, where Get-NetFirewallRule is refused to the window (seen in a Windows VM).
+function Get-FirewallRules {
+    $rules = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' -ErrorAction SilentlyContinue
+    if (-not $rules) { return @() }
+    @($rules.PSObject.Properties | Where-Object { "$($_.Value)" -like 'v2.*' } | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Rule = "|$($_.Value)|" } })
+}
+# The inbound Block rules Windows keeps on Windows PowerShell, which this script runs in: a "Cancel" on the
+# firewall's question about it once left them, and they win over the sharing rule.
+function Get-PowerShellBlocks($Rules = (Get-FirewallRules)) {
+    @($Rules | Where-Object {
+        $rule = $_.Rule
+        $rule -match '\|Action=Block\|' -and $rule -match '\|Active=TRUE\|' -and $rule -match '\|Dir=In\|' -and
+            $rule -match '\|App=[^|]*\\WindowsPowerShell\\v1\.0\\powershell\.exe\|'
+    } | ForEach-Object Name)
+}
+# Is the sharing rule the network step sets (see Set-LanNetwork) there, and on?
+function Test-ShareRule($Rules = (Get-FirewallRules)) {
+    [bool](@($Rules | Where-Object {
+        $rule = $_.Rule
+        $rule -match '\|Action=Allow\|' -and $rule -match '\|Active=TRUE\|' -and $rule -match '\|Name=Alanbix Pilote - partage\|'
+    }).Count)
+}
+
 # ================================================================== the network part (administrator)
 if ($NetworkTask) {
     $FirewallGroup = 'Alanbix Pilote'
@@ -147,6 +171,14 @@ if ($NetworkTask) {
         if (-not (Get-NetFirewallRule -DisplayName "$FirewallGroup - partage" -ErrorAction SilentlyContinue)) {
             Invoke-System ($T.log_fw_share -f $SharePort) {
                 New-NetFirewallRule -DisplayName "$FirewallGroup - partage" -Group $FirewallGroup -Direction Inbound -Protocol TCP -LocalPort $SharePort -RemoteAddress LocalSubnet -Action Allow -Profile Private, Domain | Out-Null
+            }
+        }
+        # A Block rule on PowerShell would still keep the other PCs out: off for the LAN, back on at the cleaning
+        $blocking = @(Get-PowerShellBlocks)
+        if ($blocking.Count) {
+            Invoke-System ($T.log_fw_unblock_ps -f $blocking.Count) {
+                Disable-NetFirewallRule -Name $blocking
+                Add-ToState 'DisabledBlockRules' $blocking
             }
         }
     }
@@ -354,7 +386,7 @@ $S = [hashtable]::Synchronized(@{
     Request = $null           # what a link (or a button of this window) asks: @{ Kind = 'install'; Ids } or @{ Kind = 'free-space' }
     Confirm = $null; ConfirmAnswer = $null   # what the player is asked about that request, and their answer
     Offered = @()             # games of their tournaments the player removed: offered, not installed again
-    Share = $false            # "Share my games with the LAN", ticked in this window (remembered in state.json)
+    Share = $false            # "Share my games with the LAN": ticked unless the player unticked it on this PC (see $ShareMark)
     RelaySet = $false         # the relay knows the player's session: sharing may start
 })
 
@@ -1458,26 +1490,33 @@ $RequestFile = Join-Path $PiloteHome 'request.txt'
 Remove-Item -LiteralPath $RequestFile -Force -ErrorAction SilentlyContinue   # one left from before is no request
 $script:Waiting = $null
 
-# "Share my games with the LAN": remembered on this PC. The relay serves the copies while this window is open,
-# from the port the network step opened to the LAN's own network (without that step, nothing could reach it).
-$ShareMark = Join-Path $PiloteHome 'share.on'
-$S.Share = Test-Path -LiteralPath $ShareMark
+# "Share my games with the LAN": ticked by default (sharing is usual at a LAN), unticked is remembered on this PC.
+# The relay serves the copies while this window is open, from the port the network step opened to the LAN's own
+# network (without that step, nothing could reach it).
+$ShareMark = Join-Path $PiloteHome 'share.off'
+$S.Share = -not (Test-Path -LiteralPath $ShareMark)
 $script:CopyCount = 0
 $script:ShareAllowed = $false
+$script:ShareBlocked = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
     if (($script:Tick % 16) -eq 1) {
-        $script:ShareAllowed = $ShareOn -or [bool](Get-NetFirewallRule -DisplayName 'Alanbix Pilote - partage' -ErrorAction SilentlyContinue)
+        # The LAN side never listens before the network step made its firewall rule, nor while a Block rule on
+        # PowerShell keeps the other PCs out: Windows would only ask its question, and the copies serve no one
+        $rules = if ($ShareOn) { @() } else { Get-FirewallRules }
+        $script:ShareBlocked = -not $ShareOn -and @(Get-PowerShellBlocks $rules).Count -gt 0
+        $script:ShareAllowed = $ShareOn -or (-not $script:ShareBlocked -and (Test-ShareRule $rules))
         $script:CopyCount = @([AlanbixPilote.Relay]::Games()).Count
     }
     $relay = [AlanbixPilote.Relay]
     if ($S.Share -and $script:ShareAllowed -and -not $relay::ShareUrl) {
         $ip = if ($ShareOn) { $ShareOn } else { $relay::LanAddress(([Uri]"$($S.Setup.server_url)").Host) }
         if ($ip) { [void]$relay::StartSharing("http://$($ip):$($relay::SharePort)", $(if ($ShareOn) { $ShareOn } else { $null })) }
-    } elseif (-not $S.Share -and $relay::ShareUrl) { $relay::StopSharing() }
+    } elseif ((-not $S.Share -or -not $script:ShareAllowed) -and $relay::ShareUrl) { $relay::StopSharing() }
     $UI.SharePanel.Visibility = 'Visible'
     if ($UI.ShareBox.IsChecked -ne $S.Share) { $UI.ShareBox.IsChecked = $S.Share }
-    $UI.ShareNote.Text = if (-not $script:ShareAllowed) { $T.share_needs_network }
+    $UI.ShareNote.Text = if ($script:ShareBlocked) { $T.share_blocked }
+        elseif (-not $script:ShareAllowed) { $T.share_needs_network }
         elseif ($relay::ShareUrl) { $T.share_on -f $script:CopyCount, (Get-Size ($relay::CopiesSize())), $relay::Sent, $relay::Sending }
         else { $T.share_off }
 }
@@ -1488,8 +1527,8 @@ function Switch-Sharing([bool]$On) {
     if ($On -eq $S.Share) { return }
     $S.Share = $On
     try {
-        if ($On) { New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null; Set-Content -LiteralPath $ShareMark -Value '1' -Encoding ASCII }
-        else { Remove-Item -LiteralPath $ShareMark -Force -ErrorAction SilentlyContinue }
+        if ($On) { Remove-Item -LiteralPath $ShareMark -Force -ErrorAction SilentlyContinue }
+        else { New-Item -ItemType Directory -Force -Path $PiloteHome | Out-Null; Set-Content -LiteralPath $ShareMark -Value '1' -Encoding ASCII }
     } catch {}
     if (-not $On -and $S.RelaySet) {
         # Unticked: the copies kept for the others have no use left, the room comes back

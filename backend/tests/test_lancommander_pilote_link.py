@@ -110,3 +110,41 @@ def test_the_windows_work_keeps_the_link_request_and_names_its_links(client, db_
                     "$request = $S.Request"]
     # The browser names it when it asks whether to open the link ("Windows PowerShell" otherwise)
     assert "-Name 'FriendlyAppName' -Value 'Alanbix Pilote'" in windows
+
+
+def test_the_windows_window_spots_the_block_rules_windows_left_on_powershell(client, db_session, server):
+    _enable(client)
+    _as(_player(db_session))
+    windows = client.post("/lancommander/pilote", json={"platform": "windows", "origin": "http://lan-site.test:41481", "lang": "fr"}).json()["content"]
+    # The tests of a function on a firewall rule as the registry keeps it ("|" around it); a broken pattern once
+    # made Get-PowerShellBlocks find none, so the window offered sharing that the Block rule stopped (seen in a Windows VM)
+    def tests_of(name):
+        function = windows[windows.index("function " + name + "("):]
+        return [re.compile(p, re.IGNORECASE) for p in re.findall(r"\$rule -match '([^']+)'", function[:function.index("\n}")])]
+
+    tests = tests_of("Get-PowerShellBlocks")
+    assert len(tests) == 4
+
+    def blocks(rule):
+        return all(test.search("|" + rule + "|") for test in tests)
+
+    powershell = r"App=C:\windows\system32\windowspowershell\v1.0\powershell.exe"
+    assert blocks("v2.30|Action=Block|Active=TRUE|Dir=In|Protocol=6|Profile=Public|" + powershell + "|Name=Windows PowerShell")
+    assert blocks(r"v2.31|Action=Block|Active=TRUE|Dir=In|App=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe")
+    for other in ("v2.30|Action=Block|Active=FALSE|Dir=In|" + powershell, "v2.30|Action=Allow|Active=TRUE|Dir=In|" + powershell,
+                  "v2.30|Action=Block|Active=TRUE|Dir=Out|" + powershell,
+                  r"v2.30|Action=Block|Active=TRUE|Dir=In|App=C:\Program Files\PowerShell\7\pwsh.exe",
+                  r"v2.30|Action=Block|Active=TRUE|Dir=In|App=C:\Jeux\powershell.exe.bak"):
+        assert not blocks(other), other
+
+    # The window cannot ask Get-NetFirewallRule (refused without administrator rights): it reads the sharing rule there too
+    share = tests_of("Test-ShareRule")
+    assert share and "Get-NetFirewallRule" not in windows[windows.index("function Update-Sharing"):windows.index("function Get-Size")]
+
+    def shares(rule):
+        return all(test.search("|" + rule + "|") for test in share)
+
+    rule = "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|LPort=47200|RA4=LocalSubnet|Name=Alanbix Pilote - partage|EmbedCtxt=Alanbix Pilote"
+    assert shares(rule)
+    assert not shares(rule.replace("Active=TRUE", "Active=FALSE"))
+    assert not shares(rule.replace("Name=Alanbix Pilote - partage", "Name=Alanbix Pilote - ping"))
