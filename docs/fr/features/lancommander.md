@@ -79,8 +79,8 @@ Un joueur qui arrive voit, à la dernière étape de l'accueil, une carte **Pré
 La page **Mes jeux** montre trois blocs :
 
 * **Mes tournois** : le nombre de jeux à préparer. Seuls comptent les tournois ouverts ou en cours auxquels le joueur est inscrit, seul ou en équipe.
-* **Mon PC** : le bouton **Télécharger Alanbix Pilote**, puis l'avancement du programme en direct.
-* **Les jeux de la LAN** : un tableau de tous les jeux que LANCommander distribue, ceux des tournois du joueur d'abord, puis les autres (les tournois terminés y sont nommés), puis ceux qui s'installent à part. Chaque ligne donne l'état (À installer, Installé, Installation ratée, Désinstallé, À part), la taille du téléchargement et un bouton **Installer**, **Réessayer** ou **Désinstaller**. Des filtres (Tous, Mes tournois, À traiter) et le total qui reste à télécharger sont au-dessus. Sur téléphone, chaque ligne devient une carte.
+* **Mon PC** : le bouton **Télécharger Alanbix Pilote**, puis l'avancement du programme en direct. Dès qu'Alanbix Pilote a tourné, une barre montre le disque des jeux : les jeux de la LAN, les copies gardées pour les autres joueurs, les autres fichiers et la place libre. Si un jeu des tournois du joueur n'y tient pas, la barre dit combien il manque.
+* **Les jeux de la LAN** : un tableau de tous les jeux que LANCommander distribue, ceux des tournois du joueur d'abord, puis les autres (les tournois terminés y sont nommés), puis ceux qui s'installent à part. Chaque ligne donne l'état (À installer, Installé, Installation ratée, Désinstallé, À part), la taille du téléchargement, sa **Source** (le PC d'un autre joueur, par la LAN, ou le serveur ; pour un jeu pas encore installé, combien de PC de la LAN l'ont), son **Partage** (copie partagée, combien de fois elle a été envoyée, ou retirée faute de place) et un bouton **Installer**, **Réessayer** ou **Désinstaller**. Des filtres (Tous, Mes tournois, À traiter) et le total qui reste à télécharger sont au-dessus. Sur téléphone, chaque ligne devient une carte.
 
 Le site n'agit jamais lui-même sur le PC : le bouton d'une ligne déplie ce que le joueur peut faire, avec Alanbix Pilote ou avec le lanceur de jeux (**Ouvrir dans le lanceur**).
 
@@ -270,13 +270,28 @@ Le navigateur demande d'abord son accord, comme pour les liens du lanceur. Le ne
 
 ### Libérer de la place
 
-Le lien **Libérer de la place**, sous la liste des étapes de la fenêtre, apparaît dès que des jeux du lanceur sont installés. Il ouvre la même liste que le lien `alanbix-pilote://free-space` : les jeux de la LAN installés sur ce PC avec leur place sur le disque, ceux dont les tournois sont terminés en premier, puis les autres, puis ceux des tournois à venir du joueur. La place libre du disque des jeux est rappelée.
+Le lien **Libérer de la place**, sous la liste des étapes de la fenêtre, apparaît dès que des jeux du lanceur sont installés. Il ouvre la même liste que le lien `alanbix-pilote://free-space` : les jeux de la LAN installés sur ce PC avec leur place sur le disque, ceux dont les tournois sont terminés en premier, puis les autres, puis ceux des tournois à venir du joueur. La place libre du disque des jeux est rappelée. Quand le PC garde des copies pour la LAN, la liste commence par **Copies partagées avec la LAN**, cochée : elles partent avant tout jeu.
 
 Le joueur coche les jeux à retirer, puis **Désinstaller** : Alanbix Pilote ferme le lanceur s'il est ouvert, lui fait désinstaller chaque jeu, supprime ce qui reste du dossier, et Alanbix les affiche « Désinstallé ».
 
 ### Un jeu retiré n'est pas réinstallé en douce
 
 Alanbix Pilote retient les jeux qui ont disparu du PC (désinstallés par « Libérer de la place », par le lanceur ou à la main). Quand il est relancé, il ne réinstalle pas un jeu des tournois du joueur qui en fait partie : la fenêtre le signale par une ligne, avec un bouton **Les réinstaller**. Un lien `alanbix-pilote://install/…` vers ce jeu le réinstalle aussi, et le jeu redevient un jeu comme les autres.
+
+### Partager les jeux entre les PC de la LAN
+
+Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir trente PC à la fois. Alanbix Pilote peut prendre un jeu sur le PC d'un autre joueur plutôt que sur le serveur, et garder une copie pour les suivants. C'est facultatif, et rien ne change pour un joueur qui ne partage pas.
+
+**Prendre un jeu à la LAN.** Pendant qu'Alanbix Pilote installe les jeux, le lanceur passe par un petit relais sur le PC (`127.0.0.1`, ports 47100 à 47119), puis retrouve l'adresse du serveur une fois les jeux faits. Pour chaque jeu, le relais demande à Alanbix d'où le prendre : un PC qui partage ce jeu, sinon le serveur. Tout le reste va au serveur, comme avant. Les jeux installés plus tard depuis le lanceur viennent du serveur.
+
+**Une copie vérifiée.** Alanbix calcule une fois l'empreinte SHA-256 de l'archive du jeu sur le serveur. Le relais calcule celle de ce qu'il reçoit au fil du téléchargement et ne donne au lanceur le dernier mégaoctet qu'une fois l'empreinte identique. Une copie abîmée ou modifiée fait donc échouer l'installation : le lanceur réessaie, et Alanbix désigne une autre source, le serveur au besoin. Le PC fautif n'est plus proposé pour ce jeu.
+
+**Partager ses jeux.** La case **Partager mes jeux avec les autres PC de la LAN**, dans la fenêtre d'Alanbix Pilote, est décochée au départ. Cochée, Alanbix Pilote garde une copie de chaque jeu qu'il installe, dans le dossier `.alanbix-partage` du disque des jeux, et la sert aux autres PC tant que sa fenêtre est ouverte (port 47200). Un PC n'envoie pas plus de deux jeux à la fois. Chaque envoi demande un ticket qu'Alanbix donne au PC qui reçoit, valable une fois et dix minutes. Décocher la case retire les copies.
+
+* **Windows** : la case n'est proposée qu'après l'étape réseau, qui ouvre le port 47200 au seul réseau de la LAN.
+* **Linux** : l'étape réseau ouvre déjà le pare-feu au réseau de la LAN ; sans pare-feu actif, la case est proposée directement. En mode terminal, Alanbix Pilote ne partage pas.
+
+**La place.** Les copies passent en premier : quand la place manque pour un jeu, Alanbix Pilote retire d'abord des copies (les plus anciennes), et la page « Mes jeux » affiche « Retiré (place) ».
 
 ### Les avertissements de Windows
 
@@ -293,7 +308,8 @@ Elle reprend des réglages éprouvés en LAN, et ne s'applique qu'après un clic
 * la carte de la LAN passe en adresse automatique ;
 * NetBIOS est coupé sur cette carte ;
 * le réseau passe en « Privé » ;
-* le pare-feu laisse entrer le lanceur et les jeux installés, y compris ceux que le joueur installera plus tard depuis le lanceur.
+* le pare-feu laisse entrer le lanceur et les jeux installés, y compris ceux que le joueur installera plus tard depuis le lanceur ;
+* sous Windows, le port 47200 du partage des jeux est ouvert au seul réseau de la LAN (règle « Alanbix Pilote - partage »).
 
 Chaque carte à couper a sa case, cochée d'avance : le joueur décoche celles qu'il veut garder allumées, par exemple un VPN dont il a besoin. Le reste de la liste s'applique en bloc.
 
@@ -332,7 +348,7 @@ Une fois son travail fini, la fenêtre propose **Après la LAN : nettoyer ce PC*
 * **Retirer le lanceur LANCommander et son raccourci** (cochée) : son dossier, avec sa session et ses réglages, le raccourci du Bureau, celui que le lanceur ajoute au menu Démarrer, les liens `lancommander://`, ainsi que les liens `alanbix-pilote://` et la copie d'Alanbix Pilote. Alanbix retire alors les boutons directs de la page « Mes jeux ».
 * **Supprimer les jeux installés par le lanceur** (décochée) : les dossiers de jeux qui portent la marque du lanceur, nommés dans la case. Les sauvegardes rangées dans le dossier d'un jeu partent avec lui, c'est pourquoi la case n'est pas cochée d'avance.
 
-Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dossier de jeux qui contient encore autre chose reste en place.
+Les copies gardées pour la LAN partent avec la deuxième ou la troisième case. Seul ce que le lanceur et Alanbix Pilote ont posé sur le PC est retiré. Un dossier de jeux qui contient encore autre chose reste en place.
 
 Le nettoyage fonctionne sans Alanbix, donc aussi une fois rentré chez soi : le joueur relance son fichier Alanbix Pilote. La connexion à Alanbix échoue, ce qui est normal loin de la LAN, et le lien de nettoyage est proposé quand même. Tant que le serveur LANCommander est joignable, les jeux sont désinstallés par le lanceur et Alanbix les affiche « Désinstallé » ; sinon leurs dossiers sont simplement supprimés.
 

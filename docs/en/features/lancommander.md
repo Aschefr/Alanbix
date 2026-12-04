@@ -79,8 +79,8 @@ A player who arrives sees, at the last step of the welcome, a **Get your PC read
 The **My games** page shows three blocks:
 
 * **My tournaments**: the number of games to get ready. Only the open or running tournaments the player is in count, alone or in a team.
-* **My PC**: the **Download Alanbix Pilote** button, then the program's progress, live.
-* **Games of the LAN**: a table of every game LANCommander hands out, the games of the player's tournaments first, then the others (finished tournaments are named), then the games installed another way. Each row gives the state (To install, Installed, Install failed, Removed, Another way), the download size and an **Install**, **Try again** or **Uninstall** button. Filters (All, My tournaments, To do) and the total left to download sit above it. On a phone each row becomes a card.
+* **My PC**: the **Download Alanbix Pilote** button, then the program's progress, live. Once Alanbix Pilote has run, a bar shows the games disk: the LAN games, the copies kept for the other players, other files and the free room. When a game of the player's tournaments does not fit, the bar says how much is missing.
+* **Games of the LAN**: a table of every game LANCommander hands out, the games of the player's tournaments first, then the others (finished tournaments are named), then the games installed another way. Each row gives the state (To install, Installed, Install failed, Removed, Another way), the download size, its **Source** (another player's PC, over the LAN, or the server; for a game not installed yet, how many PCs of the LAN have it), its **Sharing** (copy shared, how many times it was sent, or removed for lack of room) and an **Install**, **Try again** or **Uninstall** button. Filters (All, My tournaments, To do) and the total left to download sit above it. On a phone each row becomes a card.
 
 The site never acts on the PC itself: a row's button unfolds what the player can do, with Alanbix Pilote or with the game launcher (**Open in the launcher**).
 
@@ -270,13 +270,28 @@ The browser asks first, as for the launcher's links. The cleaning after the LAN 
 
 ### Free up space
 
-The **Free up space** link, under the window's list of steps, shows as soon as games of the launcher are installed. It opens the same list as the `alanbix-pilote://free-space` link: the LAN games installed on this PC with the room they take on the disk, games whose tournaments are over first, then the others, then those of the player's coming tournaments. The free room on the games disk is shown too.
+The **Free up space** link, under the window's list of steps, shows as soon as games of the launcher are installed. It opens the same list as the `alanbix-pilote://free-space` link: the LAN games installed on this PC with the room they take on the disk, games whose tournaments are over first, then the others, then those of the player's coming tournaments. The free room on the games disk is shown too. When the PC keeps copies for the LAN, the list starts with **Copies shared with the LAN**, ticked: they go before any game.
 
 The player ticks the games to remove, then **Uninstall**: Alanbix Pilote closes the launcher if it is open, has it uninstall each game, deletes what is left of the folder, and Alanbix shows them as "Removed".
 
 ### A removed game is not installed again behind your back
 
 Alanbix Pilote remembers the games that left the PC (removed by "Free up space", by the launcher or by hand). When it runs again, it does not reinstall such a game of the player's tournaments: the window says so in a line, with an **Install them again** button. An `alanbix-pilote://install/…` link to that game installs it again too, and the game is back to being like the others.
+
+### Sharing games between the PCs of the LAN
+
+A LAN server does not always have the network card or the disks to serve thirty PCs at once. Alanbix Pilote can take a game from another player's PC instead of the server, and keep a copy for the next ones. It is optional, and nothing changes for a player who does not share.
+
+**Taking a game from the LAN.** While Alanbix Pilote installs games, the launcher goes through a small relay on the PC (`127.0.0.1`, ports 47100 to 47119), then gets the server's address back once the games are done. For each game, the relay asks Alanbix where to take it from: a PC that shares the game, else the server. Everything else goes to the server, as before. Games installed later from the launcher come from the server.
+
+**A checked copy.** Alanbix computes the SHA-256 of the game's archive on the server once. The relay computes the hash of what it receives as it comes and only hands the last megabyte to the launcher once the hashes match. A damaged or altered copy therefore makes the install fail: the launcher tries again, and Alanbix names another source, the server if need be. The faulty PC is no longer offered for that game.
+
+**Sharing your games.** The **Share my games with the other PCs of the LAN** box, in Alanbix Pilote's window, starts unticked. Ticked, Alanbix Pilote keeps a copy of each game it installs, in the `.alanbix-partage` folder of the games disk, and serves it to the other PCs while its window is open (port 47200). A PC sends no more than two games at a time. Each transfer needs a ticket Alanbix gives the receiving PC, valid once and for ten minutes. Unticking the box removes the copies.
+
+* **Windows**: the box is only offered after the network step, which opens port 47200 to the LAN's network only.
+* **Linux**: the network step already opens the firewall to the LAN's network; with no active firewall, the box is offered straight away. In terminal mode, Alanbix Pilote does not share.
+
+**Room.** Copies go first: when a game lacks room, Alanbix Pilote first removes copies (the oldest ones), and the "My games" page shows "Removed (space)".
 
 ### Windows warnings
 
@@ -293,7 +308,8 @@ It reuses settings proven at LAN parties, and only applies after a click on **Ap
 * the LAN card gets its address automatically;
 * NetBIOS is turned off on that card;
 * the network becomes "Private";
-* the firewall lets the launcher and the installed games in, including the ones the player installs later from the launcher.
+* the firewall lets the launcher and the installed games in, including the ones the player installs later from the launcher;
+* on Windows, port 47200 for game sharing is opened to the LAN's network only (rule "Alanbix Pilote - partage").
 
 Each card to switch off has its own box, ticked in advance: the player unticks the ones to keep on, a VPN they need for example. The rest of the list applies as a whole.
 
@@ -332,7 +348,7 @@ Once its work is over, the window offers **After the LAN: clean this PC up**. Th
 * **Remove the LANCommander launcher and its shortcut** (ticked): its folder, with its session and settings, the Desktop shortcut, the one the launcher adds to the Start menu, the `lancommander://` links, as well as the `alanbix-pilote://` links and the copy of Alanbix Pilote. Alanbix then takes the direct buttons of the "My games" page away.
 * **Delete the games the launcher installed** (not ticked): the game folders that carry the launcher's mark, named in the box. Saves kept inside a game's folder go with it, which is why the box is not ticked in advance.
 
-Only what the launcher and Alanbix Pilote put on the PC is removed. A games folder that still holds something else stays in place.
+The copies kept for the LAN go with the second or the third box. Only what the launcher and Alanbix Pilote put on the PC is removed. A games folder that still holds something else stays in place.
 
 The cleaning works without Alanbix, so also once back home: the player starts their Alanbix Pilote file again. Connecting to Alanbix fails, which is normal away from the LAN, and the cleaning link is offered all the same. As long as the LANCommander server can be reached, the games are uninstalled by the launcher and Alanbix shows them as "Removed"; otherwise their folders are simply deleted.
 

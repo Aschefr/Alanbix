@@ -9,9 +9,10 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import PiloteApproval from './PiloteApproval.svelte';
 	import GamesTable from './GamesTable.svelte';
+	import DiskBar from './DiskBar.svelte';
 
 	let loading = true;
-	let prep = null; // { enabled, server_url, account, games, other_games, pilote }
+	let prep = null; // { enabled, server_url, account, games, other_games, pilote, share, disk }
 	let sizes = {};  // LANCommander game id -> { download, installed } (bytes), or null when unknown
 	let codeError = '';
 	let asking = false;
@@ -123,6 +124,9 @@
 					{/each}
 				</ul>
 			{/if}
+			{#if prep.disk}
+				<DiskBar disk={prep.disk} {games} otherGames={prep.other_games || []} {sizes} copies={prep.share?.copies || {}} />
+			{/if}
 			{#if codeError}
 				<p class="prep-error"><Icon name="x-circle" size={15} /> {codeError}</p>
 			{/if}
@@ -141,7 +145,7 @@
 				</div>
 			</div>
 			{#if games.length > 0 || prep.other_games?.length}
-				<GamesTable {games} otherGames={prep.other_games || []} {sizes} {onComputer} piloteLink={!!prep.pilote_link} onPilote={platform ? downloadPilote : () => {}} />
+				<GamesTable {games} otherGames={prep.other_games || []} {sizes} share={prep.share || {}} {onComputer} piloteLink={!!prep.pilote_link} onPilote={platform ? downloadPilote : () => {}} />
 				{#if games.some(g => g.status === 'unlinked')}
 					<p class="prep-note">{$t('prep_unlinked_hint')}</p>
 				{/if}

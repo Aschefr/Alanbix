@@ -4,10 +4,15 @@
 	// it unfolds, under its row, what the player can do (Alanbix Pilote, or the game launcher). When the player's
 	// Alanbix Pilote declared its alanbix-pilote:// links, the help starts with a button that opens it on that
 	// action; Alanbix Pilote then asks the player before doing anything.
+	// Source and Share: where the player's copy came from (a PC of the LAN or the server) and how many players
+	// took it from theirs, as Alanbix Pilote's relay reports it (backend app/lancommander_share.py).
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
+	import { formatSize } from './size.js';
 
-	let { games = [], otherGames = [], sizes = {}, onComputer = true, piloteLink = false, onPilote = () => {} } = $props();
+	let { games = [], otherGames = [], sizes = {}, share = {}, onComputer = true, piloteLink = false, onPilote = () => {} } = $props();
+	let copies = $derived(share.copies || {});
+	let holders = $derived(share.holders || {});
 
 	let filter = $state('all');
 	let open = $state(null); // game_id whose help shows
@@ -27,12 +32,24 @@
 
 	const STATE_ICON = { installed: 'check-circle', failed: 'alert-triangle', missing: 'download', removed: 'download', unlinked: 'info' };
 
-	function size(bytes) {
-		if (!bytes) return '—';
-		const gb = bytes / 1e9;
-		const n = gb >= 1 ? gb : bytes / 1e6;
-		const text = n.toLocaleString(undefined, { maximumFractionDigits: n >= 10 ? 0 : 1 });
-		return $t(gb >= 1 ? 'games_size_gb' : 'games_size_mb', { n: text });
+	function size(bytes) { return formatSize(bytes, $t); }
+
+	// Where the copy on this PC came from; for a game not there yet, how many PCs of the LAN can give it
+	function source(row, copy) {
+		if (row.status === 'installed' && copy?.via === 'lan') return { lan: true, text: $t('games_source_pc', { name: copy.source || '?' }) };
+		if (row.status === 'installed' && copy?.via === 'server') return { lan: false, text: $t('games_source_server') };
+		if (row.status !== 'installed' && row.status !== 'unlinked' && holders[row.lancommander_id] > 0) {
+			return { lan: true, text: $t('games_source_holders', { count: holders[row.lancommander_id] }) };
+		}
+		return null;
+	}
+
+	// What this PC does with its copy: shared (with how many players), or dropped and why
+	function shared(copy) {
+		if (!copy) return null;
+		if (copy.shared) return { on: true, text: copy.uploads > 0 ? $t('games_share_sent', { count: copy.uploads }) : $t('games_share_on') };
+		if (copy.dropped) return { on: false, text: $t(copy.dropped === 'space' ? 'games_share_dropped_space' : 'games_share_dropped') };
+		return null;
 	}
 
 	// What the row's button offers, if anything
@@ -78,6 +95,8 @@
 					<th>{$t('games_col_state')}</th>
 					<th class="num">{$t('games_col_download')}</th>
 					<th class="num">{$t('games_col_installed')}</th>
+					<th>{$t('games_col_source')}</th>
+					<th>{$t('games_col_share')}</th>
 					<th><span class="sr-only">{$t('games_col_actions')}</span></th>
 				</tr>
 			</thead>
@@ -85,6 +104,9 @@
 				{#each shown as row (row.game_id)}
 					{@const kind = action(row)}
 					{@const known = sizes[row.lancommander_id]}
+					{@const copy = copies[row.lancommander_id]}
+					{@const from = source(row, copy)}
+					{@const sharing = shared(copy)}
 					<tr class="game-row" class:todo={row.todo} class:failed={row.status === 'failed'}>
 						<td class="c-name"><span class="game-name">{row.name}</span></td>
 						<td class="c-tour" data-l={$t('games_col_tournament')}>
@@ -101,6 +123,12 @@
 						</td>
 						<td class="num c-dl" data-l={$t('games_col_download')}>{row.status === 'unlinked' ? '—' : size(known?.download)}</td>
 						<td class="num c-inst" data-l={$t('games_col_installed')}>{row.status === 'unlinked' ? '—' : size(known?.installed)}</td>
+						<td class="c-src" class:empty={!from} data-l={$t('games_col_source')}>
+							{#if from}<span class:lan={from.lan}>{from.text}</span>{:else}<span class="dim">—</span>{/if}
+						</td>
+						<td class="c-share" class:empty={!sharing} data-l={$t('games_col_share')}>
+							{#if sharing}<span class:on={sharing.on} class:dim={!sharing.on}>{sharing.text}</span>{:else}<span class="dim">—</span>{/if}
+						</td>
 						<td class="c-act">
 							{#if row.status === 'installed' && onComputer}
 								<a class="btn-secondary btn-icon" href={`lancommander://game/${row.lancommander_id}`} title={$t('prep_open_launcher')} aria-label={$t('prep_open_launcher')}>
@@ -117,7 +145,7 @@
 					</tr>
 					{#if open === row.game_id && kind}
 						<tr class="game-help">
-							<td colspan="6">
+							<td colspan="8">
 								<div class="help-box">
 									<h3>{$t(`games_help_${kind}_title`, { name: row.name })}</h3>
 									{#if piloteLink && onComputer}
@@ -187,6 +215,8 @@
 	.c-act :global(.btn-primary), .c-act :global(.btn-secondary) { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
 	.btn-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
 	.btn-danger-text { color: var(--danger); }
+	.c-src, .c-share { white-space: nowrap; }
+	.c-src .lan, .c-share .on { color: #8b5cf6; font-weight: 600; }
 
 	.game-help td { background: var(--surface-sunken); padding: 0.3rem 0.7rem 0.8rem; }
 	.help-box { border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 0.75rem 0.9rem; background: var(--glass-bg, transparent); }
@@ -207,16 +237,18 @@
 		.games-wrap { border: 0; overflow: visible; }
 		.games-table, .games-table tbody { display: block; }
 		.games-table thead { display: none; }
-		.game-row { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.6rem; padding: 0.7rem; margin-top: 0.5rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
+		.game-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; padding: 0.7rem; margin-top: 0.5rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
 		.game-row.todo { background: color-mix(in srgb, var(--warning) 6%, transparent); }
 		.game-row.failed { background: color-mix(in srgb, var(--danger) 7%, transparent); }
 		.game-row td, .game-row.todo td, .game-row.failed td { display: block; padding: 0; border: 0; background: none; }
 		.c-name { grid-column: 1; }
 		.c-state { grid-column: 2; grid-row: 1; text-align: right; }
-		.c-tour { grid-column: 1 / -1; }
+		.c-tour, .c-src, .c-share { grid-column: 1 / -1; white-space: normal; }
 		.c-dl { grid-column: 1; text-align: left !important; }
+		.c-dl, .c-inst { white-space: normal; }
+		.c-src.empty, .c-share.empty { display: none; }
 		.c-inst { grid-column: 2; }
-		.c-tour::before, .c-dl::before, .c-inst::before { content: attr(data-l) " : "; color: var(--text-muted); }
+		.c-tour::before, .c-dl::before, .c-inst::before, .c-src::before, .c-share::before { content: attr(data-l) " : "; color: var(--text-muted); }
 		.c-act { grid-column: 1 / -1; text-align: left; }
 		.game-help { display: block; }
 		.game-help td { display: block; border: 1px solid var(--glass-border); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
