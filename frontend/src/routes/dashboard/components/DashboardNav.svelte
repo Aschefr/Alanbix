@@ -1,6 +1,6 @@
 <script>
 	// The menu of the dashboard on a computer: pages, unread badges, and the entries that only show
-	// in some cases (preparation and launcher when the LAN is linked to LANCommander, administration).
+	// in some cases ("My games" when the LAN is linked to LANCommander, administration).
 	// The layout owns the data and the badge animations; this file only draws them.
 	import { page } from '$app/stores';
 	import { api } from '$lib/api';
@@ -11,7 +11,6 @@
 
 	export let user = { is_admin: false };
 	export let preparationEnabled = false;
-	export let launcherLink = '';
 	export let notifBounce = false;
 	export let pmBounce = false;
 	export let aiBounce = false;
@@ -31,15 +30,9 @@
 		<span class="label">{$t('nav_tournaments')}</span>
 	</a>
 	{#if preparationEnabled}
-		<a href="/dashboard/preparation" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/preparation')}>
-			<span class="icon"><Icon name="check-circle" size={19} /></span>
-			<span class="label">{$t('nav_preparation')}</span>
-		</a>
-	{/if}
-	{#if launcherLink}
-		<a href={launcherLink} class="nav-item" title={$t('nav_launcher_title')}>
+		<a href="/dashboard/games" class="nav-item" class:active={$page.url.pathname.startsWith('/dashboard/games')}>
 			<span class="icon"><Icon name="gamepad" size={19} /></span>
-			<span class="label">{$t('nav_launcher')}</span>
+			<span class="label">{$t('nav_preparation')}</span>
 		</a>
 	{/if}
 	<a href="/dashboard/players" class="nav-item pm-nav" class:active={$page.url.pathname.startsWith('/dashboard/players')}>

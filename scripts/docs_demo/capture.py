@@ -242,7 +242,7 @@ def run(s):
     if not s.only or s.only & LC_SHOTS:
         lancommander_on(s.base)
         try:
-            s.shot("lancommander_preparation", "/dashboard/preparation")
+            s.shot("lancommander_preparation", "/dashboard/games")
             s.shot("lancommander_join", "/dashboard")
             s.shot("lancommander_settings", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gs-services"), viewport=tall, wait=2500,
                    then=lambda p: (p.get_by_text("Vérifier le lien" if fr else "Check the link").first.click(), p.wait_for_timeout(2500),
@@ -252,7 +252,7 @@ def run(s):
             # By its dot: the arrow key would first walk through every running tournament of the bracket view
             s.shot("spectator_matches", "/spectator", user="Admin", wait=2500,
                    then=lambda p: (p.keyboard.press("Space"), p.locator(".nav-dot").nth(4).click(), p.wait_for_timeout(900)))
-            s.shot("mobile_lancommander_preparation", "/dashboard/preparation", viewport=PHONE)
+            s.shot("mobile_lancommander_preparation", "/dashboard/games", viewport=PHONE)
         finally:
             lancommander_off(s.base)
 

@@ -19,11 +19,11 @@
 	import { initMobileViewport } from '$lib/mobileViewport';
 
 	let user = { username: '...', is_admin: false };
-	// The menu shows "Preparation" only when the LAN is linked to a LANCommander server
+	// The menu shows "My games" only when the LAN is linked to a LANCommander server
 	let preparationEnabled = false;
-	// phone top bar: the "More" menu (information, preparation, theme, settings)
+	// phone top bar: the "More" menu (information, my games, theme, settings)
 	let moreOpen = false;
-	$: moreActive = ['/dashboard/info', '/dashboard/preparation', '/dashboard/settings'].some(p => $page.url.pathname.startsWith(p));
+	$: moreActive = ['/dashboard/info', '/dashboard/games', '/dashboard/settings'].some(p => $page.url.pathname.startsWith(p));
 	$: $page.url.pathname, (moreOpen = false);
 	function closeMoreOutside(node) {
 		const onDown = (e) => { if (moreOpen && !node.contains(e.target)) moreOpen = false; };
@@ -32,17 +32,10 @@
 		document.addEventListener('keydown', onKey);
 		return { destroy() { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey); } };
 	}
-	// Once Alanbix Pilote has set this player up, the menu opens the game launcher. A link can only
-	// name a game, so it opens the launcher on one of the player's games. Not on a phone: no launcher there.
-	let launcherLink = '';
 	async function refreshPreparation() {
 		try {
-			const prep = await api.get('/lancommander/me');
-			preparationEnabled = !!prep.enabled;
-			const game = (prep.games || []).find(g => g.lancommander_id);
-			const onComputer = !/Android|iPhone|iPad/i.test(navigator.userAgent);
-			launcherLink = prep.account && game && onComputer ? `lancommander://game/${game.lancommander_id}` : '';
-		} catch { preparationEnabled = false; launcherLink = ''; }
+			preparationEnabled = !!(await api.get('/lancommander/me')).enabled;
+		} catch { preparationEnabled = false; }
 	}
 	let loading = true;
 	let connectionError = '';
@@ -610,8 +603,8 @@
 							<Icon name="clipboard" size={18} /> {$t('mobile_top_info_title')}
 						</a>
 						{#if preparationEnabled}
-							<a role="menuitem" href="/dashboard/preparation" class:active={$page.url.pathname.startsWith('/dashboard/preparation')} on:click={() => (moreOpen = false)}>
-								<Icon name="check-circle" size={18} /> {$t('nav_preparation')}
+							<a role="menuitem" href="/dashboard/games" class:active={$page.url.pathname.startsWith('/dashboard/games')} on:click={() => (moreOpen = false)}>
+								<Icon name="gamepad" size={18} /> {$t('nav_preparation')}
 							</a>
 						{/if}
 						<button type="button" role="menuitem" on:click={() => { toggleTheme($themeStore.theme); moreOpen = false; }}>
@@ -639,7 +632,7 @@
 			</div>
 		</div>
 
-		<DashboardNav {user} {preparationEnabled} {launcherLink} {notifBounce} {pmBounce} {aiBounce} />
+		<DashboardNav {user} {preparationEnabled} {notifBounce} {pmBounce} {aiBounce} />
 
 		<div class="nav-footer">
 			{#if user.is_admin && iaInstances.filter(i => i.enabled !== false).length > 0}

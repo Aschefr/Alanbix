@@ -9,6 +9,7 @@ and tells each player what is left to do. Off until an administrator gives the s
 - A game of Alanbix is tied to its LANCommander game (games.lancommander_id).
 - LANCommander reports installs through a signed webhook.
 """
+import asyncio
 import datetime
 import hashlib
 import hmac
@@ -16,6 +17,7 @@ import logging
 import re
 import secrets
 import string
+import time
 from typing import List, Optional
 
 import httpx
@@ -163,6 +165,31 @@ async def list_games(url: str, token: str) -> List[dict]:
     )
 
 
+_sizes: dict = {}  # LANCommander game id -> (when read, sizes or None)
+SIZES_TTL = 600
+
+
+async def game_sizes(url: str, token: str, lc_ids: List[str]) -> dict:
+    """Download and installed size of each game's latest archive, read from LANCommander (kept 10 minutes).
+    A game LANCommander has no archive for, or could not answer about, gets None."""
+    now = time.monotonic()
+
+    async def one(lc_id: str):
+        game = _json(await _call("GET", url, f"/api/Games/{lc_id}", token), dict)
+        archives = [a for a in game.get("archives") or [] if isinstance(a, dict)]
+        if not archives:
+            return None
+        latest = max(archives, key=lambda a: str(a.get("createdOn") or ""))
+        return {"download": int(latest.get("compressedSize") or 0), "installed": int(latest.get("uncompressedSize") or 0),
+                "archive": str(latest.get("id") or "").lower() or None}
+
+    wanted = [i for i in lc_ids if i not in _sizes or now - _sizes[i][0] > SIZES_TTL]
+    for lc_id, found in zip(wanted, await asyncio.gather(*(one(i) for i in wanted), return_exceptions=True)):
+        if not isinstance(found, BaseException):
+            _sizes[lc_id] = (now, found)
+    return {i: _sizes[i][1] if i in _sizes else None for i in lc_ids}
+
+
 async def add_to_library(url: str, token: str, lc_game_id: str) -> None:
     await _call("POST", url, f"/api/Library/AddToLibrary/{lc_game_id}", token)
 
@@ -284,6 +311,31 @@ def needed_games(db: Session, user: models.User) -> List[dict]:
         })
         entry["tournaments"].append(tournament.name)
     return list(games.values())
+
+
+def finished_games(db: Session, user: models.User) -> dict:
+    """Games of the finished tournaments the player was in: game id -> the tournaments' names."""
+    solo = db.query(models.TournamentParticipant.tournament_id).filter(
+        models.TournamentParticipant.user_id == user.id)
+    in_team = db.query(models.TournamentTeam.tournament_id).join(models.TournamentTeamMember).filter(
+        models.TournamentTeamMember.user_id == user.id)
+    tournaments = visible_tournaments(db).filter(
+        models.Tournament.status.in_(("DONE", "CLOSED")),
+        models.Tournament.game_id.isnot(None),
+        models.Tournament.id.in_(solo.union(in_team)),
+    ).order_by(models.Tournament.id).all()
+    games: dict = {}
+    for tournament in tournaments:
+        games.setdefault(tournament.game_id, []).append(tournament.name)
+    return games
+
+
+def lan_games(db: Session) -> List[models.Game]:
+    """Every game of the LAN that LANCommander hands out, except one only hidden tournaments use (a surprise)."""
+    in_any = {i for (i,) in db.query(models.Tournament.game_id).filter(models.Tournament.game_id.isnot(None))}
+    in_visible = {i for (i,) in visible_tournaments(db).with_entities(models.Tournament.game_id)}
+    games = db.query(models.Game).filter(models.Game.lancommander_id.isnot(None), models.Game.lancommander_id != "")         .order_by(models.Game.name).all()
+    return [g for g in games if g.id in in_visible or g.id not in in_any]
 
 
 def needed_games_by_player(db: Session) -> dict:
