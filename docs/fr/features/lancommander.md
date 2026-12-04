@@ -293,6 +293,8 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 
 **La place.** Les copies passent en premier : quand la place manque pour un jeu, Alanbix Pilote retire d'abord des copies (les plus anciennes), et la page « Mes jeux » affiche « Retiré (place) ». Une nouvelle copie n'est gardée que s'il reste ensuite au moins 10 % du disque libre (1 Go au minimum).
 
+**Les PC en Wi-Fi.** Un PC relié à la LAN par le Wi-Fi prend les jeux des autres PC mais ne partage pas les siens : le serveur, sur un câble, envoie un jeu bien plus vite (5 à 10 Mo/s mesurés en Wi-Fi 2,4 GHz). La fenêtre Alanbix Pilote le dit sous la case, et le partage démarre seul dès qu'un câble réseau est branché.
+
 ### Le niveau de partage choisi par l'organisateur
 
 Dans **Administration → LANCommander**, bloc **Partage des jeux entre PC**, l'organisateur choisit jusqu'où va le partage :

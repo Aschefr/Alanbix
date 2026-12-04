@@ -158,6 +158,7 @@
     "share_on": "Partage en cours : {0} copie(s), {1}. Envoyées {2} fois, {3} en cours. Laissez cette fenêtre ouverte.",
     "share_needs_network": "Le partage passe par l'étape réseau (pare-feu) : relancez Alanbix Pilote et acceptez les réglages réseau.",
     "share_blocked": "Le pare-feu de Windows bloque Windows PowerShell (une réponse « Annuler » à sa question) : les autres PC ne peuvent pas prendre vos jeux. Relancez Alanbix Pilote et acceptez les réglages réseau pour lever ce blocage.",
+    "share_wifi": "Ce PC est en Wi-Fi : il prend les jeux des autres PC mais ne partage pas les siens, le serveur va bien plus vite qu'un PC en Wi-Fi. Branchez un câble réseau pour partager.",
     "game_from_peer": "· depuis le PC de {0}",
     "free_copies": "Copies partagées avec la LAN · {0} jeu(x) · {1}",
     "log_copies_removed": "Copies partagées retirées : {0}"
@@ -321,6 +322,7 @@
     "share_on": "Sharing: {0} copy(ies), {1}. Sent {2} times, {3} going on. Keep this window open.",
     "share_needs_network": "Sharing goes through the network step (firewall): start Alanbix Pilote again and accept the network settings.",
     "share_blocked": "Windows' firewall blocks Windows PowerShell (a \"Cancel\" to its question): the other PCs cannot take your games. Start Alanbix Pilote again and accept the network settings to lift it.",
+    "share_wifi": "This PC is on Wi-Fi: it takes games from the other PCs but does not share its own, the server is far faster than a PC on Wi-Fi. Plug in a network cable to share.",
     "game_from_peer": "· from {0}'s PC",
     "free_copies": "Copies shared with the LAN · {0} game(s) · {1}",
     "log_copies_removed": "Shared copies removed: {0}"
@@ -484,6 +486,7 @@
     "share_on": "Compartiendo: {0} copia(s), {1}. Enviadas {2} veces, {3} en curso. Deje esta ventana abierta.",
     "share_needs_network": "Compartir pasa por el paso de red (cortafuegos): vuelva a abrir Alanbix Pilote y acepte los ajustes de red.",
     "share_blocked": "El cortafuegos de Windows bloquea Windows PowerShell (una respuesta «Cancelar» a su pregunta): los demás PC no pueden tomar sus juegos. Vuelva a abrir Alanbix Pilote y acepte los ajustes de red para quitar el bloqueo.",
+    "share_wifi": "Este PC está en Wi-Fi: recibe los juegos de los otros PC pero no comparte los suyos, el servidor es mucho más rápido que un PC en Wi-Fi. Conecte un cable de red para compartir.",
     "game_from_peer": "· desde el PC de {0}",
     "free_copies": "Copias compartidas con la LAN · {0} juego(s) · {1}",
     "log_copies_removed": "Copias compartidas eliminadas: {0}"

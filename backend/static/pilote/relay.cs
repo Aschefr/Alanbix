@@ -225,6 +225,20 @@ namespace AlanbixPilote
             return null;
         }
 
+        // Whether this address is a Wi-Fi card's. A PC on Wi-Fi does not share its copies: the server, on a cable,
+        // sends a game far faster than it could (5 to 10 MB/s measured on 2.4 GHz)
+        public static bool Wireless(string ip)
+        {
+            try
+            {
+                foreach (var card in NetworkInterface.GetAllNetworkInterfaces())
+                    foreach (var a in card.GetIPProperties().UnicastAddresses)
+                        if (a.Address.ToString() == ip) return card.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
+            }
+            catch { }
+            return false;
+        }
+
         // ------------------------------------------------------------------ launcher side
         public static int StartLauncher()
         {

@@ -1503,6 +1503,8 @@ $S.Share = -not (Test-Path -LiteralPath $ShareMark)
 $script:CopyCount = 0
 $script:ShareAllowed = $false
 $script:ShareBlocked = $false
+$script:ShareIp = $null
+$script:ShareWifi = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
     # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share
@@ -1523,16 +1525,21 @@ function Update-Sharing {
         $script:ShareBlocked = -not $ShareOn -and @(Get-PowerShellBlocks $rules).Count -gt 0
         $script:ShareAllowed = $ShareOn -or (-not $script:ShareBlocked -and (Test-ShareRule $rules))
         $script:CopyCount = @([AlanbixPilote.Relay]::Games()).Count
+        # The card that leads to the LAN's server, looked at again as cables come and go: on Wi-Fi, this PC takes
+        # the games of the others but does not share its own
+        $script:ShareIp = if ($ShareOn) { $ShareOn } else { [AlanbixPilote.Relay]::LanAddress(([Uri]"$($S.Setup.server_url)").Host) }
+        $script:ShareWifi = -not $ShareOn -and $script:ShareIp -and [AlanbixPilote.Relay]::Wireless($script:ShareIp)
     }
     $relay = [AlanbixPilote.Relay]
-    if ($S.Share -and $script:ShareAllowed -and -not $relay::ShareUrl) {
-        $ip = if ($ShareOn) { $ShareOn } else { $relay::LanAddress(([Uri]"$($S.Setup.server_url)").Host) }
-        if ($ip) { [void]$relay::StartSharing("http://$($ip):$($relay::SharePort)", $(if ($ShareOn) { $ShareOn } else { $null })) }
-    } elseif ((-not $S.Share -or -not $script:ShareAllowed) -and $relay::ShareUrl) { $relay::StopSharing() }
+    $serve = $S.Share -and $script:ShareAllowed -and -not $script:ShareWifi -and $script:ShareIp
+    if ($serve -and -not $relay::ShareUrl) {
+        [void]$relay::StartSharing("http://$($script:ShareIp):$($relay::SharePort)", $(if ($ShareOn) { $ShareOn } else { $null }))
+    } elseif (-not $serve -and $relay::ShareUrl) { $relay::StopSharing() }
     $UI.SharePanel.Visibility = 'Visible'
     if ($UI.ShareBox.IsChecked -ne $S.Share) { $UI.ShareBox.IsChecked = $S.Share }
     $UI.ShareNote.Text = if ($script:ShareBlocked) { $T.share_blocked }
         elseif (-not $script:ShareAllowed) { $T.share_needs_network }
+        elseif ($script:ShareWifi) { $T.share_wifi }
         elseif ($relay::ShareUrl) { $T.share_on -f $script:CopyCount, (Get-Size ($relay::CopiesSize())), $relay::Sent, $relay::Sending }
         else { $T.share_off }
 }

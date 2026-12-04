@@ -161,6 +161,31 @@ class Relay:
                 pass
         return None
 
+    @staticmethod
+    def wireless(ip, root='/sys/class/net', address=None):
+        """Whether this address is a Wi-Fi card's. A PC on Wi-Fi does not share its copies: the server, on a cable,
+        sends a game far faster than it could (5 to 10 MB/s measured on 2.4 GHz)."""
+        def card_address(name):
+            import fcntl
+            import struct
+            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                return socket.inet_ntoa(fcntl.ioctl(probe.fileno(), 0x8915, struct.pack('256s', name[:15].encode()))[20:24])
+            finally:
+                probe.close()
+        try:
+            cards = os.listdir(root)
+        except OSError:
+            return False
+        for name in cards:
+            if os.path.isdir(os.path.join(root, name, 'wireless')):
+                try:
+                    if (address or card_address)(name) == ip:
+                        return True
+                except (OSError, ImportError):
+                    pass
+        return False
+
     # ------------------------------------------------------------------ launcher side
     def start_launcher(self):
         with self.gate:
