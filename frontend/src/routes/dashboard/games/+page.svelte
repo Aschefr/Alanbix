@@ -141,7 +141,7 @@
 				</div>
 			</div>
 			{#if games.length > 0 || prep.other_games?.length}
-				<GamesTable {games} otherGames={prep.other_games || []} {sizes} {onComputer} onPilote={platform ? downloadPilote : () => {}} />
+				<GamesTable {games} otherGames={prep.other_games || []} {sizes} {onComputer} piloteLink={!!prep.pilote_link} onPilote={platform ? downloadPilote : () => {}} />
 				{#if games.some(g => g.status === 'unlinked')}
 					<p class="prep-note">{$t('prep_unlinked_hint')}</p>
 				{/if}

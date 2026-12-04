@@ -1,11 +1,13 @@
 <script>
 	// "My games": every game of the LAN that LANCommander hands out, as a table (cards on a phone).
 	// The games of the player's tournaments first, then the others. A button never acts from the web page:
-	// it unfolds, under its row, what the player can do (Alanbix Pilote, or the game launcher).
+	// it unfolds, under its row, what the player can do (Alanbix Pilote, or the game launcher). When the player's
+	// Alanbix Pilote declared its alanbix-pilote:// links, the help starts with a button that opens it on that
+	// action; Alanbix Pilote then asks the player before doing anything.
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 
-	let { games = [], otherGames = [], sizes = {}, onComputer = true, onPilote = () => {} } = $props();
+	let { games = [], otherGames = [], sizes = {}, onComputer = true, piloteLink = false, onPilote = () => {} } = $props();
 
 	let filter = $state('all');
 	let open = $state(null); // game_id whose help shows
@@ -46,6 +48,9 @@
 	function buttonClass(kind, row) { return BUTTON[kind === 'uninstall' ? 'uninstall' : row.mine ? 'mine' : 'other']; }
 
 	function toggle(id) { open = open === id ? null : id; }
+
+	// The only two links Alanbix Pilote accepts
+	function piloteHref(kind, row) { return kind === 'uninstall' ? 'alanbix-pilote://free-space' : `alanbix-pilote://install/${row.lancommander_id}`; }
 </script>
 
 <div class="games-toolbar">
@@ -115,6 +120,14 @@
 							<td colspan="6">
 								<div class="help-box">
 									<h3>{$t(`games_help_${kind}_title`, { name: row.name })}</h3>
+									{#if piloteLink && onComputer}
+										<div class="help-direct">
+											<a class="btn-primary" href={piloteHref(kind, row)}>
+												<Icon name={kind === 'uninstall' ? 'trash' : 'download'} size={14} /> {$t(kind === 'uninstall' ? 'games_pilote_free' : 'games_pilote_install')}
+											</a>
+											<span class="help-note">{$t('games_pilote_asks')}</span>
+										</div>
+									{/if}
 									{#if kind === 'uninstall'}<p>{$t('games_help_uninstall_lead')}</p>{/if}
 									<ol>
 										{#if kind === 'uninstall'}
@@ -182,6 +195,9 @@
 	.help-box p { margin: 0.2rem 0; }
 	.help-box ol { margin: 0.3rem 0 0.5rem 1.1rem; padding: 0; }
 	.help-note { color: var(--text-muted) !important; }
+	.help-direct { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.35rem 0 0.4rem; }
+	.help-direct a { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-size: 0.8rem; padding: 0.4rem 0.8rem; }
+	.help-direct .help-note { font-size: 0.78rem; }
 	.help-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
 	.help-actions a, .help-actions button { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; font-size: 0.78rem; padding: 0.35rem 0.7rem; }
 	.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
