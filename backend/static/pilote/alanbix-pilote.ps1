@@ -51,6 +51,19 @@ if (-not $Texts.ContainsKey($Lang)) { $Lang = (Get-Culture).TwoLetterISOLanguage
 if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
 $T = $Texts[$Lang]
 
+# The inbound Block rules Windows keeps on Windows PowerShell, which this script runs in: a "Cancel" on the
+# firewall's question about it once left them, and they win over the sharing rule. Read in the registry:
+# quick, and allowed without administrator rights.
+function Get-PowerShellBlocks {
+    $rules = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' -ErrorAction SilentlyContinue
+    if (-not $rules) { return @() }
+    @($rules.PSObject.Properties | Where-Object {
+        $rule = "|$($_.Value)|"
+        $rule -match '\|Action=Block\|' -and $rule -match '\|Active=TRUE\|' -and $rule -match '\|Dir=In\|' -and
+            $rule -match '\|App=[^|]*\WindowsPowerShell\v1\.0\powershell\.exe\|'
+    } | ForEach-Object Name)
+}
+
 # ================================================================== the network part (administrator)
 if ($NetworkTask) {
     $FirewallGroup = 'Alanbix Pilote'
@@ -147,6 +160,14 @@ if ($NetworkTask) {
         if (-not (Get-NetFirewallRule -DisplayName "$FirewallGroup - partage" -ErrorAction SilentlyContinue)) {
             Invoke-System ($T.log_fw_share -f $SharePort) {
                 New-NetFirewallRule -DisplayName "$FirewallGroup - partage" -Group $FirewallGroup -Direction Inbound -Protocol TCP -LocalPort $SharePort -RemoteAddress LocalSubnet -Action Allow -Profile Private, Domain | Out-Null
+            }
+        }
+        # A Block rule on PowerShell would still keep the other PCs out: off for the LAN, back on at the cleaning
+        $blocking = @(Get-PowerShellBlocks)
+        if ($blocking.Count) {
+            Invoke-System ($T.log_fw_unblock_ps -f $blocking.Count) {
+                Disable-NetFirewallRule -Name $blocking
+                Add-ToState 'DisabledBlockRules' $blocking
             }
         }
     }
@@ -1465,20 +1486,25 @@ $ShareMark = Join-Path $PiloteHome 'share.off'
 $S.Share = -not (Test-Path -LiteralPath $ShareMark)
 $script:CopyCount = 0
 $script:ShareAllowed = $false
+$script:ShareBlocked = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
     if (($script:Tick % 16) -eq 1) {
-        $script:ShareAllowed = $ShareOn -or [bool](Get-NetFirewallRule -DisplayName 'Alanbix Pilote - partage' -ErrorAction SilentlyContinue)
+        # The LAN side never listens before the network step made its firewall rule, nor while a Block rule on
+        # PowerShell keeps the other PCs out: Windows would only ask its question, and the copies serve no one
+        $script:ShareBlocked = -not $ShareOn -and @(Get-PowerShellBlocks).Count -gt 0
+        $script:ShareAllowed = $ShareOn -or (-not $script:ShareBlocked -and [bool](Get-NetFirewallRule -DisplayName 'Alanbix Pilote - partage' -ErrorAction SilentlyContinue))
         $script:CopyCount = @([AlanbixPilote.Relay]::Games()).Count
     }
     $relay = [AlanbixPilote.Relay]
     if ($S.Share -and $script:ShareAllowed -and -not $relay::ShareUrl) {
         $ip = if ($ShareOn) { $ShareOn } else { $relay::LanAddress(([Uri]"$($S.Setup.server_url)").Host) }
         if ($ip) { [void]$relay::StartSharing("http://$($ip):$($relay::SharePort)", $(if ($ShareOn) { $ShareOn } else { $null })) }
-    } elseif (-not $S.Share -and $relay::ShareUrl) { $relay::StopSharing() }
+    } elseif ((-not $S.Share -or -not $script:ShareAllowed) -and $relay::ShareUrl) { $relay::StopSharing() }
     $UI.SharePanel.Visibility = 'Visible'
     if ($UI.ShareBox.IsChecked -ne $S.Share) { $UI.ShareBox.IsChecked = $S.Share }
-    $UI.ShareNote.Text = if (-not $script:ShareAllowed) { $T.share_needs_network }
+    $UI.ShareNote.Text = if ($script:ShareBlocked) { $T.share_blocked }
+        elseif (-not $script:ShareAllowed) { $T.share_needs_network }
         elseif ($relay::ShareUrl) { $T.share_on -f $script:CopyCount, (Get-Size ($relay::CopiesSize())), $relay::Sent, $relay::Sending }
         else { $T.share_off }
 }
