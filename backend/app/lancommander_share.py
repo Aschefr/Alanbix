@@ -194,6 +194,13 @@ def finish(db: Session, user_id: int, tid: str, ok: bool, reason: str) -> Option
     return {"game": game, "source": source, "holders_changed": changed}
 
 
+def forget_sharing_pcs() -> bool:
+    """The organisers turned sharing off: no PC is offered any more. Returns whether some PC was."""
+    had = bool(_online)
+    _online.clear()
+    return had
+
+
 def set_state(db: Session, user_id: int, data: dict) -> bool:
     """What this PC's Alanbix Pilote keeps and shares now, and the room on its games disk.
     Returns whether the set of sharing PCs changed (every player's page then shows new counts)."""

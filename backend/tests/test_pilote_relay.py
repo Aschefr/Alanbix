@@ -96,3 +96,19 @@ def test_a_copy_cut_halfway_is_not_reported_as_a_bad_copy(tmp_path, case):
         relay.stop_launcher()
         peer.shutdown()
         peer.server_close()
+
+
+def test_an_open_window_hears_that_sharing_was_turned_off_and_on_again(tmp_path):
+    calls = []
+    answers = {"state": {"ok": True, "sharing": False}}
+    relay = _relay(calls, answers)["RELAY"]
+    relay.setup("http://127.0.0.1:9", "token", str(tmp_path / "copies"))
+    assert relay.allowed
+    relay.send_state(wait=True)        # the window's word to Alanbix every two minutes
+    assert relay.allowed is False      # it stops serving and hides its box
+    answers["state"] = {"ok": True, "sharing": True}
+    relay.send_state(wait=True)
+    assert relay.allowed is True
+    answers["state"] = {}              # an Alanbix that says nothing about it changes nothing
+    relay.send_state(wait=True)
+    assert relay.allowed is True

@@ -356,6 +356,7 @@ class Pilote:
 
     def set_relay(self, setup):
         RELAY.setup(setup['server_url'], setup['report_token'], self.copies_dir())
+        RELAY.allowed = setup.get('sharing') is not False
         self.relay_set = True
 
     def set_server_address(self, address):
@@ -1636,10 +1637,16 @@ def run_window(app):
     def update_sharing():
         if not app.relay_set:
             return
-        if (app.setup or {}).get('sharing') is False:
-            # The organisers turned game sharing between PCs off: nothing offered, nothing served
+        # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share
+        if ui['tick'] % 800 == 400:
+            RELAY.send_state()
+        if not RELAY.allowed:
+            # The organisers turned game sharing between PCs off (before this window opened, or since): nothing
+            # offered, nothing served, and the copies kept for the others give their room back (the box is hidden)
             if RELAY.share_url:
                 RELAY.stop_sharing()
+                RELAY.drop_all('freed')
+                ui['copies'] = 0
             set_visible(share_panel, False)
             return
         if ui['tick'] % 20 == 1:

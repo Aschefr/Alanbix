@@ -488,6 +488,7 @@ $Work = {
     function Get-CopiesDir { $dir = @(Get-GamesDirs)[0]; if ($dir) { Join-Path $dir '.alanbix-partage' } }
     function Set-Relay($Setup) {
         [AlanbixPilote.Relay]::Setup("$($Setup.server_url)", $S.AlanbixUrl, "$($Setup.report_token)", (Get-CopiesDir))
+        [AlanbixPilote.Relay]::Allowed = $Setup.sharing -ne $false
         $S.RelaySet = $true
     }
     # The launcher's server address: the relay on this PC while it installs, then the LAN's server again
@@ -1504,9 +1505,14 @@ $script:ShareAllowed = $false
 $script:ShareBlocked = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
-    if ($S.Setup -and $S.Setup.sharing -eq $false) {
-        # The organisers turned game sharing between PCs off: nothing offered, nothing served
-        if ([AlanbixPilote.Relay]::ShareUrl) { [AlanbixPilote.Relay]::StopSharing() }
+    # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share
+    if (($script:Tick % 1000) -eq 500) { [AlanbixPilote.Relay]::SendState($null, $null) }
+    if (-not [AlanbixPilote.Relay]::Allowed) {
+        # The organisers turned game sharing between PCs off (before this window opened, or since): nothing offered,
+        # nothing served, and the copies kept for the others give their room back (the box to drop them is hidden)
+        if ([AlanbixPilote.Relay]::ShareUrl) {
+            [AlanbixPilote.Relay]::StopSharing(); [void][AlanbixPilote.Relay]::DropAll('freed'); $script:CopyCount = 0
+        }
         $UI.SharePanel.Visibility = 'Collapsed'
         return
     }

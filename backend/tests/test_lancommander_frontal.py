@@ -172,3 +172,24 @@ def test_the_caddy_lines_send_only_game_downloads_to_alanbix(client):
     assert "forward_auth @download http://10.0.0.2:41481" in text
     assert "uri /lancommander/frontal/check" in text and "method GET" in text
     assert "reverse_proxy " in text
+
+
+def test_sharing_turned_off_during_the_lan_reaches_the_open_pilote_windows(client, db_session, server, answering):
+    tokens = _lan(client, db_session, server)
+    _source(client, tokens["Player1"])
+    _sharing(client, tokens["Player1"], "10.0.0.11")
+    assert frontal.share._online
+    state = {"token": tokens["Player1"], "url": "http://10.0.0.11:47200", "copies": []}
+    assert client.post("/lancommander/share/state", json=state).json()["sharing"] is True
+    client.put("/lancommander/frontal", json={"mode": "off"})
+    # nobody is offered from that moment, before the windows hear of it
+    assert not frontal.share._online
+    player2 = db_session.query(models.User).filter(models.User.username == "Player2").first()
+    assert frontal.share.page_view(db_session, player2.id)["holders"] == {}   # "Mes jeux" no longer counts it
+    # their next word to Alanbix tells them: they stop serving and drop their copies
+    assert client.post("/lancommander/share/state", json=state).json()["sharing"] is False
+    assert not frontal.share._online
+    # on again: the windows start serving again at their next word
+    client.put("/lancommander/frontal", json={"mode": "verified"})
+    assert client.post("/lancommander/share/state", json=state).json()["sharing"] is True
+    assert frontal.share._online
