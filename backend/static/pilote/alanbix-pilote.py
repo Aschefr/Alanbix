@@ -1636,6 +1636,12 @@ def run_window(app):
     def update_sharing():
         if not app.relay_set:
             return
+        if (app.setup or {}).get('sharing') is False:
+            # The organisers turned game sharing between PCs off: nothing offered, nothing served
+            if RELAY.share_url:
+                RELAY.stop_sharing()
+            set_visible(share_panel, False)
+            return
         if ui['tick'] % 20 == 1:
             ui['share_ok'], ui['copies'] = bool(ARGS.share_on) or app.share_allowed(), len(RELAY.games())
             ui['copies_size'] = RELAY.copies_size() if ui['copies'] else 0
