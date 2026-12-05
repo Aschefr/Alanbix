@@ -520,6 +520,20 @@ def _busy_players(db: Session) -> set:
     return busy
 
 
+def playing_players(db: Session) -> set:
+    """The players of the matches that have a working server (given by Alanbix or by hand) and are not played
+    yet: they are playing, or about to. Their PC pauses its game sharing meanwhile (lancommander_share.py). A
+    match without a server says nothing: in a championship every match is "ready" from the start."""
+    stale = {row.id for row in stale_rows(db)}
+    playing = set()
+    for row in db.query(models.LanCommanderMatchServer).filter(models.LanCommanderMatchServer.status != "failed"):
+        if row.id in stale:
+            continue
+        tournament = db.query(models.Tournament).filter(models.Tournament.id == row.tournament_id).first()
+        playing |= set(match_facts(db, tournament, find_match(tournament, (row.section, row.round, row.number)))["user_ids"])
+    return playing
+
+
 async def reconcile(db: Session) -> dict:
     """Frees the servers of finished matches, and gives one to each ready match of the games set to do so
     by themselves. Returns {changed, launched: the rows of the servers just given}."""

@@ -68,7 +68,9 @@ async def source(data: dict, background: BackgroundTasks, db: Session = Depends(
 async def ticket(data: dict, db: Session = Depends(database.get_db)):
     """Asked by the relay that is to send its copy: may it, to whoever shows this ticket?"""
     user_id = _pilote(data)
-    if not share.check_ticket(user_id, str(data.get("ticket") or ""), str(data.get("game") or "").lower()):
+    # A ticket handed out just before its player's match began: that PC sends nothing during the match
+    if user_id in share.paused(db) or not share.check_ticket(user_id, str(data.get("ticket") or ""),
+                                                             str(data.get("game") or "").lower()):
         raise HTTPException(status_code=403, detail={"code": "share_ticket_refused"})
     return {"ok": True}
 
@@ -99,5 +101,6 @@ async def state(data: dict, db: Session = Depends(database.get_db)):
     await _notify(db, user_id)
     if changed:
         await _changed()
-    # Alanbix Pilote's open windows hear from it here when the organisers turn sharing off, or on again
-    return {"ok": True, "sharing": lc.get_config(db)["share_mode"] != "off"}
+    # Alanbix Pilote's open windows hear from it here when the organisers turn sharing off, or on again, and when
+    # their player's match begins or ends: no sending meanwhile (the tracker offers that PC to no one)
+    return {"ok": True, "sharing": lc.get_config(db)["share_mode"] != "off", "paused": user_id in share.paused(db)}

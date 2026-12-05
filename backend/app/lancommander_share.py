@@ -9,6 +9,8 @@ server. Alanbix is the tracker:
 - it hands out at most MAX_UPLOADS transfers per PC at a time, never a PC that sent a bad copy, and never, to a PC
   that asks again for the same game, the PC its last try was taking it from (the launcher retries on its own
   before the failed try is reported);
+- it hands out no PC whose player is in a match (a precaution, nothing was measured: sending a game takes the PC's
+  network and disk while its player plays); their Alanbix Pilote hears it and cuts what it was sending;
 - it computes once, from the server, the SHA-256 of each game's archive: a relay withholds the last part of a
   copy taken from a PC until its hash matches;
 - a PC serves a copy only to whoever shows a ticket Alanbix handed out for it, short-lived and used once.
@@ -128,12 +130,19 @@ def _sending(user_id: int) -> int:
     return sum(1 for t in _live_transfers().values() if t["source"] == user_id)
 
 
+def paused(db: Session) -> set:
+    """The players whose PC does not share for now: they are in a match (a server was given to it)."""
+    from .lancommander_servers import playing_players   # that module talks to LANCommander's servers: loaded late
+    return playing_players(db)
+
+
 def holders(db: Session, game: str, sha256: Optional[str] = None) -> list:
     """The PCs sharing a copy of this game right now (with the right hash, when it is known)."""
     rows = db.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.lc_game_id == game,
                                                     models.LanCommanderCopy.shared == True)  # noqa: E712
+    playing = paused(db)
     return [row for row in rows if row.user_id in _online and (game, row.user_id) not in _refused
-            and (sha256 is None or row.sha256 == sha256)]
+            and row.user_id not in playing and (sha256 is None or row.sha256 == sha256)]
 
 
 def pick_source(db: Session, user_id: int, game: str, ref: Optional[dict]) -> dict:
@@ -254,7 +263,9 @@ def page_view(db: Session, user_id: int) -> dict:
             "shared": bool(row.shared), "size": row.size or 0, "uploads": row.uploads or 0, "dropped": row.dropped or "",
         }
     counts: dict = {}
+    playing = paused(db)
     for row in db.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.shared == True):  # noqa: E712
-        if row.user_id in _online and row.user_id != user_id and (row.lc_game_id, row.user_id) not in _refused:
+        if (row.user_id in _online and row.user_id != user_id and (row.lc_game_id, row.user_id) not in _refused
+                and row.user_id not in playing):
             counts[row.lc_game_id] = counts.get(row.lc_game_id, 0) + 1
-    return {"copies": copies, "holders": counts, "sharing": user_id in _online}
+    return {"copies": copies, "holders": counts, "sharing": user_id in _online, "paused": user_id in playing}

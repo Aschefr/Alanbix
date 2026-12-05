@@ -114,6 +114,48 @@ def test_an_open_window_hears_that_sharing_was_turned_off_and_on_again(tmp_path)
     assert relay.allowed is True
 
 
+def test_during_its_players_match_a_pc_stops_sending_and_shares_again_after(tmp_path):
+    import socket
+    calls = []
+    answers = {"state": {"ok": True, "sharing": True, "paused": True}, "ticket": {"ok": True}}
+    relay = _relay(calls, answers)["RELAY"]
+    copies = tmp_path / "copies"
+    copies.mkdir()
+    (copies / (GAME + ".zip")).write_bytes(GOOD)
+    relay.setup("http://127.0.0.1:9", "token", str(copies))
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        relay.SHARE_PORT = probe.getsockname()[1]
+    assert relay.start_sharing("http://127.0.0.1:%d" % relay.SHARE_PORT, "127.0.0.1")
+    relay.send_state(wait=True)        # Alanbix says the player's match began
+    assert relay.paused is True
+
+    def fetch():
+        request = urllib.request.Request("http://127.0.0.1:%d/archives/%s" % (relay.SHARE_PORT, GAME),
+                                         headers={"X-Alanbix-Ticket": "ticket"})
+        got = b""
+        try:
+            with urllib.request.urlopen(request, timeout=10) as answer:
+                while True:
+                    block = answer.read(1 << 16)
+                    if not block:
+                        break
+                    got += block
+        except (OSError, http.client.HTTPException):
+            pass
+        return got
+
+    try:
+        # A send asked during the match stops at once: the other PC sees a copy cut short and goes elsewhere
+        assert len(fetch()) < SIZE and relay.sent == 0
+        answers["state"] = {"ok": True, "sharing": True}   # the match is over (an older Alanbix says nothing: no pause)
+        relay.send_state(wait=True)
+        assert relay.paused is False
+        assert fetch() == GOOD and relay.sent == 1
+    finally:
+        relay.stop_sharing()
+
+
 def test_a_pc_on_wifi_does_not_share_its_copies(tmp_path):
     relay = _relay([], {})["RELAY"]
     for card in ("eth0", "wlan0"):
