@@ -295,6 +295,10 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 
 **Les PC en Wi-Fi.** Un PC relié à la LAN par le Wi-Fi prend les jeux des autres PC mais ne partage pas les siens : le serveur, sur un câble, envoie un jeu bien plus vite (5 à 10 Mo/s mesurés en Wi-Fi 2,4 GHz). La fenêtre Alanbix Pilote le dit sous la case, et le partage démarre seul dès qu'un câble réseau est branché.
 
+**Garder la fenêtre ouverte.** Un PC ne partage que tant que sa fenêtre Alanbix Pilote est ouverte. Une fois les jeux prêts, au moment où l'on ferme d'habitude la fenêtre, une ligne sous la case le rappelle : on peut la réduire, et la laisser ouverte permet aux autres joueurs d'installer leurs jeux plus vite (rien n'est dit quand le PC ne partage pas : case décochée, partage désactivé par l'organisateur, Wi-Fi). **Ouvrir le lanceur** réduit alors la fenêtre au lieu de la fermer. La fermer pendant que le PC garde des copies demande d'abord, dans la fenêtre, de choisir entre **Réduire** (le choix par défaut) et **Fermer**. Une seconde demande de fermeture passe sans question : une fermeture de session n'est jamais retenue, et le nettoyage, qui retire les copies, non plus.
+
+**Pendant un match du joueur.** Dès qu'un serveur est donné à un match du joueur (par Alanbix ou à la main dans la Régie), Alanbix ne propose plus son PC aux autres et refuse les tickets donnés juste avant. Sa fenêtre Alanbix Pilote l'apprend en deux minutes au plus : elle coupe l'envoi en cours, que l'autre PC reprend ailleurs (une copie coupée ne compte pas comme abîmée), et affiche « Partage en pause pendant votre match ». Le partage reprend une fois le score saisi ; pendant la pause, la fenêtre demande à Alanbix toutes les trente secondes. Un match sans serveur ne met rien en pause : Alanbix ne sait pas quand il se joue (en championnat, tous les matchs sont prêts dès le départ). C'est une précaution : l'effet d'un envoi sur la partie en cours (réseau, disque) n'a pas été mesuré.
+
 ### Le niveau de partage choisi par l'organisateur
 
 Dans **Administration → LANCommander**, bloc **Partage des jeux entre PC**, l'organisateur choisit jusqu'où va le partage :

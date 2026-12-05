@@ -88,6 +88,50 @@ def test_a_pc_that_shares_is_offered_with_a_ticket_that_works_once(client, db_se
     assert client.get("/lancommander/me").json()["share"]["copies"][GAME_A]["uploads"] == 1
 
 
+def test_a_pc_whose_player_is_in_a_match_sends_nothing_until_the_match_is_played(client, db_session, server):
+    from app import lancommander_servers as servers
+    from test_lancommander_servers import _running_cup, _score
+    tokens = _lan(client, db_session, server)
+    _source(client, tokens["Player1"])          # starts the hash
+    _sharing(client, tokens["Player1"], "10.0.0.11")
+    early = _source(client, tokens["Player2"])
+    assert early["peer"]["name"] == "Player1"
+    # Player1's match gets a server (an address given by hand): Player1 plays, or is about to
+    cup = _running_cup(db_session, players=("Player1", "Player4"), name="Duel")
+    db_session.add(models.LanCommanderMatchServer(tournament_id=cup.id, section=1, round=1, number=1,
+                                                  players=servers._signature(cup.bracket[0]), lc_server_id=None, name="",
+                                                  host="10.0.0.50", port=27960, label="x", status="running"))
+    db_session.commit()
+    assert _source(client, tokens["Player3"])["peer"] is None
+    # the ticket handed out just before the match is refused: that PC sends nothing during it
+    ticket = {"game": GAME_A, "ticket": early["peer"]["ticket"], "token": tokens["Player1"]}
+    assert client.post("/lancommander/share/ticket", json=ticket).status_code == 403
+    # its Alanbix Pilote hears it with its state, the player's page too
+    state = {"token": tokens["Player1"], "url": "http://10.0.0.11:47200", "copies": []}
+    assert client.post("/lancommander/share/state", json=state).json()["paused"] is True
+    _as(_player(db_session, "Player1"))
+    assert client.get("/lancommander/me").json()["share"]["paused"] is True
+    _as(_player(db_session, "Player2"))
+    assert GAME_A not in client.get("/lancommander/me").json()["share"]["holders"]
+    # The score is in: Player1 shares again
+    _score(db_session, cup, 1, [3, 1])
+    assert client.post("/lancommander/share/state", json=state).json()["paused"] is False
+    assert _source(client, tokens["Player3"])["peer"]["name"] == "Player1"
+
+
+def test_a_match_whose_server_failed_to_start_does_not_pause_sharing(client, db_session, server):
+    from app import lancommander_servers as servers
+    from test_lancommander_servers import _running_cup
+    tokens = _lan(client, db_session, server)
+    cup = _running_cup(db_session, players=("Player1", "Player4"), name="Duel")
+    db_session.add(models.LanCommanderMatchServer(tournament_id=cup.id, section=1, round=1, number=1,
+                                                  players=servers._signature(cup.bracket[0]), lc_server_id="x", name="",
+                                                  host="h", port=1, label="x", status="failed"))
+    db_session.commit()
+    state = {"token": tokens["Player1"], "url": "http://10.0.0.11:47200", "copies": []}
+    assert client.post("/lancommander/share/state", json=state).json()["paused"] is False
+
+
 def test_a_copy_with_another_hash_is_never_offered(client, db_session, server):
     tokens = _lan(client, db_session, server)
     _source(client, tokens["Player1"])

@@ -37,6 +37,7 @@ class Relay:
         self.sending = 0
         self.error = ''
         self.allowed = True        # the organisers let the PCs share games (Alanbix's last word on it)
+        self.paused = False        # the player is in a match: nothing is sent meanwhile (Alanbix's last word on it)
         self.gate = threading.Lock()
         self.state_gate = threading.Lock()
 
@@ -101,6 +102,8 @@ class Relay:
                 # The organisers may turn sharing off (or on again) while the window is open: Alanbix says so here
                 if isinstance(answer.get('sharing'), bool):
                     self.allowed = answer['sharing']
+                # and when the player's match begins or ends: no PC is sent here meanwhile, and a send under way stops
+                self.paused = answer.get('paused') is True
             except (OSError, ValueError) as error:
                 self.error = str(error)
         if wait:
@@ -441,9 +444,16 @@ class ToPeers(http.server.BaseHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/octet-stream')
                 self.send_header('Content-Length', str(os.fstat(f.fileno()).st_size))
                 self.end_headers()
-                shutil.copyfileobj(f, self.wfile, 1 << 20)
-            RELAY.sent += 1
-            done = True
+                # The player's match began: the send stops, the other PC takes the game from elsewhere (a copy cut
+                # short is not a bad one, see the launcher side)
+                while not RELAY.paused:
+                    chunk = f.read(1 << 20)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                done = f.tell() == os.fstat(f.fileno()).st_size
+            if done:
+                RELAY.sent += 1
         except OSError:
             done = False
         finally:

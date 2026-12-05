@@ -1248,6 +1248,16 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
         <StackPanel>
           <CheckBox x:Name="ShareBox" Style="{StaticResource Chk}"><TextBlock x:Name="ShareLabel" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#F3F5FB"/></CheckBox>
           <TextBlock x:Name="ShareNote" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="28,3,0,0"/>
+          <TextBlock x:Name="KeepOpen" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" Margin="28,7,0,0"/>
+        </StackPanel>
+      </Border>
+      <Border x:Name="ClosePanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#5B7CFF" BorderThickness="1" Padding="16,13">
+        <StackPanel>
+          <TextBlock x:Name="CloseText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" LineHeight="19"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="CloseGo" Style="{StaticResource Btn}"/>
+            <Button x:Name="CloseMin" Style="{StaticResource Btn}" IsDefault="True" Background="#4C6FFF" BorderBrush="#4C6FFF" Foreground="White"/>
+          </StackPanel>
         </StackPanel>
       </Border>
       <TextBlock x:Name="Footer" TextWrapping="Wrap" Foreground="#8D95AE" FontSize="12" Margin="2,14,0,0"/>
@@ -1306,10 +1316,11 @@ foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'ApprovePanel', 
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
                   'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
                   'Details', 'DetailsPanel', 'DetailsText', 'ReqPanel', 'ReqTitle', 'ReqText', 'ReqChoices', 'ReqNote', 'ReqCancel', 'ReqGo',
-                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace', 'SharePanel', 'ShareBox', 'ShareLabel', 'ShareNote') { $UI[$name] = $Window.FindName($name) }
+                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace', 'SharePanel', 'ShareBox', 'ShareLabel', 'ShareNote', 'KeepOpen', 'ClosePanel', 'CloseText', 'CloseGo', 'CloseMin') { $UI[$name] = $Window.FindName($name) }
 $UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer
 $UI.ApproveTitle.Text = $T.approve_title; $UI.ApproveText.Text = $T.approve_text; $UI.OpenPage.Content = $T.btn_open_page
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
+$UI.KeepOpen.Text = $T.share_keep_open; $UI.CloseGo.Content = $T.btn_close; $UI.CloseMin.Content = $T.btn_minimize
 $UI.NetTitle.Text = $T.net_plan_title; $UI.NetUndo.Text = $T.net_plan_undo
 $UI.NetSkip.Content = $T.btn_skip; $UI.NetApply.Content = $T.btn_apply
 $UI.Clean.Content = $T.btn_clean; $UI.CleanTitle.Text = $T.clean_title; $UI.CleanNote.Text = $T.clean_note
@@ -1507,8 +1518,9 @@ $script:ShareIp = $null
 $script:ShareWifi = $false
 function Update-Sharing {
     if (-not $S.RelaySet) { return }
-    # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share
-    if (($script:Tick % 1000) -eq 500) { [AlanbixPilote.Relay]::SendState($null, $null) }
+    # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share and
+    # whether the player is in a match; every thirty seconds during a match, to share again soon after it
+    if (($script:Tick % 1000) -eq 500 -or ([AlanbixPilote.Relay]::Paused -and ($script:Tick % 250) -eq 125)) { [AlanbixPilote.Relay]::SendState($null, $null) }
     if (-not [AlanbixPilote.Relay]::Allowed) {
         # The organisers turned game sharing between PCs off (before this window opened, or since): nothing offered,
         # nothing served, and the copies kept for the others give their room back (the box to drop them is hidden)
@@ -1540,8 +1552,12 @@ function Update-Sharing {
     $UI.ShareNote.Text = if ($script:ShareBlocked) { $T.share_blocked }
         elseif (-not $script:ShareAllowed) { $T.share_needs_network }
         elseif ($script:ShareWifi) { $T.share_wifi }
+        elseif ($relay::ShareUrl -and $relay::Paused) { $T.share_paused }
         elseif ($relay::ShareUrl) { $T.share_on -f $script:CopyCount, (Get-Size ($relay::CopiesSize())), $relay::Sent, $relay::Sending }
         else { $T.share_off }
+    # Once the games are ready, the moment players close the window: it serves the others as long as it stays open
+    $keep = $S.Finished -eq 'ok' -and $relay::ShareUrl -and -not $relay::Paused -and $script:CopyCount -and $UI.ClosePanel.Visibility -ne 'Visible'
+    $UI.KeepOpen.Visibility = if ($keep) { 'Visible' } else { 'Collapsed' }
 }
 function Get-Size([long]$Bytes) {
     if ($Bytes -ge 1e9) { $T.size_gb -f [math]::Round($Bytes / 1e9, 1) } else { $T.size_mb -f [math]::Round($Bytes / 1e6) }
@@ -1690,7 +1706,7 @@ function Update-Window {
             $script:Captured = $true
             Save-Picture $Capture
             if ($S.NetworkLog) { [IO.File]::WriteAllLines("$Capture.network.txt", [string[]]@($S.NetworkLog)) }
-            $Window.Close()
+            $script:CloseOk = $true; $Window.Close()
         }
     }
 }
@@ -1737,7 +1753,8 @@ $UI.OfferGo.Add_Click({
 $UI.Open.Add_Click({
     Invoke-Safely 'open' {
         Start-Process -FilePath (Join-Path $LauncherDir 'LANCommander.Launcher.exe') -WorkingDirectory $LauncherDir
-        $Window.Close()
+        # While this PC shares its games, the window steps aside instead of closing (closing would stop the sharing)
+        if ([AlanbixPilote.Relay]::ShareUrl -and $script:CopyCount) { $Window.WindowState = 'Minimized' } else { $Window.Close() }
     }
 })
 
@@ -1754,6 +1771,23 @@ $Window.Add_ContentRendered({
     }
     $Timer.Start(); Invoke-Safely 'start' { Start-Work $Request }
 })
+# Closing stops the sharing: said first, in the window, with Minimise as the answer by default. Said once: a second
+# close goes through (a logoff that asks politely is never held back), and so does a window that shares nothing
+$script:CloseOk = $false
+$Window.Add_Closing({
+    param($Win, $Closing)
+    try {
+        if ($script:CloseOk -or $UI.ClosePanel.Visibility -eq 'Visible' -or -not [AlanbixPilote.Relay]::ShareUrl -or -not $script:CopyCount) { return }
+        $Closing.Cancel = $true
+        $UI.CloseText.Text = $T.close_share -f $script:CopyCount
+        $UI.ClosePanel.Visibility = 'Visible'; $UI.KeepOpen.Visibility = 'Collapsed'
+        $UI.ClosePanel.BringIntoView(); [void]$UI.CloseMin.Focus()
+        if ($Window.WindowState -eq 'Minimized') { $Window.WindowState = 'Normal' }
+        $Window.Activate()
+    } catch {}
+})
+$UI.CloseMin.Add_Click({ $UI.ClosePanel.Visibility = 'Collapsed'; $Window.WindowState = 'Minimized' })
+$UI.CloseGo.Add_Click({ $script:CloseOk = $true; $Window.Close() })
 $Window.Add_Closed({
     $Timer.Stop(); if ($script:Runner) { $script:Runner.Dispose() }
     try { [AlanbixPilote.Relay]::Offline() } catch {}   # this PC no longer serves its copies
