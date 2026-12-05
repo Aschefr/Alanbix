@@ -295,6 +295,10 @@ A LAN server does not always have the network card or the disks to serve thirty 
 
 **PCs on Wi-Fi.** A PC linked to the LAN over Wi-Fi takes games from the other PCs but does not share its own: the server, on a cable, sends a game far faster (5 to 10 MB/s measured on 2.4 GHz Wi-Fi). The Alanbix Pilote window says so under the box, and sharing starts by itself once a network cable is plugged in.
 
+**Keeping the window open.** A PC shares only while its Alanbix Pilote window is open. Once the games are ready, when people usually close the window, a line under the box says so: it can be minimised, and leaving it open lets the other players install their games faster (nothing is said when the PC does not share: box unticked, sharing turned off by the organiser, Wi-Fi). **Open the launcher** then minimises the window instead of closing it. Closing it while the PC keeps copies first asks, in the window, to choose between **Minimise** (the default) and **Close**. A second close goes through without a question: a logoff is never held back, and neither is the cleaning, which removes the copies.
+
+**During the player's match.** As soon as a server is given to one of the player's matches (by Alanbix or by hand in Live control), Alanbix no longer offers their PC to the others and refuses the tickets handed out just before. Their Alanbix Pilote window learns it within two minutes: it cuts the send under way, which the other PC takes up elsewhere (a copy cut short does not count as a damaged one), and shows "Sharing paused during your match". Sharing starts again once the score is in; during the pause, the window asks Alanbix every thirty seconds. A match without a server pauses nothing: Alanbix does not know when it is played (in a round robin every match is ready from the start). This is a precaution: the effect of a send on the game being played (network, disk) was not measured.
+
 ### The sharing level the organisers choose
 
 In **Administration → LANCommander**, **Game sharing between PCs** block, the organisers choose how far sharing goes:

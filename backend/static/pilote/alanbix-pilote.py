@@ -1394,7 +1394,7 @@ def run_window(app):
     provider = Gtk.CssProvider()
     provider.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    ui = {'tick': 0, 'captured': False, 'cleanup': 0, 'settle': 0, 'errors': 0}
+    ui = {'tick': 0, 'captured': False, 'cleanup': 0, 'settle': 0, 'errors': 0, 'close_ok': False}
 
     def label(text='', css=None, width=48):
         widget = Gtk.Label(label=text, xalign=0)
@@ -1630,15 +1630,58 @@ def run_window(app):
             ui['tick'] = 0   # the next refresh looks again at once
 
     share_box.connect('toggled', toggle_share)
+    keep_open = label(T['share_keep_open'], 'panel-text', 46)
+    keep_open.set_margin_start(28)
+    keep_open.set_margin_bottom(8)
     share_panel.pack_start(share_box, False, False, 0)
     share_panel.pack_start(share_note, False, False, 0)
+    share_panel.pack_start(keep_open, False, False, 0)
     root.pack_start(share_panel, False, False, 0)
+
+    # ---- closing stops the sharing: said first, with Minimise as the answer by default
+    close_panel = box(css='card', spacing=8)
+    close_panel.set_margin_top(16)
+    close_text = label('', 'panel-text', 44)
+    close_text.set_margin_top(8)
+    close_buttons = box(vertical=False, spacing=8, bottom=8)
+    close_buttons.set_halign(Gtk.Align.END)
+
+    def minimise():
+        close_panel.hide()
+        window.iconify()
+
+    def close_anyway():
+        ui['close_ok'] = True
+        window.close()
+
+    close_minimise = button(T['btn_minimize'], 'primary', minimise)
+    close_buttons.pack_start(button(T['btn_close'], action=close_anyway), False, False, 0)
+    close_buttons.pack_start(close_minimise, False, False, 0)
+    close_panel.pack_start(close_text, False, False, 0)
+    close_panel.pack_start(close_buttons, False, False, 0)
+    root.pack_start(close_panel, False, False, 0)
+
+    def on_close(*_):
+        # Said once: a second close goes through (a logout that asks politely is never held back), and so does a
+        # window that shares nothing
+        if ui['close_ok'] or close_panel.get_visible() or not RELAY.share_url or not ui.get('copies'):
+            return False
+        close_text.set_text(T['close_share'].format(ui['copies']))
+        close_panel.show_all()
+        keep_open.hide()
+        window.deiconify()
+        window.present()
+        close_minimise.grab_focus()
+        return True   # the window stays
+
+    window.connect('delete-event', on_close)
 
     def update_sharing():
         if not app.relay_set:
             return
         # Every two minutes Alanbix hears from this PC, and answers whether the organisers still let the PCs share
-        if ui['tick'] % 800 == 400:
+        # and whether the player is in a match; every thirty seconds during a match, to share again soon after it
+        if ui['tick'] % 800 == 400 or (RELAY.paused and ui['tick'] % 200 == 100):
             RELAY.send_state()
         if not RELAY.allowed:
             # The organisers turned game sharing between PCs off (before this window opened, or since): nothing
@@ -1668,12 +1711,17 @@ def run_window(app):
             note = T['share_needs_network']
         elif ui.get('wifi'):
             note = T['share_wifi']
+        elif RELAY.share_url and RELAY.paused:
+            note = T['share_paused']
         elif RELAY.share_url:
             note = T['share_on'].format(ui.get('copies', 0), size_text(ui.get('copies_size', 0)), RELAY.sent, RELAY.sending)
         else:
             note = T['share_off']
         if share_note.get_text() != note:
             share_note.set_text(note)
+        # Once the games are ready, the moment players close the window: it serves the others as long as it stays open
+        set_visible(keep_open, app.finished == 'ok' and bool(RELAY.share_url) and not RELAY.paused
+                    and bool(ui.get('copies')) and not close_panel.get_visible())
 
     footer = label(T['footer'], 'muted')
     footer.set_margin_top(14)
@@ -1714,13 +1762,17 @@ def run_window(app):
 
     def open_launcher():
         subprocess.Popen([EXE], cwd=LAUNCHER_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        window.destroy()
+        # While this PC shares its games, the window steps aside instead of closing (closing would stop the sharing)
+        if RELAY.share_url and ui.get('copies'):
+            window.iconify()
+        else:
+            window.destroy()
 
     buttons = box(vertical=False, spacing=8)
     buttons.set_margin_top(18)
     buttons.set_halign(Gtk.Align.END)
     retry_button, open_button = button(T['btn_retry'], action=retry), button(T['btn_open'], 'primary', open_launcher)
-    for widget in (retry_button, open_button, button(T['btn_close'], action=window.destroy)):
+    for widget in (retry_button, open_button, button(T['btn_close'], action=window.close)):
         buttons.pack_start(widget, False, False, 0)
     root.pack_start(buttons, False, False, 0)
 
@@ -1879,7 +1931,7 @@ def run_window(app):
 
     window.show_all()
     for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button,
-                   req_panel, offer_panel, free_link, share_panel):
+                   req_panel, offer_panel, free_link, share_panel, close_panel):
         widget.hide()
 
     def safe_tick():

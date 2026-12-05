@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.54.0] - 2026-12-05
+
+### ✨ Improvements
+- **Alanbix Pilote: keeping the window open**: a PC shares its games only while its Alanbix Pilote window is open. Once the games are ready, a line under the sharing box says the window can be minimised and that leaving it open lets the other players install faster (not shown when the PC does not share). Closing the window while it keeps copies first asks, in the window, Minimise (default) or Close; a second close goes through, so a logoff or the cleaning is never held back. Open the launcher minimises the window instead of closing it while it shares. Windows and Linux windows.
+- **Game sharing paused during the player's match** (a precaution, nothing was measured): as soon as one of the player's matches has a server (given by Alanbix or by hand), Alanbix stops offering their PC and refuses tickets handed out just before; their Alanbix Pilote window hears it with its next report (within two minutes, then every thirty seconds), cuts the send under way (the other PC takes the game from elsewhere, a cut copy is not a bad one) and says "Sharing paused during your match". Sharing starts again once the score is in. A match without a server pauses nothing: Alanbix cannot tell when it is played.
+
 ## [1.53.1] - 2026-12-04
 
 ### 🐛 Fixes

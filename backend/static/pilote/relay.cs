@@ -49,6 +49,7 @@ namespace AlanbixPilote
         public static int Sending;         // copies being sent now
         public static string Error = "";   // the last thing that went wrong, for the window's detail
         public static bool Allowed = true; // the organisers let the PCs share games (Alanbix's last word on it)
+        public static bool Paused;         // the player is in a match: nothing is sent meanwhile (Alanbix's last word on it)
 
         // ------------------------------------------------------------------ settings
         public static void Setup(string serverUrl, string alanbixUrl, string reportToken, string cacheDir)
@@ -161,6 +162,8 @@ namespace AlanbixPilote
                 // The organisers may turn sharing off (or on again) while the window is open: Alanbix says so here
                 object on;
                 if (answer.TryGetValue("sharing", out on) && on is bool) Allowed = (bool)on;
+                // and when the player's match begins or ends: no PC is sent here meanwhile, and a send under way stops
+                Paused = answer.TryGetValue("paused", out on) && on is bool && (bool)on;
             }
             catch (Exception e) { Error = e.Message; }
         }
@@ -629,10 +632,14 @@ namespace AlanbixPilote
                     byte[] ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: " +
                                                        f.Length + "\r\nConnection: close\r\n\r\n");
                     s.Write(ok, 0, ok.Length);
-                    f.CopyTo(s, 1 << 20);
+                    // The player's match began: the send stops, the other PC takes the game from elsewhere (a copy
+                    // cut short is not a bad one, see the launcher side)
+                    var buf = new byte[1 << 20];
+                    int n;
+                    while (!Paused && (n = f.Read(buf, 0, buf.Length)) > 0) s.Write(buf, 0, n);
+                    done = f.Position == f.Length;
                 }
-                Interlocked.Increment(ref Sent);
-                done = true;
+                if (done) Interlocked.Increment(ref Sent);
             }
             catch (IOException) { }
             finally { Interlocked.Decrement(ref Sending); }
