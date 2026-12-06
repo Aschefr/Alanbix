@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.54.1] - 2026-12-06
 
 ### 🐛 Fixes
 - **Offline demo mode works again**: its data had kept an old shape, so a tournament tree stayed on "Loading…" and slowed the app until a reload. The demo now replays what a real server answers (a snapshot of the documentation's invented LAN, seen by the player PixelHunter): seven tournaments in every format, team and inter-team chats, a fuller general chat spread over the evening. The snapshot is loaded only in demo mode; `scripts/docs_demo/export_offline_demo.py` rebuilds it.
