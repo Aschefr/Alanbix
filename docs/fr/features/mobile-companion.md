@@ -36,6 +36,7 @@ L'application peut être configurée via la modale de connexion au serveur (acce
    - Pour les connexions via routeur spécifique, VPN ou reverse proxy (`http://192.168.1.50:41481` ou `https://lan.domaine.org`).
 3. **Mode Démo Hors-Ligne (Spécial Stores & Tests)** :
    - Permet d'explorer l'intégralité du tableau de bord avec des données simulées (matchs, messages, trophées) sans nécessiter de serveur physique en ligne.
+   - Vous y jouez PixelHunter, joueur d'une LAN inventée : sept tournois de tous les formats, chat général, chats d'équipe et inter-équipes, messages privés. Les messages envoyés restent jusqu'au rechargement de la page ; l'administration ne fait pas partie de la démo.
 
 **Quand Alanbix tourne dans Docker.** Dans un conteneur, Alanbix ne voit que sa propre adresse interne (172.x), que personne ne peut joindre depuis la salle. Trois choses à savoir :
 

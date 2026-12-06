@@ -1,6 +1,7 @@
 <script>
 	import { onMount, onDestroy, tick, createEventDispatcher } from 'svelte';
 	import { isTouchKeyboard } from '$lib/mobileViewport';
+	import { tapToggle } from '$lib/messageTap';
 	import { api } from '$lib/api';
 	import { wsMessageStore } from '$lib/ws';
 	import { t } from '$lib/i18nStore';
@@ -56,6 +57,7 @@
 	let recentEmojis = [...DEFAULT_RECENT_EMOJIS];
 	let activeReactionMenuMsgId = null;
 	let fullPickerMsgId = null;
+	let tappedMsgId = null; // touch screens: the message whose action bar is open
 	let emojiSearchQuery = '';
 	let activeEmojiCategory = 'gaming';
 	let soundEnabled = true;
@@ -798,6 +800,7 @@
 	}
 
 	function deleteMessage(msgId) {
+		tappedMsgId = null;
 		confirmActionModal = {
 			title: $t('dash_chat_delete_title'),
 			message: $t('dash_chat_delete_confirm'),
@@ -893,6 +896,7 @@
 	}
 
 	async function pinMessage(msgId) {
+		tappedMsgId = null;
 		try {
 			// If clicking on already pinned message, unpin it
 			const targetId = pinnedMessage?.message?.id === msgId ? null : msgId;
@@ -917,6 +921,7 @@
 	// =========================================================================
 	function startReply(msg) {
 		replyingTo = msg;
+		tappedMsgId = null;
 		activeReactionMenuMsgId = null;
 		tick().then(() => {
 			if (textareaEl) {
@@ -1015,6 +1020,7 @@
 		updateRecentEmojis(emoji);
 		activeReactionMenuMsgId = null;
 		fullPickerMsgId = null;
+		tappedMsgId = null;
 	}
 
 	function toggleQuickReactionMenu(msgId) {
@@ -1061,7 +1067,8 @@
 		fullPickerMsgId = null;
 	}
 
-	function handleWindowClick() {
+	function handleWindowClick(event) {
+		if (!event?.target?.closest?.('.chat-msg-row')) tappedMsgId = null;
 		closeAllEmojiPopovers();
 		showGifMenu = false;
 		showMentionDropdown = false;
@@ -1254,12 +1261,13 @@
 					{/if}
 
 					<!-- Chat Message Row -->
-					<!-- svelte-ignore a11y-mouse-events-have-key-events -->
+					<!-- svelte-ignore a11y-mouse-events-have-key-events a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 					<div
 						id="public-chat-msg-{msg.id}"
-						class="chat-msg-row {msg.is_bot ? 'is-bot' : ''} {user && msg.mentions?.user_ids?.includes(user.id) ? 'is-mentioned' : ''} {user && msg.user_id === user.id ? 'is-mine' : ''} {highlightedMessageId === msg.id ? 'is-highlighted' : ''}"
+						class="chat-msg-row {tappedMsgId === msg.id ? 'actions-open' : ''} {msg.is_bot ? 'is-bot' : ''} {user && msg.mentions?.user_ids?.includes(user.id) ? 'is-mentioned' : ''} {user && msg.user_id === user.id ? 'is-mine' : ''} {highlightedMessageId === msg.id ? 'is-highlighted' : ''}"
 						on:mouseenter={() => onMessageHover(msg)}
 						on:mouseleave={() => onMessageLeave(msg)}
+						on:click={(e) => tappedMsgId = tapToggle(e, tappedMsgId, msg.id)}
 					>
 						<!-- Message Hover Action Bar (Points 1, 2, 3) -->
 						<div class="msg-action-bar {activeReactionMenuMsgId === msg.id || fullPickerMsgId === msg.id ? 'has-active-popover' : ''}">
@@ -2729,7 +2737,13 @@
 		z-index: 20;
 		box-shadow: 0 2px 8px rgba(0,0,0,0.3);
 	}
-	.chat-msg-row:hover .msg-action-bar,
+	@media (hover: hover) {
+		.chat-msg-row:hover .msg-action-bar {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+	.chat-msg-row.actions-open .msg-action-bar,
 	.msg-action-bar.has-active-popover {
 		opacity: 1;
 		pointer-events: auto;

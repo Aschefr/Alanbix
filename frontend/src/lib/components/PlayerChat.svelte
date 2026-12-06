@@ -5,6 +5,7 @@
 
 <script>
 	import { onMount, onDestroy, tick, createEventDispatcher } from 'svelte';
+	import { tapToggle } from '$lib/messageTap';
 	import { isTouchKeyboard } from '$lib/mobileViewport';
 	import { api } from '$lib/api';
 	import { wsMessageStore } from '$lib/ws';
@@ -45,6 +46,7 @@
 	let recentEmojis = [...DEFAULT_RECENT_EMOJIS];
 	let activeReactionMenuMsgId = null;
 	let fullPickerMsgId = null;
+	let tappedMsgId = null; // touch screens: the message whose action bar is open
 	let emojiSearchQuery = '';
 	let activeEmojiCategory = 'gaming';
 
@@ -224,7 +226,8 @@
 		window.removeEventListener('click', closeAllPickers);
 	});
 
-	function closeAllPickers() {
+	function closeAllPickers(event) {
+		if (!event?.target?.closest?.('.bubble-box')) tappedMsgId = null;
 		activeReactionMenuMsgId = null;
 		fullPickerMsgId = null;
 		showMentionDropdown = false;
@@ -645,6 +648,7 @@
 
 	function startReply(msg) {
 		replyingTo = msg;
+		tappedMsgId = null;
 		if (textareaEl) textareaEl.focus();
 	}
 
@@ -824,7 +828,8 @@
 					class="message-row {msg.sender_id === currentUser?.id ? 'mine' : 'theirs'}"
 					class:highlighted={highlightedMessageId === msg.id}
 				>
-					<div class="bubble-box">
+					<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+					<div class="bubble-box" class:actions-open={tappedMsgId === msg.id} on:click={(e) => tappedMsgId = tapToggle(e, tappedMsgId, msg.id)}>
 						<!-- Sender name in group chat -->
 						{#if mode === 'group' && msg.sender_id !== currentUser?.id}
 							<span class="bubble-sender-name">{msg.sender_name || '?'}</span>
@@ -1509,7 +1514,12 @@
 		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
 		z-index: 20;
 	}
-	.bubble-box:hover .message-hover-actions {
+	@media (hover: hover) {
+		.bubble-box:hover .message-hover-actions {
+			display: flex;
+		}
+	}
+	.bubble-box.actions-open .message-hover-actions {
 		display: flex;
 	}
 	.theirs .message-hover-actions {

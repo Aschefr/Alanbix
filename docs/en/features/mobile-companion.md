@@ -36,6 +36,7 @@ The app is set up through the server connection dialog (from Settings or at firs
    - For connections through a specific router, VPN or reverse proxy (`http://192.168.1.50:41481` or `https://lan.domain.org`).
 3. **Offline Demo Mode (for stores & tests)**:
    - Explore the whole dashboard with simulated data (matches, messages, trophies) without a running server.
+   - You play as PixelHunter, a player of an invented LAN: seven tournaments in every format, general, team and inter-team chats, private messages. Messages you send stay until the page is reloaded; administration is not part of the demo.
 
 **When Alanbix runs in Docker.** Inside a container Alanbix only sees its own internal address (172.x), which nobody in the room can reach. Three things to know:
 
