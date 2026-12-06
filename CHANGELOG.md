@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### 🐛 Fixes
+- **Offline demo mode works again**: its data had kept an old shape, so a tournament tree stayed on "Loading…" and slowed the app until a reload. The demo now replays what a real server answers (a snapshot of the documentation's invented LAN, seen by the player PixelHunter): seven tournaments in every format, team and inter-team chats, a fuller general chat spread over the evening. The snapshot is loaded only in demo mode; `scripts/docs_demo/export_offline_demo.py` rebuilds it.
+- **Chat messages on a phone: a second tap closes the action bar**: tapping a message (general chat, team, inter-team or private) opens its bar (react, reply, pin, delete) and tapping it again, or elsewhere, closes it. With a mouse the bar still follows the pointer.
+
 ## [1.54.0] - 2026-12-05
 
 ### ✨ Improvements
