@@ -288,6 +288,8 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 
 **Partager ses jeux.** La case **Partager mes jeux avec les autres PC de la LAN**, dans la fenêtre d'Alanbix Pilote, est cochée de base : en LAN, partager est l'usage (comme les jeux qu'on s'échange déjà en P2P). Cochée, Alanbix Pilote garde une copie de chaque jeu qu'il installe, dans le dossier `.alanbix-partage` du disque des jeux, et la sert aux autres PC tant que sa fenêtre est ouverte (port 47200). Un PC n'envoie pas plus de deux jeux à la fois. Chaque envoi demande un ticket qu'Alanbix donne au PC qui reçoit, valable une fois et dix minutes. Décocher la case retire les copies, et ce choix reste sur le PC pour les lancements suivants.
 
+![Fenêtre Alanbix Pilote : case de partage cochée et rappel de garder la fenêtre ouverte](../../../screenshots/fr/pilote_share.png)
+
 * **Windows** : Alanbix Pilote n'écoute sur le port 47200 qu'une fois la règle « Alanbix Pilote - partage » posée par l'étape réseau, qui l'ouvre au seul réseau de la LAN ; avant, la fenêtre demande d'accepter les réglages réseau, et Windows ne pose pas sa question sur PowerShell. Une réponse « Annuler » donnée un jour à cette question laisse des règles de blocage sur Windows PowerShell qui l'emportent sur celle du partage : la fenêtre le dit, et l'étape réseau les désactive (le nettoyage les réactive).
 * **Linux** : l'étape réseau ouvre déjà le pare-feu au réseau de la LAN ; sans pare-feu actif, la case est proposée directement. En mode terminal, Alanbix Pilote ne partage pas.
 
@@ -297,15 +299,21 @@ Un serveur de LAN n'a pas toujours la carte réseau ou les disques pour servir t
 
 **Garder la fenêtre ouverte.** Un PC ne partage que tant que sa fenêtre Alanbix Pilote est ouverte. Une fois les jeux prêts, au moment où l'on ferme d'habitude la fenêtre, une ligne sous la case le rappelle : on peut la réduire, et la laisser ouverte permet aux autres joueurs d'installer leurs jeux plus vite (rien n'est dit quand le PC ne partage pas : case décochée, partage désactivé par l'organisateur, Wi-Fi). **Ouvrir le lanceur** réduit alors la fenêtre au lieu de la fermer. La fermer pendant que le PC garde des copies demande d'abord, dans la fenêtre, de choisir entre **Réduire** (le choix par défaut) et **Fermer**. Une seconde demande de fermeture passe sans question : une fermeture de session n'est jamais retenue, et le nettoyage, qui retire les copies, non plus.
 
+![Fermeture pendant le partage : choisir entre Réduire et Fermer](../../../screenshots/fr/pilote_close.png)
+
 **Pendant un match du joueur.** Dès qu'un serveur est donné à un match du joueur (par Alanbix ou à la main dans la Régie), Alanbix ne propose plus son PC aux autres et refuse les tickets donnés juste avant. Sa fenêtre Alanbix Pilote l'apprend en deux minutes au plus : elle coupe l'envoi en cours, que l'autre PC reprend ailleurs (une copie coupée ne compte pas comme abîmée), et affiche « Partage en pause pendant votre match ». Le partage reprend une fois le score saisi ; pendant la pause, la fenêtre demande à Alanbix toutes les trente secondes. Un match sans serveur ne met rien en pause : Alanbix ne sait pas quand il se joue (en championnat, tous les matchs sont prêts dès le départ). C'est une précaution : l'effet d'un envoi sur la partie en cours (réseau, disque) n'a pas été mesuré.
+
+![Partage en pause pendant le match du joueur](../../../screenshots/fr/pilote_paused.png)
 
 ### Le niveau de partage choisi par l'organisateur
 
-Dans **Administration → LANCommander**, bloc **Partage des jeux entre PC**, l'organisateur choisit jusqu'où va le partage :
+Dans **Administration → Réglages → Services**, sous le bloc **Serveur de jeux LANCommander**, partie **Partage des jeux entre PC**, l'organisateur choisit jusqu'où va le partage :
 
 * **Désactivé** : tous les jeux viennent du serveur, Alanbix Pilote ne propose pas le partage ;
 * **Vérifié** (par défaut, conseillé) : les jeux installés par Alanbix Pilote peuvent venir d'un PC qui les partage, avec l'empreinte vérifiée (voir plus haut) ;
 * **Complet** : en plus, les jeux installés depuis le client LANCommander, par un frontal (voir ci-dessous). Sur ce chemin, l'empreinte n'est pas vérifiée : seul le lanceur contrôle les fichiers du zip, et une copie modifiée exprès par un joueur malveillant passerait. À réserver à une LAN entre personnes de confiance, pas à une LAN publique.
+
+![Administration : niveau de partage des jeux entre PC](../../../screenshots/fr/lancommander_share_level.png)
 
 **Changer de niveau pendant la LAN.** Le fichier Alanbix Pilote ne garde aucun réglage de partage : à chaque lancement, il demande à Alanbix. Passer à **Désactivé** vaut tout de suite côté Alanbix : plus aucun PC n'est proposé, et la page « Mes jeux » ne les compte plus. Les fenêtres Alanbix Pilote déjà ouvertes l'apprennent en deux minutes au plus : elles cessent de servir, masquent la case et suppriment les copies gardées pour les autres. Revenir à **Vérifié** les fait repartager de la même façon. Les lanceurs réglés sur le frontal (niveau Complet) continuent de passer par Caddy, qui laisse alors tout aller au serveur.
 
@@ -325,7 +333,7 @@ Un PC n'envoie toujours pas plus de deux jeux à la fois, en comptant ceux des r
 **Le mettre en place.** Le plus simple est de laisser aux joueurs l'adresse qu'ils connaissent : Caddy prend le port 1337 et LANCommander passe sur un autre port.
 
 1. Déplacez LANCommander sur un autre port, par exemple 1339 (en Docker, changez seulement le port publié : `1339:1337`).
-2. Dans **Administration → LANCommander**, mettez la nouvelle adresse de LANCommander (`http://192.168.1.10:1339`) et enregistrez. Alanbix et Alanbix Pilote parlent à LANCommander directement, jamais par le frontal : Alanbix refuse que les deux adresses soient les mêmes.
+2. Dans **Administration → Réglages → Services**, bloc **Serveur de jeux LANCommander**, mettez la nouvelle adresse de LANCommander (`http://192.168.1.10:1339`) et enregistrez. Alanbix et Alanbix Pilote parlent à LANCommander directement, jamais par le frontal : Alanbix refuse que les deux adresses soient les mêmes.
 3. Bloc **Partage des jeux entre PC** : choisissez **Complet**, indiquez l'adresse du frontal telle que les PC la joignent (`http://192.168.1.10:1337`) et enregistrez. Ouvrez **Mettre en place le frontal** et copiez les lignes pour Caddy : il y écoute sur le port de cette adresse.
 4. Lancez Caddy avec ces lignes, sur le port 1337 ouvert au réseau de la LAN.
 5. Dans LANCommander, **Paramètres → Beacon**, mettez l'adresse du frontal (`http://192.168.1.10:1337`). Laissée vide, la balise de découverte (UDP 35891) annonce l'adresse et le port de LANCommander lui-même : les lanceurs qui trouvent le serveur ainsi passeraient à côté du frontal.

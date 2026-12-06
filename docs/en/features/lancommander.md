@@ -288,6 +288,8 @@ A LAN server does not always have the network card or the disks to serve thirty 
 
 **Sharing your games.** The **Share my games with the other PCs of the LAN** box, in Alanbix Pilote's window, is ticked by default: at a LAN, sharing is the usual way (like the games people already swap peer to peer). Ticked, Alanbix Pilote keeps a copy of each game it installs, in the `.alanbix-partage` folder of the games disk, and serves it to the other PCs while its window is open (port 47200). A PC sends no more than two games at a time. Each transfer needs a ticket Alanbix gives the receiving PC, valid once and for ten minutes. Unticking the box removes the copies, and the choice stays on the PC for the next runs.
 
+![Alanbix Pilote window: sharing box ticked and the reminder to keep the window open](../../../screenshots/en/pilote_share.png)
+
 * **Windows**: Alanbix Pilote only listens on port 47200 once the "Alanbix Pilote - partage" rule is set by the network step, which opens it to the LAN's network only; before that, the window asks to accept the network settings, and Windows asks nothing about PowerShell. A "Cancel" once given to that question leaves Block rules on Windows PowerShell that win over the sharing rule: the window says so, and the network step turns them off (the cleaning turns them back on).
 * **Linux**: the network step already opens the firewall to the LAN's network; with no active firewall, the box is offered straight away. In terminal mode, Alanbix Pilote does not share.
 
@@ -297,15 +299,21 @@ A LAN server does not always have the network card or the disks to serve thirty 
 
 **Keeping the window open.** A PC shares only while its Alanbix Pilote window is open. Once the games are ready, when people usually close the window, a line under the box says so: it can be minimised, and leaving it open lets the other players install their games faster (nothing is said when the PC does not share: box unticked, sharing turned off by the organiser, Wi-Fi). **Open the launcher** then minimises the window instead of closing it. Closing it while the PC keeps copies first asks, in the window, to choose between **Minimise** (the default) and **Close**. A second close goes through without a question: a logoff is never held back, and neither is the cleaning, which removes the copies.
 
+![Closing while sharing: choose between Minimise and Close](../../../screenshots/en/pilote_close.png)
+
 **During the player's match.** As soon as a server is given to one of the player's matches (by Alanbix or by hand in Live control), Alanbix no longer offers their PC to the others and refuses the tickets handed out just before. Their Alanbix Pilote window learns it within two minutes: it cuts the send under way, which the other PC takes up elsewhere (a copy cut short does not count as a damaged one), and shows "Sharing paused during your match". Sharing starts again once the score is in; during the pause, the window asks Alanbix every thirty seconds. A match without a server pauses nothing: Alanbix does not know when it is played (in a round robin every match is ready from the start). This is a precaution: the effect of a send on the game being played (network, disk) was not measured.
+
+![Sharing paused during the player's match](../../../screenshots/en/pilote_paused.png)
 
 ### The sharing level the organisers choose
 
-In **Administration → LANCommander**, **Game sharing between PCs** block, the organisers choose how far sharing goes:
+In **Administration → Settings → Services**, under the **LANCommander game server** block, **Game sharing between PCs** part, the organisers choose how far sharing goes:
 
 * **Off**: every game comes from the server, Alanbix Pilote does not offer sharing;
 * **Verified** (default, recommended): games installed by Alanbix Pilote may come from a PC that shares them, with the hash checked (see above);
 * **Full**: also the games installed from the LANCommander client, through a frontal (see below). On this path the hash is not checked: only the launcher checks the zip's files, and a copy modified on purpose by a malicious player would get through. Keep it for a LAN among people you trust, not a public LAN.
+
+![Administration: level of game sharing between PCs](../../../screenshots/en/lancommander_share_level.png)
 
 **Changing the level during the LAN.** The Alanbix Pilote file keeps no sharing setting: each run asks Alanbix. Switching to **Off** applies at once on Alanbix's side: no PC is offered any more, and the "My games" page stops counting them. Alanbix Pilote windows already open learn it within two minutes: they stop serving, hide the box and drop the copies kept for the others. Going back to **Verified** makes them share again the same way. Launchers set to the frontal (Full level) keep going through Caddy, which then lets everything go to the server.
 
@@ -325,7 +333,7 @@ A PC still sends no more than two games at a time, counting the relays' and the 
 **Setting it up.** The simplest is to leave the players the address they know: Caddy takes port 1337 and LANCommander moves to another port.
 
 1. Move LANCommander to another port, for example 1339 (with Docker, only change the published port: `1339:1337`).
-2. In **Administration → LANCommander**, enter LANCommander's new address (`http://192.168.1.10:1339`) and save. Alanbix and Alanbix Pilote talk to LANCommander directly, never through the frontal: Alanbix refuses the two addresses being the same.
+2. In **Administration → Settings → Services**, **LANCommander game server** block, enter LANCommander's new address (`http://192.168.1.10:1339`) and save. Alanbix and Alanbix Pilote talk to LANCommander directly, never through the frontal: Alanbix refuses the two addresses being the same.
 3. **Game sharing between PCs** block: choose **Full**, enter the frontal's address as the PCs reach it (`http://192.168.1.10:1337`) and save. Open **Setting up the frontal** and copy the lines for Caddy: it listens there on that address's port.
 4. Run Caddy with those lines, on port 1337 open to the LAN network.
 5. In LANCommander, **Settings → Beacon**, enter the frontal's address (`http://192.168.1.10:1337`). Left empty, the discovery beacon (UDP 35891) announces LANCommander's own address and port: launchers that find the server that way would bypass the frontal.

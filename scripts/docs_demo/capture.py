@@ -9,12 +9,16 @@ Light theme, 1440x900 on desktop. Needs `pip install playwright pillow` and a br
 The screenshots of the optional LANCommander link come last: the link is switched on for them (against the
 stand-in server run.py starts) and off again. They leave notifications behind: start run.py again before
 taking the other screenshots anew.
+
+The Alanbix Pilote window pictures (pilote_*.png) are not taken here: they come from a real window on Windows,
+run with -Simulation -NetworkAnswer skip -ShareOn 127.0.0.1 against a test LANCommander and invented accounts.
 """
 import hashlib
 import hmac
 import io
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -35,7 +39,22 @@ LC_URL = "http://lancommander.lan:1337"
 LC_GAMES = {"Iron Arena": "6f1c2a10-0000-4000-8000-000000000001", "Neon Drift": "6f1c2a10-0000-4000-8000-000000000002",
             "Goal Rush": "6f1c2a10-0000-4000-8000-000000000003", "Kart Frenzy": "6f1c2a10-0000-4000-8000-000000000004"}
 LC_SHOTS = {"lancommander_preparation", "lancommander_join", "lancommander_settings", "lancommander_regie",
-            "spectator_matches", "mobile_lancommander_preparation"}
+            "spectator_matches", "mobile_lancommander_preparation", "lancommander_share_level"}
+# Game sharing between the PCs: who keeps a copy of what (invented LAN addresses, never shown in the pictures)
+SHARERS = {"PixelHunter": ("10.0.0.21", ["Iron Arena", "Neon Drift"]), "LaserCat": ("10.0.0.22", ["Iron Arena", "Kart Frenzy"]),
+           "ShadowNinja": ("10.0.0.23", ["Iron Arena", "Kart Frenzy"]), "IcePhoenix": ("10.0.0.24", ["Goal Rush"])}
+GB = 1024 ** 3
+# Where PixelHunter's copies came from and how often he sent them on: what only the relays' transfers write
+SHARE_ROWS = """
+from app import database, models
+db = database.SessionLocal()
+uid = lambda name: db.query(models.User.id).filter(models.User.username == name).scalar()
+for game, via, source, uploads in %s:
+    row = db.query(models.LanCommanderCopy).filter(models.LanCommanderCopy.user_id == uid("PixelHunter"),
+                                                   models.LanCommanderCopy.lc_game_id == game).first()
+    row.via, row.source_user_id, row.uploads = via, uid(source) if source else None, uploads
+db.commit()
+"""
 
 
 def token(base, name):
@@ -59,7 +78,7 @@ def call(base, tok, method, path, body=None, headers=None):
     return json.loads(raw) if raw else None
 
 
-def lancommander_on(base):
+def lancommander_on(base, lang):
     """Switches the LANCommander link on and plays a LAN under way: games tied, players at various stages
     of Alanbix Pilote, one match on a game server and one on an address typed by hand."""
     admin = token(base, "Admin")
@@ -89,16 +108,28 @@ def lancommander_on(base):
         "NightHawk": (("failed", None, None), None),
         "IcePhoenix": (("skipped", "done", "done"), "all"),
     }
+    report = {}
     for player, (steps, games_done) in stages.items():
         tok = token(base, player)
         code = call(base, tok, "POST", "/lancommander/pairing")["code"]
         setup = call(base, None, "POST", "/lancommander/setup", {"code": code})
+        report[player] = setup["report_token"]
         for step, state in zip(("network", "launcher", "games"), steps):
             if state:
                 call(base, None, "POST", "/lancommander/progress", {"token": setup["report_token"], "step": step, "state": state})
         wanted = [g["name"] for g in setup["games"]]
         for game in (wanted if games_done == "all" else wanted[:1] if games_done == "first" else []):
             installed(player, game)
+
+    # Their Alanbix Pilote windows report the copies they keep for the LAN, as the relay does
+    for player, (address, kept) in SHARERS.items():
+        copies = [{"game": LC_GAMES[g], "sha256": hashlib.sha256(g.encode()).hexdigest(), "size": (3 + i) * GB}
+                  for i, g in enumerate(kept)]
+        call(base, None, "POST", "/lancommander/share/state", {"token": report[player], "url": f"http://{address}:47200",
+             "copies": copies, "disk": {"total": 1000 * GB, "free": 412 * GB}})
+    rows = [(LC_GAMES["Iron Arena"], "lan", "LaserCat", 2), (LC_GAMES["Neon Drift"], "server", None, 0)]
+    subprocess.run(["docker", "exec", "-i", "-w", "/app", "-e", "PYTHONPATH=/app", f"alanbix_docs_{lang}", "python", "-"],
+                   input=(SHARE_ROWS % repr(rows)).encode(), check=True)
 
     # Game servers: PixelHunter's match on a LANCommander server, another one on an address typed by hand
     if api(base, admin, "/lancommander/match-servers")["servers"]:
@@ -240,7 +271,7 @@ def run(s):
 
     # The optional LANCommander link, last: it changes the menu and the home page of everyone
     if not s.only or s.only & LC_SHOTS:
-        lancommander_on(s.base)
+        lancommander_on(s.base, s.lang)
         try:
             s.shot("lancommander_preparation", "/dashboard/games")
             s.shot("lancommander_join", "/dashboard")
@@ -253,6 +284,9 @@ def run(s):
             s.shot("spectator_matches", "/spectator", user="Admin", wait=2500,
                    then=lambda p: (p.keyboard.press("Space"), p.locator(".nav-dot").nth(4).click(), p.wait_for_timeout(900)))
             s.shot("mobile_lancommander_preparation", "/dashboard/games", viewport=PHONE)
+            # How far sharing goes, the organiser's choice (Vérifié, the default)
+            s.shot("lancommander_share_level", "/dashboard/admin", user="Admin", storage=admin_tab("settings", "gs-services"),
+                   wait=2500, then=lambda p: p.locator(".lc-modes").first.evaluate("e => e.scrollIntoView({block: 'center'})"))
         finally:
             lancommander_off(s.base)
 
