@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { authStore } from './auth';
 import { API_URL, resolveApiUrl, isDemoMode } from './config';
-import { handleDemoRequest } from './demoData';
+import { handleDemoRequest, demoToken } from './demoData';
 
 // --- Session: renewed while the app is used, so only inactivity logs out ---
 const SESSION_EXPIRED_FLAG = 'alanbix_session_expired';
@@ -115,7 +115,7 @@ export const api = {
 	}),
 	login: async (username: string, password: string) => {
 		if (isDemoMode() || username.trim().toLowerCase() === 'demo') {
-			const demoRes = handleDemoRequest('/token', 'POST', { username });
+			const demoRes = demoToken();
 			authStore.login(demoRes.access_token);
 			return demoRes;
 		}
