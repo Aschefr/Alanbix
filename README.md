@@ -108,7 +108,7 @@ Nommé en clin d'œil à *Alambix* de l'univers d'Astérix — une machinerie co
 ### 🏠 L'Expérience Joueur
 
 **Dashboard**  
-Le hub central pour tous les participants. Les joueurs peuvent y voir rapidement le classement général, la position de leur équipe, les tournois actifs et les annonces récentes. L'interface propose un design épuré inspiré du glassmorphism.
+Le hub central pour tous les participants. Les joueurs peuvent y voir rapidement le classement général, la position de leur équipe, les tournois actifs et les annonces récentes. L'interface propose un design sobre aux surfaces mates, avec une seule lueur bleue (voir `DESIGN.md`).
 ![Dashboard](screenshots/fr/dashboard.png)
 
 **Page d'Informations**  
