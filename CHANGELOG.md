@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.55.0] - 2026-12-07
 
 ### ✨ Improvements
 - **LANCommander "Check the link" now checks the Caddy frontal (Full sharing level)**: verifies that the frontal answers, asks Alanbix before game downloads and reaches LANCommander behind it, distinguishing a stopped frontal, a miswired Caddyfile (or direct LANCommander address), an unreachable LANCommander behind Caddy, and a loopback frontal address.
