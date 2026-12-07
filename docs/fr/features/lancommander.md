@@ -19,6 +19,7 @@ Le parcours a été essayé de bout en bout avec LANCommander 2.2.1, sur un PC s
 * Dans LANCommander, les inscriptions ouvertes sans validation par un administrateur : c'est Alanbix qui ouvre les comptes des joueurs.
 * Pour une LAN sans Internet, le lanceur doit être stocké sur le serveur LANCommander. Sinon le serveur renvoie les joueurs vers Internet pour le télécharger. Déposez `LANCommander.Launcher-Windows-x64-v<version>.zip` dans le dossier `Data/Launcher` du serveur, et `LANCommander.Launcher-Linux-x64-v<version>.zip` si des joueurs viennent sous Linux, puis redémarrez-le.
 * Le serveur LANCommander doit pouvoir joindre Alanbix, pour lui signaler les installations (voir « Suivi des installations »).
+* **LANCommander sous Docker** : montez dans un volume, en plus de `/app/Data`, le dossier `/root/.aspnet/DataProtection-Keys`. Sans lui, la première recréation du conteneur (mise à jour, changement de ports) coupe le suivi des installations (voir « LANCommander sous Docker : gardez ses clés »).
 
 ---
 

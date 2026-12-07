@@ -19,6 +19,7 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 * In LANCommander, sign-ups open without approval by an administrator: Alanbix opens the players' accounts.
 * For a LAN without Internet, the launcher must be stored on the LANCommander server. Otherwise the server sends players to the Internet to download it. Put `LANCommander.Launcher-Windows-x64-v<version>.zip` in the server's `Data/Launcher` folder, and `LANCommander.Launcher-Linux-x64-v<version>.zip` if some players come with Linux, then restart it.
 * The LANCommander server must be able to reach Alanbix, to report installs (see "Install tracking").
+* **LANCommander in Docker**: besides `/app/Data`, mount the `/root/.aspnet/DataProtection-Keys` folder in a volume. Without it, the first time the container is re-created (update, port change) install tracking stops (see "LANCommander in Docker: keep its keys").
 
 ---
 
