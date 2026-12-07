@@ -122,16 +122,15 @@ Si vous souhaitez modifier le code ou exécuter le projet en local avec le recha
 Alanbix est disponible dans le store **Community Applications** d'Unraid :
 
 1. Ouvrez l'onglet **Apps** de votre interface Unraid et cherchez **Alanbix**.
-2. Cliquez sur **Install**, vérifiez le port `41481`, le dossier `appdata`, et au besoin ajoutez le port UDP `42424` + la variable `ALANBIX_LAN_IP` (pour la découverte par l'application mobile) ainsi que `FORWARDED_ALLOW_IPS` si Alanbix est derrière un reverse proxy, puis cliquez sur **Apply**.
+2. Cliquez sur **Install**, vérifiez le port `41481` et le dossier `appdata`. Passez en **Advanced View** pour renseigner `ALANBIX_LAN_IP` (le port UDP `42424`, `PUID=99` et `PGID=100` y sont déjà préremplis) ; si Alanbix est derrière un reverse proxy, ajoutez une variable `FORWARDED_ALLOW_IPS`. Cliquez sur **Apply**.
 
 *(Sans le store)* : copiez le modèle [`alanbix.xml`](https://github.com/Aschefr/unraid-templates/blob/master/alanbix.xml) du dépôt `Aschefr/unraid-templates` dans `/boot/config/plugins/dockerMan/templates-user/` sur votre clé USB Unraid, puis choisissez **Add Container > User Templates > Alanbix**.
 
 #### 🔍 (Optionnel) Configurer SearXNG sur Unraid
 Si vous hébergez Alanbix sur Unraid et souhaitez activer la recherche automatique de jaquettes :
 1. Allez dans l'onglet **Apps** (Community Applications) d'Unraid, recherchez **SearXNG** et installez-le.
-2. Éditez le fichier de configuration de SearXNG dans votre dossier appdata d'Unraid :
-   Généralement accessible sur le partage à `/mnt/user/appdata/searxng/settings.yml`.
-3. Assurez-vous d'activer le format JSON en ajoutant `json` aux formats de recherche :
+2. Éditez le fichier de configuration `/mnt/user/appdata/searxng/settings.yml` depuis le **File Manager** (ou le terminal) d'Unraid *(SearXNG crée ce fichier sous l'UID `977`, non modifiable par défaut via un partage SMB)*.
+3. Ajoutez le bloc `search.formats` en activant `json` :
    ```yaml
    search:
      formats:
@@ -142,15 +141,15 @@ Si vous hébergez Alanbix sur Unraid et souhaitez activer la recherche automatiq
 5. Dans **Administration › Réglages › Général › Services**, renseignez l'URL de votre API SearXNG (ex : `http://<IP_DE_VOTRE_UNRAID>:<PORT_SEARXNG>`).
 
 #### 🎮 (Optionnel) Ajouter LANCommander (et le frontal Caddy) sur Unraid
-Avec le magasin **Apps** d'Unraid, chaque service tourne dans son propre conteneur (si vous préférez un seul stack clé en main, vous pouvez aussi utiliser le plugin **Docker Compose Manager** d'Unraid avec `docker-compose.prod.yml` et `COMPOSE_PROFILES` — voir Option A) :
+Avec le magasin **Apps** d'Unraid, chaque service tourne dans son propre conteneur sur le réseau `bridge` par défaut (si vous préférez un seul stack clé en main, vous pouvez aussi utiliser le plugin **Docker Compose Manager** d'Unraid avec `docker-compose.prod.yml` et `COMPOSE_PROFILES` — voir Option A) :
 
 1. **Conteneur LANCommander** (**Docker › Add Container** ou **Apps**, image `lancommander/lancommander:v2.2.1`) :
    * Mappez **impérativement les deux chemins** :
-     * `/app/Data` → `/mnt/user/appdata/lancommander/data` *(ou un share dédié avec l'espace pour vos jeux)*
+     * `/app/Data` → `/mnt/user/appdata/lancommander/data` *(ou un share dédié avec l'espace pour vos jeux ; ses sous-dossiers comme `Launcher` sont créés en `root`, utilisez le File Manager d'Unraid pour y déposer les archives du lanceur)*
      * `/root/.aspnet/DataProtection-Keys` → `/mnt/user/appdata/lancommander/keys` *(sans ce chemin, chaque clic **Apply** dans Unraid recrée le conteneur et casse le webhook de suivi des installations)*
    * Publiez le port TCP `1337:1337` (ou `1339:1337` si vous placez Caddy devant) ainsi que les ports de vos éventuels serveurs de match dédiés (`26000:26000/udp`, etc.).
-2. **Liaison dans Alanbix** : renseignez `http://<IP_DE_VOTRE_UNRAID>:1337` (ou `:1339` avec frontal). Pour le webhook dans LANCommander, utilisez `http://<IP_DE_VOTRE_UNRAID>:41481/lancommander/webhook` (sur le réseau `bridge` par défaut d'Unraid, les noms de conteneurs ne se résolvent pas).
-3. **Frontal Caddy (uniquement pour le partage niveau Complet)** : ajoutez un conteneur `caddy:2-alpine` (port TCP `1337:1337`, chemin `/etc/caddy/Caddyfile` → `/mnt/user/appdata/alanbix-frontal/Caddyfile`). Copiez dans ce fichier les lignes **générées dans Alanbix** (**Administration → Réglages → Services → Mettre en place le frontal**), qui utilisent l'adresse IP de votre Unraid (ne réutilisez pas les noms internes `alanbix`/`lancommander` du Compose sauf si les trois conteneurs partagent un réseau Docker *custom* Unraid). Puis cliquez sur **Vérifier le lien** dans Alanbix.
+2. **Liaison dans Alanbix** : renseignez `http://<IP_DE_VOTRE_UNRAID>:1337` (ou `:1339` avec frontal). Pour le webhook dans LANCommander, utilisez `http://<IP_DE_VOTRE_UNRAID>:41481/lancommander/webhook` (sur le réseau `bridge` par défaut d'Unraid, les noms de conteneurs ne se résolvent pas, mais l'adresse IP de l'Unraid fonctionne entre conteneurs).
+3. **Frontal Caddy (uniquement pour le partage niveau Complet)** : créez le dossier `/mnt/user/appdata/alanbix-frontal/` et déposez-y un fichier `Caddyfile` contenant les lignes **générées dans Alanbix** (**Administration → Réglages → Services → Mettre en place le frontal**, qui utilisent l'IP de votre Unraid). Ajoutez ensuite un conteneur `caddy:2-alpine` (port TCP `1337:1337`, chemin du **dossier** `/etc/caddy` → `/mnt/user/appdata/alanbix-frontal` en lecture seule — monter le dossier plutôt que le fichier évite que Docker ne crée un dossier `Caddyfile/` vide). Puis cliquez sur **Vérifier le lien** dans Alanbix.
 
 ---
 
