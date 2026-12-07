@@ -1,5 +1,12 @@
 # Alanbix — Production Docker Compose (Image Unifiée & Légère)
 # Ne nécessite AUCUN processus Node.js en production, consomme très peu de mémoire RAM (~80 Mo).
+#
+# Profils optionnels (cumulables) :
+#   Alanbix seul                     : docker compose -f docker-compose.prod.yml up -d
+#   + Recherche de jaquettes         : docker compose -f docker-compose.prod.yml --profile searxng up -d
+#   + LANCommander (partage Vérifié) : docker compose -f docker-compose.prod.yml --profile lancommander up -d
+#   + LANCommander + frontal Caddy   : définir LANCOMMANDER_PORT=1339 dans .env, puis
+#                                      docker compose -f docker-compose.prod.yml --profile frontal up -d
 services:
   alanbix:
     image: aschefr/alanbix:latest
@@ -26,7 +33,42 @@ services:
     image: searxng/searxng:latest
     container_name: alanbix_searxng
     restart: unless-stopped
+    profiles:
+      - searxng
     ports:
       - "127.0.0.1:8888:8080"
     volumes:
+      # Nécessite ./searxng/settings.yml avec formats: [html, json] (et une secret_key changée)
       - ./searxng:/etc/searxng
+
+  lancommander:
+    image: ${LANCOMMANDER_IMAGE:-lancommander/lancommander:v2.2.1}
+    container_name: alanbix_lancommander
+    restart: unless-stopped
+    profiles:
+      - lancommander
+      - frontal
+    ports:
+      # Sans frontal : 1337 (défaut). Avec --profile frontal : définissez LANCOMMANDER_PORT=1339 dans .env
+      # afin que Caddy prenne le port 1337 connu des joueurs.
+      # L'adresse saisie dans Alanbix doit rester l'IP LAN de l'hôte (ex. http://192.168.1.50:1337 ou :1339),
+      # jamais http://lancommander:1337 (elle est envoyée telle quelle aux PC des joueurs).
+      - "${LANCOMMANDER_PORT:-1337}:1337"
+    volumes:
+      - ./lancommander/data:/app/Data
+      # Indispensable : sans ce volume, toute recréation du conteneur casse le webhook de suivi des installations
+      - ./lancommander/keys:/root/.aspnet/DataProtection-Keys
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: alanbix_frontal
+    restart: unless-stopped
+    profiles:
+      - frontal
+    depends_on:
+      - alanbix
+      - lancommander
+    ports:
+      - "${FRONTAL_PORT:-1337}:1337"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro

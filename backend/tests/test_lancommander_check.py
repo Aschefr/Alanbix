@@ -1,12 +1,17 @@
 """The LANCommander link looked over before the LAN (GET /lancommander/check)."""
+import httpx
+
 from app import lancommander as lc
+from app import lancommander_frontal as frontal
 from app import models
 from app.clock import utcnow
+from app.main import app
 
 from test_lancommander import GAME_A, URL, _as, _enable, _player
 from test_lancommander_servers import SERVER_1, _make_admin, _running_cup, server  # noqa: F401  (the fixture)
 
 JOIN = {"type": 3, "name": "Join", "arguments": "+connect {ServerHost}:{ServerPort}"}
+FRONTAL = "http://lan-server.test:1338"
 
 
 def _lines(client):
@@ -84,3 +89,103 @@ def test_an_address_only_this_machine_understands_is_flagged(client, db_session,
     assert lines["address"]["state"] == "warn"
     client.put("/lancommander/config", json={"url": URL, "enabled": True})
     assert "address" not in _lines(client)[1]
+
+
+def _install_frontal(monkeypatch, server, behaviour="ok"):
+    """Route calls to FRONTAL through a fake Caddy (calling Alanbix's real /lancommander/frontal/check),
+    while keeping calls to LANCommander on the fake server."""
+    seen_requests = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.port != 1338:
+            return server.handle(request)
+        seen_requests.append(request)
+        if behaviour == "unreachable":
+            raise httpx.ConnectError("connection refused")
+        if behaviour in ("ok", "upstream_502", "forged_probe"):
+            # Mirror Caddy's @download matcher (method GET + download path) and forward_auth
+            if request.method == "GET" and frontal.DOWNLOAD.match(request.url.path):
+                probe = "wrong-token" if behaviour == "forged_probe" else request.headers.get(frontal.PROBE_HEADER, "")
+                fwd_headers = {
+                    "X-Forwarded-Method": request.method,
+                    "X-Forwarded-Uri": request.url.path,
+                }
+                if probe:
+                    fwd_headers[frontal.PROBE_HEADER] = probe
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://alanbix.test") as asgi:
+                    auth_res = await asgi.get("/lancommander/frontal/check", headers=fwd_headers, follow_redirects=False)
+                if auth_res.status_code != 204:
+                    return httpx.Response(auth_res.status_code, headers=dict(auth_res.headers))
+        if behaviour == "upstream_502":
+            return httpx.Response(502)
+        return server.handle(request)
+
+    monkeypatch.setattr(lc, "_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(handle)))
+    return seen_requests
+
+
+def test_frontal_is_only_checked_at_full_sharing_level(client, db_session, server, monkeypatch):  # noqa: F811
+    _enable(client)
+    _install_frontal(monkeypatch, server, behaviour="unreachable")
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL}).status_code == 200
+    assert client.put("/lancommander/frontal", json={"mode": "verified"}).status_code == 200
+    assert "frontal" not in _lines(client)[1]
+    assert client.put("/lancommander/frontal", json={"mode": "off"}).status_code == 200
+    assert "frontal" not in _lines(client)[1]
+
+
+def test_frontal_check_ok_when_caddy_asks_alanbix_and_relays_to_lancommander(client, db_session, server, monkeypatch):  # noqa: F811
+    _enable(client)
+    seen = _install_frontal(monkeypatch, server, behaviour="ok")
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL}).status_code == 200
+
+    # Also verifies the frontal line runs even when servers returns early (account is not Administrator)
+    lines, order = _lines(client)
+    assert "frontal" in order and order.index("frontal") < order.index("servers")
+    assert lines["frontal"] == {"key": "frontal", "state": "ok", "params": {"url": FRONTAL}}
+    assert len(seen) == 1
+    assert seen[0].method == "GET"
+    assert seen[0].url.path == f"/api/Games/{frontal.PROBE_UUID}/Download"
+    assert "authorization" not in {k.lower() for k in seen[0].headers}
+    assert not frontal._probes
+
+
+def test_frontal_check_fails_when_frontal_does_not_ask_alanbix(client, db_session, server, monkeypatch):  # noqa: F811
+    _enable(client)
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL}).status_code == 200
+
+    # Case 1: address answers HTTP directly without calling /lancommander/frontal/check
+    _install_frontal(monkeypatch, server, behaviour="direct")
+    lines, _ = _lines(client)
+    assert lines["frontal"] == {"key": "frontal", "state": "fail", "params": {"reason": "not_checking", "url": FRONTAL}}
+    assert not frontal._probes
+
+    # Case 2: forged/wrong probe token cannot pass as OK
+    _install_frontal(monkeypatch, server, behaviour="forged_probe")
+    lines, _ = _lines(client)
+    assert lines["frontal"] == {"key": "frontal", "state": "fail", "params": {"reason": "not_checking", "url": FRONTAL}}
+    assert not frontal._probes
+
+
+def test_frontal_check_fails_when_upstream_or_frontal_is_down(client, db_session, server, monkeypatch):  # noqa: F811
+    _enable(client)
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": FRONTAL}).status_code == 200
+
+    _install_frontal(monkeypatch, server, behaviour="upstream_502")
+    lines, _ = _lines(client)
+    assert lines["frontal"] == {"key": "frontal", "state": "fail", "params": {"reason": "upstream", "url": FRONTAL}}
+    assert not frontal._probes
+
+    _install_frontal(monkeypatch, server, behaviour="unreachable")
+    lines, _ = _lines(client)
+    assert lines["frontal"] == {"key": "frontal", "state": "fail", "params": {"reason": "unreachable", "url": FRONTAL}}
+    assert not frontal._probes
+
+
+def test_frontal_loopback_address_is_flagged(client, db_session, server, monkeypatch):  # noqa: F811
+    _enable(client)
+    _install_frontal(monkeypatch, server, behaviour="ok")
+    assert client.put("/lancommander/frontal", json={"mode": "full", "url": "http://127.0.0.1:1338"}).status_code == 200
+    lines, _ = _lines(client)
+    assert lines["address"] == {"key": "address", "state": "warn", "params": {"url": "http://127.0.0.1:1338"}}
+    assert lines["frontal"]["state"] == "ok"

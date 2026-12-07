@@ -29,6 +29,7 @@
 		let key = `lc_check_${line.key}_${line.state}`;
 		if (line.key === 'launcher') key = `lc_check_launcher_${line.params.source}`;
 		if (line.key === 'servers' && line.state === 'info') key = `lc_check_servers_info_${line.params.reason}`;
+		if (line.key === 'frontal' && line.state === 'fail') key = `lc_check_frontal_fail_${line.params.reason}`;
 		const params = { ...line.params };
 		if (params.when) params.when = new Date(params.when).toLocaleString();
 		return $t(key, params);

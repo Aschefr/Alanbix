@@ -13,6 +13,16 @@ The whole path was tried end to end with LANCommander 2.2.1, on a Windows 10 PC 
 
 ---
 
+## ⚡ Quick setup in 5 steps
+
+1. **Start LANCommander** with sign-ups open (without admin approval). In Docker, mount **both volumes** `/app/Data` and `/root/.aspnet/DataProtection-Keys` — or run `docker compose -f docker-compose.prod.yml --profile lancommander up -d` directly (see "What you need" and "LANCommander in Docker: keep its keys"). For a LAN without Internet, put the launcher archives in `Data/Launcher`.
+2. **Link Alanbix** in **Administration → Settings → Services → LANCommander game server**: enter the **host's LAN IP address** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`) and switch the link on (see "Linking Alanbix to LANCommander").
+3. **Add the webhook** in LANCommander (**Settings → Integrations → Webhooks**) with the endpoint (`http://alanbix:41481/lancommander/webhook` when both containers share the same Compose stack), the signing secret and the three event types shown by Alanbix (see "Install tracking").
+4. **Link your games** in the drop-down list below the webhook; if you also want Alanbix to run dedicated match servers, give the `Administrator` role to `alanbix-service` in LANCommander (see "Linked games" and "Game servers for the matches").
+5. **Check before the LAN** by clicking **Check the link**, then pick the game sharing level (**Verified** by default; for the **Full** level with Caddy, see "Games installed from the LANCommander client (Full level)" and "Checking the link").
+
+---
+
 ## ✅ What you need
 
 * A LANCommander server that both the Alanbix server **and** the players' PCs can reach, at the same address. Enter an IP address (for example `http://192.168.1.50:1337`): a LAN venue often has no DNS.
@@ -63,6 +73,7 @@ The **Check the link** button, at the top of the block, looks over what must be 
 * the launcher for Windows and the one for Linux are stored on the server (otherwise LANCommander has them downloaded from the Internet, or does not have them);
 * the games of the open or running tournaments are linked, and none is linked to a game LANCommander no longer has;
 * the install tracking has already received a report, with its date;
+* at the **Full** sharing level, the frontal answers at a LAN-reachable address, asks Alanbix before downloads (`forward_auth`) and reaches LANCommander behind it;
 * the match servers: Alanbix's right to run them, how many there are, and the Join action of the games concerned.
 
 A green tick: it is in place. A triangle: it works, but something will get in some players' way. A cross: it does not work. An "i": nothing to do for now.
@@ -339,7 +350,9 @@ A PC still sends no more than two games at a time, counting the relays' and the 
 4. Run Caddy with those lines, on port 1337 open to the LAN network.
 5. In LANCommander, **Settings → Beacon**, enter the frontal's address (`http://192.168.1.10:1337`). Left empty, the discovery beacon (UDP 35891) announces LANCommander's own address and port: launchers that find the server that way would bypass the frontal.
 
-Launchers already set to port 1337 then go through the frontal without changing anything; Alanbix Pilote also gives them that address.
+Launchers already set to port 1337 then go through the frontal without changing anything; Alanbix Pilote also gives them that address. Once everything is running, click **Check the link**: Alanbix checks that the frontal answers, asks Alanbix before downloads and reaches LANCommander behind it.
+
+**Shortcut with `docker-compose.prod.yml` (`--profile frontal`).** The repository ships `caddy/Caddyfile` already wired to the internal service names (`http://alanbix:41481` and `http://lancommander:1337`). Uncomment `LANCOMMANDER_PORT=1339` in `.env`, then run `docker compose -f docker-compose.prod.yml --profile frontal up -d`: Caddy takes port `1337` and LANCommander moves to `1339` with both volumes mounted. In Alanbix, always enter the **host's LAN IP addresses** (`http://192.168.1.50:1339` for LANCommander and `http://192.168.1.50:1337` for the frontal — never `http://lancommander:1337`, as those addresses are sent to players' PCs). Note that over a Docker bridge network, UDP Beacon discovery broadcasts (`35891`) do not cross onto the LAN; this does not block Alanbix Pilote, which sets the frontal address directly in the launchers.
 
 **Going back.** Stop Caddy, put LANCommander back on port 1337 (and Alanbix's LANCommander address), empty the beacon address, then choose **Verified**. The launchers find LANCommander again at the address they had.
 
@@ -431,6 +444,12 @@ Signing in to Alanbix never depends on LANCommander: if it is stopped, Alanbix w
 LANCommander encrypts the webhook secret with keys stored **outside** its data folder, in `/root/.aspnet/DataProtection-Keys`. If the container is re-created without them (update, port change), its log says "Signing key unavailable" and no install reaches Alanbix any more. Administration sessions are lost too.
 
 Mount that folder in a volume, next to `/app/Data`. If the keys are already lost, type the signing secret again in LANCommander's webhook.
+
+The repository's `docker-compose.prod.yml` (`--profile lancommander`, or `--profile frontal` with Caddy) mounts both volumes automatically (`./lancommander/data:/app/Data` and `./lancommander/keys:/root/.aspnet/DataProtection-Keys`). On that shared Compose network:
+
+* the webhook in LANCommander can point directly to `http://alanbix:41481/lancommander/webhook`;
+* LANCommander's address entered in Alanbix must still be the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, or `:1339` with the frontal), because Alanbix sends it verbatim to players' PCs;
+* automatic UDP Beacon discovery (port `35891`) does not cross a Docker bridge network: Alanbix Pilote sets the server address directly in the launcher, so this is not blocking.
 
 ---
 

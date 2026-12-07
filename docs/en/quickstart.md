@@ -15,8 +15,37 @@ This guide helps you install and configure Alanbix for the first time for your e
 Alanbix can be installed in three different ways depending on your production and development needs.
 
 ### Option A: From Docker Hub (Recommended for Production)
-For a quick deployment without compiling the code, use the unified standalone image available on Docker Hub (`aschefr/alanbix:latest`):
+For a quick and stable production deployment without cloning or building the repository, download the official `docker-compose.prod.yml` (and `.env.example` to set your LAN IP):
 
+```bash
+curl -LO https://raw.githubusercontent.com/Aschefr/Alanbix/master/docker-compose.prod.yml
+curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/.env.example -o .env
+# (Recommended) Set ALANBIX_LAN_IP=192.168.1.50 in .env
+docker compose -f docker-compose.prod.yml up -d
+```
+
+By default, this starts **Alanbix alone** (no extra files required). Composable Docker Compose profiles add optional services as needed:
+
+* **Game cover search (`--profile searxng`)** — *Behaviour change: SearXNG no longer starts by default with `docker-compose.prod.yml`; if you already used it, add `--profile searxng`.*
+  Download `searxng/settings.yml`, replace its `secret_key` with a random string, then start with the profile:
+  ```bash
+  mkdir -p searxng
+  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/searxng/settings.yml -o searxng/settings.yml
+  # Replace the secret_key value in searxng/settings.yml with a random key
+  docker compose -f docker-compose.prod.yml --profile searxng up -d
+  ```
+  Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
+* **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
+* **LANCommander + Caddy frontal (`--profile frontal`, Full sharing level)**: download `caddy/Caddyfile`, set `LANCOMMANDER_PORT=1339` in `.env` (Caddy takes port `1337` for players and LANCommander moves to `1339`), then start:
+  ```bash
+  mkdir -p caddy
+  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/caddy/Caddyfile -o caddy/Caddyfile
+  # Uncomment LANCOMMANDER_PORT=1339 in .env
+  docker compose -f docker-compose.prod.yml --profile frontal up -d
+  ```
+  Profiles can be combined, e.g. `--profile searxng --profile frontal`. Details in [LANCommander game server](features/lancommander.md).
+
+Or directly with `docker run` (Alanbix standalone):
 ```bash
 docker run -d \
   -p 41481:41481 \
@@ -29,15 +58,15 @@ docker run -d \
 
 * The application runs on the single port `41481` (which serves both the frontend and the backend).
 * **Mobile app**: UDP port `42424` and `ALANBIX_LAN_IP` (this machine's address on the LAN, put yours) let it find the server by itself. In a container, Alanbix only sees its internal address: without this variable it announces an address nobody can reach. With `docker-compose.prod.yml`, put `ALANBIX_LAN_IP` in the `.env` file next to it (see `.env.example`).
-* SQLite database files and uploads are stored in the persistent volume `alanbix_data`.
+* SQLite database files and uploads are stored in `./data` (or the persistent volume `alanbix_data` with `docker run`).
 * **Login secret key**: on first start, Alanbix generates a unique random key and stores it in the volume (`/app/data/.secret_key`). Keep this volume: if it is lost, everyone simply has to log in again. To provide your own key, set the `SECRET_KEY` environment variable.
 * **Access from other sites (CORS)**: by default, only the machine itself, the mobile app, the local network and Tailscale are allowed. For another address (domain name, reverse proxy…), set `CORS_ORIGINS` (comma-separated list, or `*` to allow everything).
 * **Behind a reverse proxy or a tunnel** (Nginx Proxy Manager, Caddy, Cloudflare Tunnel…): set `FORWARDED_ALLOW_IPS` to the proxy's address as Alanbix sees it, or its network (`192.168.1.10`, `172.16.0.0/12` for a proxy in another Docker container; several values separated by commas). Without it, every visitor looks like the proxy's address, and the lock after several wrong passwords (20 failed tries in 15 minutes) hits all of them at once. The **Administration → Diagnostic** tab flags an untrusted proxy and gives the line to add. Do not use `*` if Alanbix can also be reached without the proxy: anyone could then pass for another address.
 * **Account used in the container**: since version 1.37, the app no longer runs as root but as an ordinary account, `1000:1000` by default. On start, the data folder is handed to it automatically, including the one of an older install. For another account, set `PUID` and `PGID` (on Unraid: `PUID=99` and `PGID=100`).
 
-#### 🔍 (Optional) Deploying SearXNG for Game Cover Search
-If you want to use the automated game cover search feature with the Docker Hub image, you must run a SearXNG instance alongside it:
-1. Create a `settings.yml` file with JSON format enabled (required by the backend):
+#### 🔍 (Optional) Deploying SearXNG separately with `docker run`
+If you do not use `docker-compose.prod.yml --profile searxng` (for instance with `docker run`) and want automated game cover search:
+1. Create a `settings.yml` file with JSON format enabled (required by the backend) and a random `secret_key`:
    ```yaml
    use_default_settings: true
    server:

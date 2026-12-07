@@ -15,13 +15,37 @@ Ce guide vous aide à installer et configurer Alanbix pour la première fois pou
 Alanbix peut être installé de trois manières différentes selon vos besoins de production et de développement.
 
 ### Option A : Depuis Docker Hub (Recommandé pour la Production)
-Pour un déploiement rapide et stable en production sans compiler le code, utilisez le fichier officiel `docker-compose.prod.yml` (inclut Alanbix standalone et SearXNG préconfigurés) :
+Pour un déploiement rapide et stable en production sans cloner ni compiler le code, téléchargez le fichier officiel `docker-compose.prod.yml` (et `.env.example` pour configurer l'adresse LAN) :
 
 ```bash
+curl -LO https://raw.githubusercontent.com/Aschefr/Alanbix/master/docker-compose.prod.yml
+curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/.env.example -o .env
+# (Recommandé) Renseignez ALANBIX_LAN_IP=192.168.1.50 dans .env
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-Ou directement via `docker run` :
+Par défaut, cette commande démarre **Alanbix seul** (aucun autre fichier requis). Des profils Docker Compose cumulables permettent d'ajouter les services optionnels selon vos besoins :
+
+* **Recherche de jaquettes (`--profile searxng`)** — *Changement de comportement : SearXNG ne démarre plus par défaut avec `docker-compose.prod.yml` ; si vous l'utilisiez déjà, ajoutez `--profile searxng`.*
+  Téléchargez `searxng/settings.yml`, remplacez la `secret_key` par une chaîne aléatoire, puis lancez avec le profil :
+  ```bash
+  mkdir -p searxng
+  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/searxng/settings.yml -o searxng/settings.yml
+  # Remplacez la valeur de secret_key dans searxng/settings.yml par une clé aléatoire
+  docker compose -f docker-compose.prod.yml --profile searxng up -d
+  ```
+  L'adresse SearXNG par défaut dans Alanbix est déjà `http://searxng:8080` : rien à saisir dans les réglages.
+* **Serveur de jeux LANCommander (`--profile lancommander`)** : ajoute LANCommander sur le port `1337` avec les deux volumes indispensables montés (`/app/Data` **et** `/root/.aspnet/DataProtection-Keys`). Dans Alanbix, saisissez toujours l'**adresse IP LAN de l'hôte** (ex. `http://192.168.1.50:1337`, jamais `http://lancommander:1337`, car elle est envoyée aux PC des joueurs). En réseau bridge Docker, la découverte UDP (Beacon) ne passe pas vers le LAN ; cela ne bloque pas Alanbix Pilote, qui configure directement le lanceur. Voir [Serveur de jeux LANCommander](features/lancommander.md).
+* **LANCommander + frontal Caddy (`--profile frontal`, partage niveau Complet)** : téléchargez `caddy/Caddyfile`, ajoutez `LANCOMMANDER_PORT=1339` dans `.env` (Caddy prend le port `1337` des joueurs et LANCommander passe sur `1339`), puis lancez :
+  ```bash
+  mkdir -p caddy
+  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/caddy/Caddyfile -o caddy/Caddyfile
+  # Décommentez LANCOMMANDER_PORT=1339 dans .env
+  docker compose -f docker-compose.prod.yml --profile frontal up -d
+  ```
+  Les profils se cumulent, par exemple `--profile searxng --profile frontal`. Détails dans [Serveur de jeux LANCommander](features/lancommander.md).
+
+Ou directement via `docker run` (Alanbix seul) :
 ```bash
 docker run -d \
   -p 41481:41481 \
@@ -34,15 +58,15 @@ docker run -d \
 
 * L'application tourne sur le port unique `41481` (qui sert à la fois le frontend et le backend).
 * **Application mobile** : le port UDP `42424` et `ALANBIX_LAN_IP` (l'adresse de cette machine sur le LAN, à remplacer par la vôtre) lui permettent de trouver le serveur toute seule. Dans un conteneur, Alanbix ne voit que son adresse interne : sans cette variable, il annonce une adresse injoignable. Avec `docker-compose.prod.yml`, mettez `ALANBIX_LAN_IP` dans le fichier `.env` posé à côté (voir `.env.example`).
-* Les données de la base SQLite et des téléversements de fichiers sont conservées dans le volume `alanbix_data`.
+* Les données de la base SQLite et des téléversements de fichiers sont conservées dans le volume `./data` (ou `alanbix_data` avec `docker run`).
 * **Clé secrète des connexions** : au premier démarrage, Alanbix génère une clé aléatoire unique et la conserve dans le volume (`/app/data/.secret_key`). Conservez ce volume : s'il est perdu, tout le monde devra simplement se reconnecter. Pour fournir votre propre clé, définissez la variable d'environnement `SECRET_KEY`.
 * **Accès depuis d'autres sites (CORS)** : par défaut, seuls la machine elle-même, l'application mobile, le réseau local et Tailscale sont autorisés. Pour une autre adresse (nom de domaine, reverse proxy…), définissez `CORS_ORIGINS` (liste séparée par des virgules, ou `*` pour tout autoriser).
 * **Derrière un reverse proxy ou un tunnel** (Nginx Proxy Manager, Caddy, Cloudflare Tunnel…) : définissez `FORWARDED_ALLOW_IPS` avec l'adresse du proxy telle qu'Alanbix la voit, ou son réseau (`192.168.1.10`, `172.16.0.0/12` pour un proxy dans un autre conteneur Docker ; plusieurs valeurs séparées par des virgules). Sans elle, tous les visiteurs passent pour l'adresse du proxy, et le blocage après plusieurs mots de passe faux (20 essais ratés en 15 minutes) les touche tous ensemble. L'onglet **Administration → Diagnostic** signale un proxy non reconnu et donne la ligne à ajouter. Ne mettez pas `*` si Alanbix est aussi joignable sans passer par le proxy : n'importe qui pourrait alors se faire passer pour une autre adresse.
 * **Compte utilisé dans le conteneur** : depuis la version 1.37, l'application ne tourne plus en administrateur (root) mais avec un compte ordinaire, `1000:1000` par défaut. Au démarrage, le dossier de données lui est confié automatiquement, y compris celui d'une ancienne installation. Pour un autre compte, définissez `PUID` et `PGID` (sur Unraid : `PUID=99` et `PGID=100`).
 
-#### 🔍 (Optionnel) Déployer SearXNG pour la recherche de jaquettes
-Si vous utilisez le déploiement Docker Hub (Option A) et souhaitez bénéficier de la recherche automatique de jaquettes de jeux, vous devez lancer une instance SearXNG à côté :
-1. Créez un fichier `settings.yml` en activant le format de sortie JSON (requis par le backend) :
+#### 🔍 (Optionnel) Déployer SearXNG à part avec `docker run`
+Si vous n'utilisez pas `docker-compose.prod.yml --profile searxng` (par exemple avec `docker run`) et souhaitez la recherche automatique de jaquettes :
+1. Créez un fichier `settings.yml` en activant le format de sortie JSON (requis par le backend) et en choisissant une `secret_key` aléatoire :
    ```yaml
    use_default_settings: true
    server:

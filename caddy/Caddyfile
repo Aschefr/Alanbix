@@ -1,0 +1,14 @@
+# Frontal Caddy pour le niveau de partage « Complet » de LANCommander
+# (docker compose -f docker-compose.prod.yml --profile frontal up -d).
+# Transmet tout à LANCommander (WebSocket compris) et consulte Alanbix avant chaque
+# téléchargement de jeu pour rediriger vers un PC du LAN qui partage l'archive.
+:1337 {
+	@download {
+		method GET
+		path_regexp ^/api/Games/[0-9a-fA-F-]{36}/Download/?$
+	}
+	forward_auth @download http://alanbix:41481 {
+		uri /lancommander/frontal/check
+	}
+	reverse_proxy http://lancommander:1337
+}

@@ -197,12 +197,13 @@ Configurez les instances Ollama, ajustez les limites de contexte et gérez les p
 
 Pour déployer Alanbix sur un serveur (Raspberry Pi, VPS, serveur local dédié), nous utilisons l'**image standalone unifiée** : elle intègre l'API FastAPI et les fichiers statiques du frontend sur un port unique (`41481`) et ne requiert aucun processus Node.js :
 
-1. Récupérez le fichier de composition de production :
+1. Téléchargez `docker-compose.prod.yml` (sans cloner le dépôt) et démarrez Alanbix :
    ```bash
-   git clone https://github.com/Aschefr/Alanbix.git
-   cd Alanbix
+   curl -LO https://raw.githubusercontent.com/Aschefr/Alanbix/master/docker-compose.prod.yml
+   curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/.env.example -o .env
    docker compose -f docker-compose.prod.yml up -d
    ```
+   *(Profils optionnels cumulables : `--profile searxng` pour les jaquettes, `--profile lancommander` pour le serveur de jeux, `--profile frontal` pour le partage Complet via Caddy — voir [docs/fr/quickstart.md](docs/fr/quickstart.md).)*
 
 2. L'application est immédiatement accessible sur :
    - **Interface Alanbix (Web & API)** : `http://<IP_DU_SERVEUR>:41481`
