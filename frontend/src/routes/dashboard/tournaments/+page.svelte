@@ -4,7 +4,7 @@
 	import { get } from 'svelte/store';
 	import { api } from '$lib/api';
 	import { onMount, onDestroy, tick } from 'svelte';
-	import { wsMessageStore } from '$lib/ws';
+	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { page } from '$app/stores';
 	import { authStore } from '$lib/auth';
 	import CreateTournamentWizard from '$lib/components/CreateTournamentWizard.svelte';
@@ -135,6 +135,7 @@
 			await selectTournament(target);
 		}
 		wsUnsub = wsMessageStore.subscribe(handleWsMessage);
+		wsReconnectUnsub = onWsReconnect(() => scheduleTournamentRefresh());
 	});
 
 	// Unified reactive tournament selection watcher (handles initial load, deep-links, in-app navigation, and fallback)
@@ -164,6 +165,7 @@
 
 	// WS: Debounced & jittered refresh to prevent thundering herd across LAN clients
 	let wsUnsub = null;
+	let wsReconnectUnsub = null;
 	let refreshDebounceTimer = null;
 	let isRefreshing = false;
 	let pendingRefresh = false;
@@ -294,6 +296,7 @@
 	onDestroy(() => {
 		if (refreshDebounceTimer) clearTimeout(refreshDebounceTimer);
 		if (wsUnsub) wsUnsub();
+		if (wsReconnectUnsub) wsReconnectUnsub();
 	});
 
 	async function loadAll() {

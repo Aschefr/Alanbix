@@ -278,7 +278,7 @@
 	.admin-avatar-small { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 1px solid var(--glass-border); }
 	.admin-avatar-small img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 	.ia-blocked-badge { display: inline-flex; color: var(--warning); margin-left: 0.3rem; }
-	.chat-muted-badge { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.2rem; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+	.chat-muted-badge { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.2rem; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
 
 	.head-ic { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); }
 	.online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px color-mix(in srgb, var(--success) 60%, transparent); flex-shrink: 0; }

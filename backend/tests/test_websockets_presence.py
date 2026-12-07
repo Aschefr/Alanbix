@@ -258,3 +258,50 @@ async def test_a_client_that_stops_reading_does_not_hold_broadcasts(monkeypatch)
     await mgr.broadcast({"type": "tournament_updated"})
     assert time.monotonic() - started < 0.1
     assert await mgr.send_to_user(7, {"type": "push"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_anonymous_socket_only_receives_public_spectator_events():
+    """Unauthenticated sockets (/spectator) must never receive chat, presence, notifications, or private events."""
+    mgr = ConnectionManager()
+    anon_ws = AsyncMock()
+    auth_ws = AsyncMock()
+
+    await mgr.connect(anon_ws)
+    await mgr.connect(auth_ws)
+    await mgr.register_user(auth_ws, 42)
+
+    # Presence event from register_user must not reach anonymous socket
+    anon_ws.send_json.assert_not_called()
+    auth_ws.send_json.assert_called_once_with({
+        "type": "user_presence",
+        "user_id": 42,
+        "is_online": True,
+    })
+
+    anon_ws.send_json.reset_mock()
+    auth_ws.send_json.reset_mock()
+
+    # Non-public broadcasts must stay restricted to authenticated sockets
+    for private_msg in (
+        {"type": "public_chat_message", "message": {"content": "hello LAN"}},
+        {"type": "notification_new", "user_id": 42},
+        {"type": "admin_calls_updated"},
+        {"type": "unknown_future_event"},
+    ):
+        await mgr.broadcast(private_msg)
+        anon_ws.send_json.assert_not_called()
+        auth_ws.send_json.assert_called_with(private_msg)
+
+    anon_ws.send_json.reset_mock()
+    auth_ws.send_json.reset_mock()
+
+    # Public spectator invalidation signals reach both anonymous and authenticated sockets
+    for public_msg in (
+        {"type": "score_updated", "tournament_id": 1},
+        {"type": "tournament_updated", "tournament_id": 1},
+        {"type": "room_updated"},
+    ):
+        await mgr.broadcast(public_msg)
+        anon_ws.send_json.assert_called_with(public_msg)
+        auth_ws.send_json.assert_called_with(public_msg)

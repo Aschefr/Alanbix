@@ -65,7 +65,7 @@
 	.bench.hovered .bench-drop { color: var(--danger); }
 	.bench-head { display: flex; align-items: center; gap: 0.4rem 0.75rem; flex-wrap: wrap; }
 	.bench-title { font-size: 0.8rem; font-weight: 700; color: var(--text-main); white-space: nowrap; }
-	.bench-count { margin-left: 0.2rem; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--surface-sunken); color: var(--text-dim); }
+	.bench-count { margin-left: 0.2rem; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-dim); }
 	.bench-hint { font-size: 0.78rem; color: var(--text-dim); }
 	.bench-hint.picked { color: var(--accent); font-weight: 600; }
 	.bench-cancel {

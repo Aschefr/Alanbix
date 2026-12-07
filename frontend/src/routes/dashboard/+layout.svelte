@@ -2,7 +2,7 @@
 	import { authStore } from '$lib/auth';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api, tokenClaims, expireSession } from '$lib/api';
-	import { connectWS, wsMessageStore } from '$lib/ws';
+	import { connectWS, wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { invalidateAll, goto } from '$app/navigation';
 	import { pmUnreadCount, groupUnreadCount, totalMsgUnread, notifUnreadCount, aiUnreadCount } from '$lib/pmStore';
 	import { get } from 'svelte/store';
@@ -41,6 +41,7 @@
 	let connectionError = '';
 	let showServerModal = false;
 	let unsub = null;
+	let reconnectUnsub = null;
 	let isDark = true;
 	let avatarFailed = false;
 	let notifBounce = false;
@@ -235,6 +236,13 @@
 				groupUnreadCount.set(gc.count || 0);
 			} catch {}
 			
+			if (reconnectUnsub) reconnectUnsub();
+			reconnectUnsub = onWsReconnect(() => {
+				refreshEventName();
+				refreshPreparation();
+				api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {});
+				api.get('/players/messages/unread-count').then(r => pmUnreadCount.set(r.count || 0)).catch(() => {});
+			});
 			if (unsub) unsub();
 			unsub = wsMessageStore.subscribe(msg => {
 				// An admin wiped the server: start again from a fresh page (a deleted account lands on the login page)
@@ -479,6 +487,7 @@
 
 	onDestroy(() => {
 		if (unsub) unsub();
+		if (reconnectUnsub) reconnectUnsub();
 		if (iaInterval) clearInterval(iaInterval);
 		clearTimeout(sessionTimer);
 		if (typeof window !== 'undefined') {

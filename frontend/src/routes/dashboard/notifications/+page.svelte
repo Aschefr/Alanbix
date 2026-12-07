@@ -1,7 +1,7 @@
 <script>
 	import { api } from '$lib/api';
 	import { onMount, onDestroy } from 'svelte';
-	import { wsMessageStore } from '$lib/ws';
+	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { goto } from '$app/navigation';
 	import { t, currentLang } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
@@ -29,7 +29,8 @@
 			loadNotifications();
 		}
 	});
-	onDestroy(() => { if (wsUnsub) wsUnsub(); });
+	let wsReconnectUnsub = onWsReconnect(() => loadNotifications());
+	onDestroy(() => { if (wsUnsub) wsUnsub(); if (wsReconnectUnsub) wsReconnectUnsub(); });
 
 	// The current list stays on screen until the other tab's list arrives, then both swap at once
 	// (no loading box in between); a late answer from a previous click is dropped.

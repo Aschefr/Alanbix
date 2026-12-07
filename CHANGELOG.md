@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### 🐛 Fixes
+- **Unauthenticated WebSocket connections no longer receive private or chat broadcasts**: `/ws` previously broadcast public chat messages, presence updates and internal notifications to every connected socket, including anonymous `/spectator` clients. `ConnectionManager.broadcast` now targets authenticated sockets only, while keeping an explicit allow-list (`PUBLIC_BROADCAST_TYPES` / `broadcast_public`) for the public invalidation signals consumed by `/spectator`.
+- **Views resynchronise automatically after a WebSocket drop**: after a brief Wi-Fi drop or container restart (with a small 2.5–4.5 s reconnect jitter), `ws.ts` now emits an `onWsReconnect` signal so open views (navigation unread counts, dashboard, tournaments, public/private chats, notifications and projector) reload missed updates without requiring a manual refresh.
+- **Phone device tokens no longer trigger a SQLite write on every request**: `device.last_seen` is now persisted at most once every five minutes instead of committing on each authenticated API call.
+
 ## [1.54.1] - 2026-12-06
 
 ### 🐛 Fixes

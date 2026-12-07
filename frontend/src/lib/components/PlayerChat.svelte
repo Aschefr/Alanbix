@@ -8,7 +8,7 @@
 	import { tapToggle } from '$lib/messageTap';
 	import { isTouchKeyboard } from '$lib/mobileViewport';
 	import { api } from '$lib/api';
-	import { wsMessageStore } from '$lib/ws';
+	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import { EMOJI_CATALOG, EMOJI_CATEGORIES, DEFAULT_RECENT_EMOJIS } from '$lib/emojiCatalog';
@@ -68,6 +68,7 @@
 	let pruneTypersInterval = null;
 
 	let wsUnsub = null;
+	let wsReconnectUnsub = null;
 
 	$: filteredMentions = (() => {
 		if (!showMentionDropdown) return [];
@@ -140,6 +141,7 @@
 			if (changed) typingUsers = { ...typingUsers };
 		}, 1500);
 
+		wsReconnectUnsub = onWsReconnect(() => loadMessages(true));
 		wsUnsub = wsMessageStore.subscribe(async msg => {
 			if (!msg) return;
 
@@ -219,6 +221,7 @@
 
 	onDestroy(() => {
 		if (wsUnsub) wsUnsub();
+		if (wsReconnectUnsub) wsReconnectUnsub();
 		sizeObserver?.disconnect();
 		if (pruneTypersInterval) clearInterval(pruneTypersInterval);
 		if (highlightTimer) clearTimeout(highlightTimer);

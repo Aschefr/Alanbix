@@ -42,8 +42,18 @@ ALGORITHM = "HS256"
 # A session lasts 3 days and the app renews it while it is used (POST /token/refresh),
 # so only 3 days without opening the app log a player out
 ACCESS_TOKEN_EXPIRE_MINUTES = 3 * 24 * 60
+DEVICE_LAST_SEEN_INTERVAL = timedelta(minutes=5)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+
+def _touch_device_last_seen(db: Session, device: models.Device) -> None:
+    """Persist device.last_seen at most once per DEVICE_LAST_SEEN_INTERVAL to avoid a SQLite write on every request."""
+    now = utcnow()
+    last = device.last_seen.replace(tzinfo=None) if device.last_seen and device.last_seen.tzinfo else device.last_seen
+    if last is None or (now - last) >= DEVICE_LAST_SEEN_INTERVAL:
+        device.last_seen = now
+        db.commit()
 
 def _bcrypt_input(password: str) -> bytes:
     # bcrypt only uses the first 72 bytes; passlib truncated silently, bcrypt>=5 raises instead.
@@ -83,8 +93,7 @@ async def get_current_user(db: Session = Depends(database.get_db), token: str = 
         user = db.query(models.User).filter(models.User.id == device.user_id).first()
         if user is None:
             raise credentials_exception
-        device.last_seen = utcnow()
-        db.commit()
+        _touch_device_last_seen(db, device)
         return user
 
     try:
@@ -135,16 +144,14 @@ def get_user_id_from_token(token: str, db: Optional[Session] = None) -> Optional
             if db is not None:
                 device = db.query(models.Device).filter(models.Device.token == token).first()
                 if device:
-                    device.last_seen = utcnow()
-                    db.commit()
+                    _touch_device_last_seen(db, device)
                     return device.user_id
                 return None
             from .database import SessionLocal
             with SessionLocal() as session:
                 device = session.query(models.Device).filter(models.Device.token == token).first()
                 if device:
-                    device.last_seen = utcnow()
-                    session.commit()
+                    _touch_device_last_seen(session, device)
                     return device.user_id
                 return None
         except Exception:

@@ -96,6 +96,8 @@ frontend/ios/capacitor-cordova-ios-plugins/
 *.p8
 *.mobileprovision
 
-# Impeccable design hook cache
+# Impeccable design hook cache & local critique artifacts
 .impeccable/hook.cache.json
 **/.impeccable/hook.cache.json
+.impeccable/critique/
+.impeccable/live/
