@@ -3,8 +3,7 @@
 	import { initTheme } from '$lib/theme';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy } from 'svelte';
-	import { wsMessageStore } from '$lib/ws';
-	import { connectWS } from '$lib/ws';
+	import { wsMessageStore, connectWS, onWsReconnect } from '$lib/ws';
 	import { API_URL, resolveMediaUrl } from '$lib/config';
 	import { fmtPts } from '$lib/utils';
 	import { renderMarkdown } from '$lib/markdown';
@@ -233,12 +232,14 @@
 				scheduleRefreshData();
 			}
 		});
+		const unsubReconnect = onWsReconnect(() => scheduleRefreshData());
 
 		return () => {
 			if (refreshDebounceTimer) clearTimeout(refreshDebounceTimer);
 			clearTimeout(slideTimeout);
 			clearTimeout(bracketScrollTimeout);
 			unsubscribe();
+			unsubReconnect();
 		};
 	});
 

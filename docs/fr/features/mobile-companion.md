@@ -46,23 +46,34 @@ L'application peut être configurée via la modale de connexion au serveur (acce
 
 ---
 
-## 3. Notifications Natives en LAN 100 % Locale
+## 3. Notifications avec l'application fermée
 
-Contrairement aux applications classiques dépendantes des services cloud (Firebase FCM ou Apple APNs), Alanbix intègre un moteur autonome pour les réseaux locaux fermés :
-- **Sur Android** :
-  - Service au premier plan (`AlanbixPushService`) maintenant une connexion WebSocket OkHttp permanente vers le serveur LAN.
-  - Fonctionne même écran verrouillé et après redémarrage de l'appareil (`RECEIVE_BOOT_COMPLETED`).
-  - Prise en charge des canaux de notification Android (Matchs, Messages, Équipes, Annonces, Tournois).
-  - Gestion des URL de lien profond (`alanbix://`) pour ouvrir instantanément la bonne conversation ou la saisie de score au toucher d'une notification.
-- **Sur iOS** :
-  - Support de l'extension *Local Push Connectivity* (`NEAppPushProvider`) activée sur le SSID Wi-Fi de la LAN.
+Trois façons de recevoir les notifications, selon l'appareil. Les réglages du joueur (types d'alertes, *Ne pas déranger*) s'appliquent partout.
+
+- **Application Android** :
+  - Un service au premier plan (`AlanbixPushService`) garde une connexion WebSocket permanente avec le serveur. Il fonctionne sur une LAN sans Internet, écran verrouillé et après un redémarrage (`RECEIVE_BOOT_COMPLETED`).
+  - À chaque reconnexion, il récupère ce qui a été manqué (`/notifications/missed`).
+  - Canaux de notification par type (Matchs, Messages privés, Équipe, Annonces, Chat général, Tournois), dans la langue du téléphone.
+  - Liens profonds (`alanbix://`) : un appui ouvre la bonne conversation ou la saisie de score.
+  - Il marche aussi derrière un tunnel ou un nom de domaine (connexion `wss://`).
+- **Application iPhone** :
+  - iOS ne laisse pas une application garder une connexion ouverte en arrière-plan. Quand l'application est fermée, une vérification en arrière-plan (`static/runners/notifications-runner.js`) demande au serveur ce qui a été manqué, puis affiche des notifications locales.
+  - C'est **au mieux** : iOS décide du moment, souvent toutes les quinze minutes ou plus. Application ouverte, tout arrive en direct.
+- **Navigateur (Web Push)** :
+  - Quand le serveur est en **HTTPS** (tunnel Cloudflare, nom de domaine), le joueur active **Recevoir avec Alanbix fermé** dans les paramètres. Les notifications arrivent même onglet fermé.
+  - Le serveur crée sa propre clé (VAPID, fichier `vapid_keys.json` à côté de la base de données). Aucun compte ni relais extérieur n'est nécessaire.
+  - Les messages passent par le service de notification du navigateur (Google, Mozilla, Apple ou Microsoft), chiffrés pour ce navigateur : ce service ne peut pas les lire. Le serveur applique les réglages du joueur avant l'envoi.
+  - Fonctionne sur ordinateur, sur Android (Chrome, Firefox) et sur iPhone à partir d'iOS 16.4, **à condition d'ajouter Alanbix à l'écran d'accueil** (Partager, puis « Sur l'écran d'accueil ») et de l'ouvrir depuis son icône.
+  - Pas en HTTP simple sur la LAN : les navigateurs exigent HTTPS. La ligne des paramètres l'indique.
+  - À la déconnexion, l'abonnement du navigateur est supprimé : la personne suivante sur le même ordinateur ne reçoit pas les notifications du joueur précédent.
+  - Variable facultative : `ALANBIX_VAPID_SUBJECT` (adresse `mailto:` ou `https://` transmise aux services de notification, par défaut la page du projet).
 
 ---
 
 ## 4. Écran des Paramètres (`/dashboard/settings`)
 
 L'écran des paramètres rassemble l'ensemble des réglages locaux de l'application :
-- **État des notifications** : vérification des autorisations système, bouton d'alerte test, et gestion du service d'arrière-plan.
+- **État des notifications** : vérification des autorisations système, bouton d'alerte test, puis la réception avec l'application fermée : service d'arrière-plan (Android), vérification en arrière-plan (iPhone) ou **Recevoir avec Alanbix fermé** (navigateur, serveur en HTTPS).
 - **Filtrage par type d'alerte** : activation sélective (matchs à jouer, messages privés, chat d'équipe, mentions dans le chat général, réponses de l'IA, annonces admin, tournois).
 - **Comportement & Discrétion** : vibrations, signaux sonores, et plage horaire du mode *Ne pas déranger* (avec options de dérogation pour les matchs prêts et les urgences admin).
 - **Serveur LAN** : affichage de l'URL connectée, de la latence (ping ms), des SSIDs Wi-Fi déclarés et raccourci pour changer de serveur.

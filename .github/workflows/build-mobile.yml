@@ -13,6 +13,12 @@ on:
       - "v*-mobile*"
       - "mobile-v*"
 
+# Manual runs only (and mobile tags). Alanbix is public, so GitHub-hosted runners, macOS included,
+# cost no minutes; a second run on the same branch still cancels the first one.
+concurrency:
+  group: build-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
     name: "Android (.apk & .aab)"
@@ -92,6 +98,7 @@ jobs:
     # `secrets` cannot be read in an `if:`; expose whether signing is set up through env
     if: ${{ github.event_name == 'push' || inputs.run_ios == true }}
     runs-on: macos-latest
+    timeout-minutes: 40
     env:
       HAS_IOS_SIGNING: ${{ secrets.IOS_DIST_CERT_P12_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
     steps:
@@ -157,6 +164,36 @@ jobs:
             -scheme App \
             -configuration Release \
             -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      # A build only proves it compiles: start the app in a simulator and check it still runs after
+      # 30 s (a BGTaskScheduler identifier missing from Info.plist, a plugin that fails... crash at launch).
+      - name: Launch in the iOS simulator (smoke test)
+        if: ${{ env.HAS_IOS_SIGNING != 'true' }}
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "Simulator $UDID, app $BUNDLE"
+          mkdir -p "$RUNNER_TEMP/ios-smoke"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          PID=$(xcrun simctl launch "$UDID" "$BUNDLE" | awk '{print $NF}')
+          sleep 30
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/ios-smoke/launch.png"
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/ios-smoke/app.log" || true
+          grep -iE "error|fault|exception|BackgroundRunner|BGTask" "$RUNNER_TEMP/ios-smoke/app.log" | tail -40 || true
+          if ps -p "$PID" > /dev/null; then echo "App still running 30 s after launch (pid $PID)"; else echo "::error::The app stopped within 30 s of launch"; exit 1; fi
+
+      - name: Upload simulator screenshot and log
+        if: ${{ always() && env.HAS_IOS_SIGNING != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: alanbix-ios-smoke-${{ github.run_number }}
+          path: ${{ runner.temp }}/ios-smoke
+          retention-days: 7
+          if-no-files-found: ignore
 

@@ -31,15 +31,39 @@ from . import lancommander as lc
 from . import lancommander_share as share
 
 DOWNLOAD = re.compile(r"^/api/Games/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/Download/?(?:\?.*)?$")
+PROBE_HEADER = "X-Alanbix-Probe"
+PROBE_UUID = "00000000-0000-0000-0000-000000000000"
 RETRY_WINDOW = 10 * 60
 PEER_CHECK = 1.0
 TRIES = 3          # PCs of the LAN checked, at most, before the server
 
 _tried: dict[tuple[str, str], tuple[float, str]] = {}   # (client address, game) -> (when, transfer id)
+_probes: dict[str, bool] = {}                           # one-shot self-check token -> seen by /check
 
 
 def reset() -> None:
     _tried.clear()
+    _probes.clear()
+
+
+def begin_probe() -> str:
+    """Register a one-shot token used by lancommander_check to verify that the frontal calls Alanbix."""
+    token = secrets.token_urlsafe(18)
+    _probes[token] = False
+    return token
+
+
+def record_probe(token: str) -> bool:
+    """Mark a live probe token as received by /lancommander/frontal/check."""
+    if not token or token not in _probes:
+        return False
+    _probes[token] = True
+    return True
+
+
+def end_probe(token: str) -> bool:
+    """Close an active probe and return whether /lancommander/frontal/check received it."""
+    return bool(_probes.pop(token, False))
 
 
 async def _answers(url: str) -> bool:

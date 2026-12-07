@@ -10,6 +10,17 @@ from .clock import utcnow
 # does not take a message within this delay is dropped; the app reconnects on its own.
 SEND_TIMEOUT = 2.0
 
+# Public invalidation signals listened to by the unauthenticated /spectator screen
+# (no chat content, presence, notifications, or private messages).
+PUBLIC_BROADCAST_TYPES = frozenset({
+    "tournament_created", "tournament_updated", "tournament_deleted",
+    "tournament_started", "tournament_closed", "tournament_reopened",
+    "score_updated", "ffa_advanced", "ffa_rolled_back",
+    "participant_joined", "participant_left",
+    "room_updated", "users_updated", "teams_updated", "games_updated",
+    "config_updated", "knockout_started", "lancommander_servers_updated",
+})
+
 
 async def _send(ws: WebSocket, message: dict) -> bool:
     """Send one message; False when the socket failed or is too slow to take it."""
@@ -133,8 +144,17 @@ class ConnectionManager:
                     sockets.append(ws)
         return await self._send_all(sockets, message)
 
-    async def broadcast(self, message: dict):
+    async def broadcast_public(self, message: dict):
+        """Send to every connected socket, including unauthenticated /spectator screens."""
         await self._send_all(list(self.active_connections), message)
+
+    async def broadcast(self, message: dict):
+        """Send to authenticated sockets only, unless the event type is in PUBLIC_BROADCAST_TYPES."""
+        if isinstance(message, dict) and message.get("type") in PUBLIC_BROADCAST_TYPES:
+            await self.broadcast_public(message)
+            return
+        targets = [ws for ws in self.active_connections if ws in self.connection_users]
+        await self._send_all(targets, message)
 
     async def _send_all(self, sockets: List[WebSocket], message: dict) -> int:
         """Send to every socket at once, each within SEND_TIMEOUT: one stuck client neither delays

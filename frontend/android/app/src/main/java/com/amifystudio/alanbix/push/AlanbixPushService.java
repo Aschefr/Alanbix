@@ -93,7 +93,7 @@ public class AlanbixPushService extends Service {
         mainHandler = new Handler(Looper.getMainLooper());
 
         createNotificationChannels();
-        startForeground(NOTIF_ID_FOREGROUND, buildForegroundNotification("Initialisation de la connexion..."));
+        startForeground(NOTIF_ID_FOREGROUND, buildForegroundNotification(getString(R.string.push_status_starting)));
 
         initHttpClient();
         registerNetworkCallback();
@@ -127,7 +127,7 @@ public class AlanbixPushService extends Service {
 
         // Toujours renouveler la notification au premier plan pour respecter les prérequis Android
         String lanName = sp.getString(AlanbixPushPlugin.KEY_LAN_NAME, "Alanbix LAN");
-        String statusText = isConnected ? "Connecté à " + lanName : "Connexion en cours...";
+        String statusText = isConnected ? getString(R.string.push_status_connected, lanName) : getString(R.string.push_status_connecting);
         startForeground(NOTIF_ID_FOREGROUND, buildForegroundNotification(statusText));
 
         if (ACTION_UPDATE_PREFS.equals(action)) {
@@ -163,7 +163,7 @@ public class AlanbixPushService extends Service {
 
         if (serverUrl.isEmpty() || deviceToken.isEmpty()) {
             Log.w(TAG, "URL de serveur ou jeton d'appareil manquant.");
-            updateForegroundNotification("En attente de configuration...");
+            updateForegroundNotification(getString(R.string.push_status_needs_setup));
             return;
         }
 
@@ -180,7 +180,7 @@ public class AlanbixPushService extends Service {
                 isConnected = true;
                 reconnectAttempts = 0;
                 Log.i(TAG, "WebSocket connecté avec succès !");
-                updateForegroundNotification("Connecté à " + lanName);
+                updateForegroundNotification(getString(R.string.push_status_connected, lanName));
                 fetchMissedNotifications(serverUrl, deviceToken);
             }
 
@@ -207,7 +207,7 @@ public class AlanbixPushService extends Service {
             public void onClosed(WebSocket ws, int code, String reason) {
                 isConnected = false;
                 Log.w(TAG, "WebSocket fermé: " + code + " / " + reason);
-                updateForegroundNotification("Reconnexion à " + lanName + "...");
+                updateForegroundNotification(getString(R.string.push_status_reconnecting, lanName));
                 scheduleReconnect();
             }
 
@@ -215,7 +215,7 @@ public class AlanbixPushService extends Service {
             public void onFailure(WebSocket ws, Throwable t, @Nullable Response response) {
                 isConnected = false;
                 Log.w(TAG, "Échec du WebSocket: " + t.getMessage());
-                updateForegroundNotification("En attente de connexion à " + lanName + "...");
+                updateForegroundNotification(getString(R.string.push_status_waiting, lanName));
                 scheduleReconnect();
             }
         });
@@ -519,12 +519,12 @@ public class AlanbixPushService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_FOREGROUND)
                 .setSmallIcon(R.drawable.ic_stat_alanbix)
                 .setColor(0xFF3B82F6)
-                .setContentTitle("🎮 Alanbix Companion")
+                .setContentTitle(getString(R.string.push_foreground_title))
                 .setContentText(statusText)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setOngoing(true)
                 .setContentIntent(pi)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Arrêter la veille", stopPi)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.push_action_stop), stopPi)
                 .build();
     }
 
@@ -543,20 +543,20 @@ public class AlanbixPushService extends Service {
             // 1. Canal permanent du service d'arrière-plan
             NotificationChannel fgChan = new NotificationChannel(
                     CHANNEL_FOREGROUND,
-                    "Service d'arrière-plan Alanbix",
+                    getString(R.string.push_channel_service),
                     NotificationManager.IMPORTANCE_LOW
             );
-            fgChan.setDescription("Maintient la connexion en direct avec le serveur LAN même écran éteint");
+            fgChan.setDescription(getString(R.string.push_channel_service_desc));
             fgChan.setShowBadge(false);
             nm.createNotificationChannel(fgChan);
 
             // 2. Canaux pour les événements
-            createChannel(nm, CHANNEL_MATCHES, "Matchs & Duels", NotificationManager.IMPORTANCE_HIGH, true);
-            createChannel(nm, CHANNEL_MESSAGES, "Messages Privés", NotificationManager.IMPORTANCE_HIGH, true);
-            createChannel(nm, CHANNEL_TEAMS, "Messages d'Équipe", NotificationManager.IMPORTANCE_DEFAULT, true);
-            createChannel(nm, CHANNEL_ANNOUNCEMENTS, "Annonces & Arbitrage", NotificationManager.IMPORTANCE_HIGH, true);
-            createChannel(nm, CHANNEL_GENERAL, "Chat Général & Mentions", NotificationManager.IMPORTANCE_DEFAULT, false);
-            createChannel(nm, CHANNEL_TOURNAMENTS, "Tournois", NotificationManager.IMPORTANCE_DEFAULT, false);
+            createChannel(nm, CHANNEL_MATCHES, getString(R.string.push_channel_matches), NotificationManager.IMPORTANCE_HIGH, true);
+            createChannel(nm, CHANNEL_MESSAGES, getString(R.string.push_channel_messages), NotificationManager.IMPORTANCE_HIGH, true);
+            createChannel(nm, CHANNEL_TEAMS, getString(R.string.push_channel_teams), NotificationManager.IMPORTANCE_DEFAULT, true);
+            createChannel(nm, CHANNEL_ANNOUNCEMENTS, getString(R.string.push_channel_announcements), NotificationManager.IMPORTANCE_HIGH, true);
+            createChannel(nm, CHANNEL_GENERAL, getString(R.string.push_channel_general), NotificationManager.IMPORTANCE_DEFAULT, false);
+            createChannel(nm, CHANNEL_TOURNAMENTS, getString(R.string.push_channel_tournaments), NotificationManager.IMPORTANCE_DEFAULT, false);
         }
     }
 

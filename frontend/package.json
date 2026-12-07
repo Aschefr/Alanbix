@@ -1,6 +1,6 @@
 {
   "name": "alanbix-frontend",
-  "version": "1.54.1",
+  "version": "1.55.0",
   "private": true,
   "scripts": {
     "dev": "vite dev --host",
@@ -26,8 +26,10 @@
   "type": "module",
   "dependencies": {
     "@capacitor/android": "^8.5.3",
+    "@capacitor/background-runner": "^3.0.0",
     "@capacitor/core": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
+    "@capacitor/local-notifications": "^8.3.1",
     "marked": "^18.0.3",
     "qrcode-generator": "^2.0.4"
   }

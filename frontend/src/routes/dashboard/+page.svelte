@@ -5,7 +5,7 @@
 
 	import { api } from '$lib/api';
 
-	import { wsMessageStore } from '$lib/ws';
+	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 
 	import { t } from '$lib/i18nStore';
 	import { buildMyMatches } from '$lib/dashboardMatches';
@@ -297,6 +297,7 @@
 
 
 	let wsUnsub = null;
+	let wsReconnectUnsub = null;
 
 	let refreshDebounceTimer = null;
 
@@ -356,6 +357,7 @@
 
 		// WS: auto-refresh on tournament mutations & public chat seat pulse
 
+		wsReconnectUnsub = onWsReconnect(() => scheduleRefreshAll());
 		wsUnsub = wsMessageStore.subscribe(msg => {
 
 			if (!msg) return;
@@ -447,6 +449,7 @@
 		if (refreshDebounceTimer) clearTimeout(refreshDebounceTimer);
 
 		if (wsUnsub) wsUnsub();
+		if (wsReconnectUnsub) wsReconnectUnsub();
 
 
 	});

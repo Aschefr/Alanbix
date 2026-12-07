@@ -2,7 +2,8 @@
 	import { authStore } from '$lib/auth';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api, tokenClaims, expireSession } from '$lib/api';
-	import { connectWS, wsMessageStore } from '$lib/ws';
+	import { connectWS, wsMessageStore, onWsReconnect } from '$lib/ws';
+	import { refreshWebPush, forgetWebPushOnLogout } from '$lib/webPush';
 	import { invalidateAll, goto } from '$app/navigation';
 	import { pmUnreadCount, groupUnreadCount, totalMsgUnread, notifUnreadCount, aiUnreadCount } from '$lib/pmStore';
 	import { get } from 'svelte/store';
@@ -41,6 +42,7 @@
 	let connectionError = '';
 	let showServerModal = false;
 	let unsub = null;
+	let reconnectUnsub = null;
 	let isDark = true;
 	let avatarFailed = false;
 	let notifBounce = false;
@@ -221,6 +223,8 @@
 					}
 				}
 			}).catch(() => {});
+			// This browser's Web Push subscription follows whoever is signed in, with the current settings
+			refreshWebPush();
 			// Fetch initial unread count
 			try {
 				const nc = await api.get('/notifications/unread-count');
@@ -235,6 +239,13 @@
 				groupUnreadCount.set(gc.count || 0);
 			} catch {}
 			
+			if (reconnectUnsub) reconnectUnsub();
+			reconnectUnsub = onWsReconnect(() => {
+				refreshEventName();
+				refreshPreparation();
+				api.get('/notifications/unread-count').then(r => notifUnreadCount.set(r.count || 0)).catch(() => {});
+				api.get('/players/messages/unread-count').then(r => pmUnreadCount.set(r.count || 0)).catch(() => {});
+			});
 			if (unsub) unsub();
 			unsub = wsMessageStore.subscribe(msg => {
 				// An admin wiped the server: start again from a fresh page (a deleted account lands on the login page)
@@ -358,9 +369,9 @@
 			// Fetch SemVer version
 			try {
 				const res = await api.get('/health');
-				version = res.version || '1.54.1';
+				version = res.version || '1.55.0';
 			} catch {
-				version = '1.54.1';
+				version = '1.55.0';
 			}
 
 			// Admin: poll IA status
@@ -479,6 +490,7 @@
 
 	onDestroy(() => {
 		if (unsub) unsub();
+		if (reconnectUnsub) reconnectUnsub();
 		if (iaInterval) clearInterval(iaInterval);
 		clearTimeout(sessionTimer);
 		if (typeof window !== 'undefined') {
@@ -529,6 +541,7 @@
 	$: isDark = $themeStore.theme === 'dark';
 
 	async function logout() {
+		await forgetWebPushOnLogout();
 		await stopNativePushService();
 		await revokeCurrentDeviceToken();
 		authStore.logout();

@@ -41,11 +41,11 @@ Cette documentation est organisée de manière modulaire pour vous guider pas à
 * 📱 **[Application Mobile Compagnon & Paramètres](features/mobile-companion.md)** :
   * Navigation tactile « Player-First » à 5 onglets et cartes de matchs en cours.
   * Triple mode de connexion (Recherche auto-discovery LAN, IP directe et Mode Démo hors-ligne).
-  * Notifications d'arrière-plan sans internet (Service WebSocket OkHttp Android / Local Push iOS).
+  * Notifications avec l'application fermée : service d'arrière-plan sur Android (fonctionne sans internet), vérification en arrière-plan au mieux sur iPhone, Web Push dans le navigateur quand le serveur est en HTTPS.
   * Écran des paramètres complet (gestion des catégories d'alertes, DND, thème, Wi-Fi LAN).
 * 🎮 **[Serveur de jeux LANCommander et Alanbix Pilote](features/lancommander.md)** (facultatif) :
   * Lien avec un serveur LANCommander, suivi des installations, jeux reliés.
-  * Page « Ma préparation » du joueur et Alanbix Pilote, qui prépare son PC (lanceur, jeux, réseau).
+  * Page « Mes jeux » du joueur et Alanbix Pilote, qui prépare son PC (lanceur, jeux, réseau).
 * 🛡️ **[Administration Système & Modération](features/administration.md)** :
   * Gestion complète des profils et mots de passe.
   * Bibliothèque de jeux et téléchargement automatique de jaquettes (SearXNG).

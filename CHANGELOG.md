@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.55.0] - 2026-12-07
+
+### ✨ Improvements
+- **LANCommander "Check the link" now checks the Caddy frontal (Full sharing level)**: verifies that the frontal answers, asks Alanbix before game downloads and reaches LANCommander behind it, distinguishing a stopped frontal, a miswired Caddyfile (or direct LANCommander address), an unreachable LANCommander behind Caddy, and a loopback frontal address.
+- **Self-contained `docker-compose.prod.yml` with optional profiles (CLI, Dockge, Portainer)**: `docker compose -f docker-compose.prod.yml up -d` now starts Alanbix standalone. Optional composable profiles add SearXNG (`searxng`), LANCommander with both `/app/Data` and `/root/.aspnet/DataProtection-Keys` mounted (`lancommander`), and the Caddy frontal (`frontal`, with `LANCOMMANDER_PORT=1339` in `.env`). SearXNG's JSON-enabled `settings.yml` (with an automatically generated random `secret_key` unless `SEARXNG_SECRET` is set) and Caddy's `Caddyfile` are generated inline on startup — zero external files, compatible with any Docker Compose v2+ including Dockge (`v2.21.0`) via `COMPOSE_PROFILES` in `.env`. Ports are configurable (`ALANBIX_PORT`, `SEARXNG_HOST_PORT`, `LANCOMMANDER_PORT`, `FRONTAL_PORT`) and no hardcoded `container_name` prevents running a second test stack. **Note for existing Compose deployments:** SearXNG is now behind the `searxng` profile; add `--profile searxng` (or `COMPOSE_PROFILES=searxng`) to keep starting it (Alanbix's default `http://searxng:8080` URL still works out of the box).
+- **Installation and LANCommander documentation (FR & EN)**: Quick Start now covers direct download without `git clone`, zero-SSH Dockge / Portainer deployment (with multi-arch amd64/arm64 notes), Unraid Community Applications setup for LANCommander and Caddy, Docker bridge caveats (host LAN IP required for LANCommander in Alanbix, match server ports, UDP Beacon limitation), and a 5-step quick setup at the top of the LANCommander guide.
+- **Notifications in the browser with Alanbix closed (Web Push)**: when the server is reached over HTTPS (Cloudflare tunnel, domain name), Settings, Notifications offers **Receive with Alanbix closed**. Notifications then arrive with the tab closed, on computers, on Android and on iPhone from iOS 16.4 once Alanbix is added to the Home Screen (the row says so, and says when plain HTTP prevents it). The server makes its own VAPID key (`vapid_keys.json` next to the database), encrypts each message for the browser (RFC 8291) and applies the player's settings (alert types, Do not disturb) before sending; no outside account or relay. Signing out removes the browser's subscription. Optional `ALANBIX_VAPID_SUBJECT`. A web app manifest and icons come with it.
+- **iPhone app: background check**: iOS does not keep a connection open in the background, so with the app closed a background check (`@capacitor/background-runner`) asks the server what was missed and shows local notifications. Best effort: iOS decides when it runs, often every fifteen minutes or more.
+
+### 🐛 Fixes
+- **Android background service texts follow the phone's language** (French, English, Spanish) instead of being written in French only.
+- **Public chat mentions**: the notification title is translated instead of always being in French.
+- **Phone app server dialog**: line icons instead of emojis, the subnet field no longer gets cut on a 320 px screen, and the theme button on the sign-in screen sits below the iPhone status bar instead of under it.
+- **Firebase leftovers removed** from the Android manifest and the Capacitor configuration (Alanbix never used it).
+- **Mobile companion docs**: the iOS section described a Local Push Connectivity extension that does not exist; it now describes the three real ways (Android service, iPhone background check, browser Web Push).
+- **Unauthenticated WebSocket connections no longer receive private or chat broadcasts**: `/ws` previously broadcast public chat messages, presence updates and internal notifications to every connected socket, including anonymous `/spectator` clients. `ConnectionManager.broadcast` now targets authenticated sockets only, while keeping an explicit allow-list (`PUBLIC_BROADCAST_TYPES` / `broadcast_public`) for the public invalidation signals consumed by `/spectator`.
+- **Views resynchronise automatically after a WebSocket drop**: after a brief Wi-Fi drop or container restart (with a small 2.5–4.5 s reconnect jitter), `ws.ts` now emits an `onWsReconnect` signal so open views (navigation unread counts, dashboard, tournaments, public/private chats, notifications and projector) reload missed updates without requiring a manual refresh.
+- **Phone device tokens no longer trigger a SQLite write on every request**: `device.last_seen` is now persisted at most once every five minutes instead of committing on each authenticated API call.
+
 ## [1.54.1] - 2026-12-06
 
 ### 🐛 Fixes

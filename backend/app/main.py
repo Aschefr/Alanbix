@@ -401,6 +401,7 @@ def list_languages():
         pass
     return {"languages": ["fr", "en"]}
 
+from app.routers import web_push as web_push_router
 from app.routers import users, awards, tournaments, tournament_closing, room, ia, ia_models, diagnostics, dashboard, i18n, public_chat, lancommander, lancommander_servers, lancommander_share, lancommander_frontal
 
 app.include_router(users.router)
@@ -417,6 +418,7 @@ app.include_router(notifications.router)
 app.include_router(notifications.router, prefix="/api")
 app.include_router(devices.router)
 app.include_router(devices.router, prefix="/api")
+app.include_router(web_push_router.router)
 app.include_router(players.router)
 app.include_router(public_chat.router)
 app.include_router(lancommander.router)

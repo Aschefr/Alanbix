@@ -3,7 +3,7 @@
 	import { isTouchKeyboard } from '$lib/mobileViewport';
 	import { tapToggle } from '$lib/messageTap';
 	import { api } from '$lib/api';
-	import { wsMessageStore } from '$lib/ws';
+	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import AlanbixFace from '$lib/components/AlanbixFace.svelte';
@@ -72,6 +72,7 @@
 	let selectedMentionIdx = 0;
 
 	let wsUnsub = null;
+	let wsReconnectUnsub = null;
 
 	// Popular gaming reaction GIFs for quick picker
 	const QUICK_GIFS = [
@@ -262,6 +263,7 @@
 			}
 		}, 1000);
 
+		wsReconnectUnsub = onWsReconnect(() => loadMessages());
 		// Setup WebSocket listener
 		wsUnsub = wsMessageStore.subscribe(msg => {
 			if (!msg) return;
@@ -300,6 +302,7 @@
 		stopPhraseRotation();
 		if (resizeObserver) resizeObserver.disconnect();
 		if (wsUnsub) wsUnsub();
+		if (wsReconnectUnsub) wsReconnectUnsub();
 		if (slowmodeInterval) clearInterval(slowmodeInterval);
 		if (alanbixNoticeTimer) clearTimeout(alanbixNoticeTimer);
 		if (pruneTypersInterval) clearInterval(pruneTypersInterval);

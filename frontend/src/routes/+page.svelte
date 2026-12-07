@@ -519,8 +519,9 @@
 
 	.login-theme-toggle {
 		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
+		/* below the status bar of a notched iPhone (0 elsewhere) */
+		top: calc(1.5rem + var(--safe-top, 0px));
+		right: calc(1.5rem + var(--safe-right, 0px));
 		width: 42px;
 		height: 42px;
 		border-radius: 50%;
