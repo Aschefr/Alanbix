@@ -9,6 +9,7 @@ from sqlalchemy import or_, and_, func, case
 from pydantic import BaseModel
 from .. import models, auth, database
 from ..websockets import manager as ws_manager
+from ..web_push import push_to_user
 from .public_chat import extract_link_preview, URL_REGEX
 from ..visibility import visible_tournaments
 from ..clock import utcnow
@@ -409,7 +410,7 @@ async def pm_send(peer_id: int, body: SendMessage, db: Session = Depends(databas
     await ws_manager.send_to_users([user.id, peer_id], pm_event)
 
     # Send push event to recipient for background notifications
-    await ws_manager.send_to_user(peer_id, {
+    await push_to_user(db, peer_id, {
         "type": "push",
         "id": f"pm_{msg.id}",
         "category": "private_message",
@@ -795,7 +796,7 @@ async def group_send(body: GroupSendMessage, db: Session = Depends(database.get_
     channel_link = f"/dashboard/players?group={urllib.parse.quote(channel.channel_key)}"
     for recipient_id in channel_user_ids:
         if recipient_id != user.id:
-            await ws_manager.send_to_user(recipient_id, {
+            await push_to_user(db, recipient_id, {
                 "type": "push",
                 "id": f"grp_{msg.id}",
                 "category": "team_message",

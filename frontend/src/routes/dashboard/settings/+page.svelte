@@ -29,8 +29,10 @@
 		startNativePushService,
 		stopNativePushService,
 		getOrRegisterDeviceToken,
-		requestNativeNotificationPermission
+		requestNativeNotificationPermission,
+		isIosApp
 	} from '$lib/push';
+	import { webPushState, enableWebPush, disableWebPush, syncWebPushPrefs, forgetWebPushOnLogout, type WebPushState } from '$lib/webPush';
 	import ServerConfigModal from '$lib/components/ServerConfigModal.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 
@@ -42,6 +44,10 @@
 	let testSuccess = false;
 	let nativeStatus: any = null;
 	let nativeLoading = false;
+	// Web Push: notifications in a browser with Alanbix closed (HTTPS only)
+	let webState: WebPushState = 'unsupported';
+	let webBusy = false;
+	let webError = false;
 
 	// Permission système
 	let systemNotifSupport = false;
@@ -97,6 +103,7 @@
 			if (health?.version) serverVersion = health.version;
 		} catch {}
 
+		if (!isCapacitorNative()) webState = await webPushState();
 		if (isCapacitorNative()) {
 			systemNotifSupport = true;
 			nativeStatus = await getNativePushStatus();
@@ -130,6 +137,7 @@
 	function updatePrefs() {
 		saveNotificationPreferences(prefs);
 		syncNativePreferences(prefs);
+		syncWebPushPrefs(prefs);
 		if (!prefs.enabled && isCapacitorNative()) {
 			stopNativePushService().then(() => getNativePushStatus().then(st => { nativeStatus = st; }));
 		}
@@ -148,6 +156,20 @@
 			nativeStatus = await getNativePushStatus();
 		} finally {
 			nativeLoading = false;
+		}
+	}
+
+	async function toggleWebPush(enable: boolean) {
+		webBusy = true;
+		webError = false;
+		try {
+			webState = enable ? await enableWebPush(prefs) : await disableWebPush();
+		} catch (e) {
+			console.warn('[Web Push]', e);
+			webError = true;
+			webState = await webPushState();
+		} finally {
+			webBusy = false;
 		}
 	}
 
@@ -200,6 +222,7 @@
 	$: isDark = $themeStore.theme === 'dark';
 
 	async function handleLogout() {
+		await forgetWebPushOnLogout();
 		await stopNativePushService();
 		await revokeCurrentDeviceToken();
 		authStore.logout();
@@ -212,6 +235,7 @@
 		modalType = 'error';
 		modalConfirmCallback = async () => {
 			try {
+				await forgetWebPushOnLogout();
 				await stopNativePushService();
 				await revokeCurrentDeviceToken();
 				await api.delete('/me');
@@ -328,7 +352,7 @@
 							<span class="row-ic"><Icon name="zap" size={18} /></span>
 							<span class="row-text">
 								<span class="row-title">{$t('settings_bg_service_title')}</span>
-								<span class="row-desc">{$t('settings_bg_service_desc')}</span>
+								<span class="row-desc">{isIosApp() ? $t('settings_bg_check_ios_desc') : $t('settings_bg_service_desc')}</span>
 							</span>
 							<span class="switch">
 								<input type="checkbox" checked={nativeStatus?.isRunning ?? true} on:change={(e) => toggleNativeService(e.currentTarget.checked)} disabled={nativeLoading} />
@@ -336,20 +360,56 @@
 							</span>
 						</label>
 						<div class="row-sub">
-							{#if nativeStatus?.isConnected}
-								<span class="badge badge-green"><Icon name="check-circle" size={13} /> {$t('settings_service_connected')}</span>
-							{:else if nativeStatus?.isRunning}
-								<span class="badge badge-yellow"><Icon name="clock" size={13} /> {$t('settings_service_waiting')}</span>
+							{#if isIosApp()}
+								{#if nativeStatus?.isRunning}
+									<span class="badge badge-green"><Icon name="check-circle" size={13} /> {$t('settings_bg_check_ios_on')}</span>
+								{:else}
+									<span class="badge badge-red"><Icon name="x-circle" size={13} /> {$t('settings_service_stopped')}</span>
+								{/if}
 							{:else}
-								<span class="badge badge-red"><Icon name="x-circle" size={13} /> {$t('settings_service_stopped')}</span>
+								{#if nativeStatus?.isConnected}
+									<span class="badge badge-green"><Icon name="check-circle" size={13} /> {$t('settings_service_connected')}</span>
+								{:else if nativeStatus?.isRunning}
+									<span class="badge badge-yellow"><Icon name="clock" size={13} /> {$t('settings_service_waiting')}</span>
+								{:else}
+									<span class="badge badge-red"><Icon name="x-circle" size={13} /> {$t('settings_service_stopped')}</span>
+								{/if}
+								<button class="btn-secondary btn-compact btn-ic" on:click={openBatterySettings} title={$t('settings_btn_battery_title')}>
+									<Icon name="battery" size={15} /> {$t('settings_btn_battery')}
+								</button>
+								<button class="btn-secondary btn-compact btn-ic" on:click={openSystemNotificationSettings} title={$t('settings_btn_channels_title')}>
+									<Icon name="gear" size={15} /> {$t('settings_btn_channels')}
+								</button>
 							{/if}
-							<button class="btn-secondary btn-compact btn-ic" on:click={openBatterySettings} title={$t('settings_btn_battery_title')}>
-								<Icon name="battery" size={15} /> {$t('settings_btn_battery')}
-							</button>
-							<button class="btn-secondary btn-compact btn-ic" on:click={openSystemNotificationSettings} title={$t('settings_btn_channels_title')}>
-								<Icon name="gear" size={15} /> {$t('settings_btn_channels')}
-							</button>
 						</div>
+					{:else if webState !== 'unsupported'}
+						<label class="row" class:static={webState !== 'on' && webState !== 'off'}>
+							<span class="row-ic"><Icon name="globe" size={18} /></span>
+							<span class="row-text">
+								<span class="row-title">{$t('settings_webpush_title')}</span>
+								<span class="row-desc">{$t('settings_webpush_desc')}</span>
+							</span>
+							{#if webState === 'on' || webState === 'off'}
+								<span class="switch">
+									<input type="checkbox" checked={webState === 'on'} on:change={(e) => toggleWebPush(e.currentTarget.checked)} disabled={webBusy} aria-label={$t('settings_webpush_title')} />
+									<span class="slider"></span>
+								</span>
+							{/if}
+						</label>
+						{#if webError || (webState !== 'on' && webState !== 'off')}
+							<div class="row-sub">
+								{#if webError}
+									<span class="badge badge-red"><Icon name="x-circle" size={13} /> {$t('settings_webpush_error')}</span>
+								{/if}
+								{#if webState === 'needs_https'}
+									<span class="row-desc">{$t('settings_webpush_needs_https')}</span>
+								{:else if webState === 'needs_home_screen'}
+									<span class="row-desc">{$t('settings_webpush_needs_home_screen')}</span>
+								{:else if webState === 'blocked'}
+									<span class="badge badge-red"><Icon name="bell-off" size={13} /> {$t('settings_webpush_blocked')}</span>
+								{/if}
+							</div>
+						{/if}
 					{/if}
 				</div>
 

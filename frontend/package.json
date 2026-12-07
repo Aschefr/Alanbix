@@ -26,8 +26,10 @@
   "type": "module",
   "dependencies": {
     "@capacitor/android": "^8.5.3",
+    "@capacitor/background-runner": "^3.0.0",
     "@capacitor/core": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
+    "@capacitor/local-notifications": "^8.3.1",
     "marked": "^18.0.3",
     "qrcode-generator": "^2.0.4"
   }

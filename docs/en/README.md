@@ -41,7 +41,7 @@ This documentation is organized modularly to guide you step-by-step through the 
 * 📱 **[Mobile Companion App & Settings](features/mobile-companion.md)**:
   * "Player-First" touch navigation with 5 tabs and live match cards.
   * Three connection modes (LAN auto-discovery, direct IP and offline Demo Mode).
-  * Background notifications without internet (OkHttp WebSocket service on Android / Local Push on iOS).
+  * Notifications with the app closed: background service on Android (works without internet), best-effort background check on iPhone, Web Push in the browser when the server uses HTTPS.
   * Full settings screen (alert categories, do not disturb, theme, LAN Wi-Fi).
 * 🎮 **[LANCommander game server and Alanbix Pilote](features/lancommander.md)** (optional):
   * Link with a LANCommander server, install tracking, linked games.

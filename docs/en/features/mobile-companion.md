@@ -46,23 +46,34 @@ The app is set up through the server connection dialog (from Settings or at firs
 
 ---
 
-## 3. Native Notifications on a 100% Local LAN
+## 3. Notifications with the App Closed
 
-Unlike apps relying on cloud services (Firebase FCM or Apple APNs), Alanbix has its own engine for closed local networks:
-- **On Android**:
-  - Foreground service (`AlanbixPushService`) keeping a permanent OkHttp WebSocket connection to the LAN server.
-  - Works with the screen locked and after the device restarts (`RECEIVE_BOOT_COMPLETED`).
-  - Android notification channels (Matches, Messages, Teams, Announcements, Tournaments).
-  - Deep links (`alanbix://`) to open the right conversation or score entry when a notification is tapped.
-- **On iOS**:
-  - *Local Push Connectivity* extension (`NEAppPushProvider`) enabled on the LAN Wi-Fi SSID.
+Three ways to receive notifications, depending on the device. The player's settings (alert types, *Do not disturb*) apply everywhere.
+
+- **Android app**:
+  - A foreground service (`AlanbixPushService`) keeps a permanent WebSocket connection to the server. It works on a LAN without Internet, with the screen locked and after the device restarts (`RECEIVE_BOOT_COMPLETED`).
+  - On each reconnection, it fetches what was missed (`/notifications/missed`).
+  - Notification channels by type (Matches, Private messages, Team, Announcements, General chat, Tournaments), in the phone's language.
+  - Deep links (`alanbix://`): a tap opens the right conversation or score entry.
+  - It also works behind a tunnel or a domain name (`wss://` connection).
+- **iPhone app**:
+  - iOS does not let an app keep a connection open in the background. With the app closed, a background check (`static/runners/notifications-runner.js`) asks the server what was missed, then shows local notifications.
+  - This is **best effort**: iOS decides when it runs, often every fifteen minutes or more. With the app open, everything arrives live.
+- **Browser (Web Push)**:
+  - When the server uses **HTTPS** (Cloudflare tunnel, domain name), the player turns on **Receive with Alanbix closed** in the settings. Notifications arrive even with the tab closed.
+  - The server makes its own key (VAPID, file `vapid_keys.json` next to the database). No outside account or relay is needed.
+  - Messages travel through the browser's notification service (Google, Mozilla, Apple or Microsoft), encrypted for that browser: the service cannot read them. The server applies the player's settings before sending.
+  - Works on computers, on Android (Chrome, Firefox) and on iPhone from iOS 16.4, **once Alanbix is added to the Home Screen** (Share, then “Add to Home Screen”) and opened from its icon.
+  - Not over plain HTTP on the LAN: browsers require HTTPS. The settings row says so.
+  - On sign-out, the browser's subscription is removed: the next person on the same computer does not get the previous player's notifications.
+  - Optional variable: `ALANBIX_VAPID_SUBJECT` (a `mailto:` or `https://` address given to the notification services, the project page by default).
 
 ---
 
 ## 4. Settings Screen (`/dashboard/settings`)
 
 The settings screen gathers the app's local settings:
-- **Notification status**: system permission check, test alert button, and background service management.
+- **Notification status**: system permission check, test alert button, then receiving with the app closed: background service (Android), background check (iPhone) or **Receive with Alanbix closed** (browser, server on HTTPS).
 - **Filter by alert type**: selective activation (matches to play, private messages, team chat, general chat mentions, AI answers, admin announcements, tournaments).
 - **Behaviour & Discretion**: vibration, sounds, and *Do not disturb* hours (with exceptions for ready matches and admin emergencies).
 - **LAN Server**: connected URL, latency (ping ms), declared Wi-Fi SSIDs and a shortcut to change server.
