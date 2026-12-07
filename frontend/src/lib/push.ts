@@ -6,6 +6,8 @@
 import { api } from './api';
 import { isCapacitorNative } from './config';
 import { registerPlugin } from '@capacitor/core';
+import { BackgroundRunner } from '@capacitor/background-runner';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 export interface AlanbixPushPluginInterface {
 	start(options: {
@@ -32,6 +34,26 @@ export interface AlanbixPushPluginInterface {
 }
 
 export const AlanbixPushNative = registerPlugin<AlanbixPushPluginInterface>('AlanbixPush');
+
+/*
+ * iPhone app: no background service like Android's. A background check (static/runners/notifications-runner.js)
+ * asks the server what was missed when iOS lets it run, and shows local notifications. Best effort, not real time.
+ */
+const IOS_RUNNER = 'com.amifystudio.alanbix.notifications';
+const IOS_RUNNER_ON_KEY = 'alanbix_ios_check_on';
+
+export function isIosApp(): boolean {
+	return isCapacitorNative() && (window as any).Capacitor?.getPlatform() === 'ios';
+}
+
+async function syncIosCheck(details: Record<string, any>): Promise<void> {
+	await BackgroundRunner.dispatchEvent({ label: IOS_RUNNER, event: 'syncConfig', details });
+}
+
+async function iosPermission(): Promise<'granted' | 'denied' | 'default'> {
+	const { display } = await LocalNotifications.checkPermissions();
+	return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'default';
+}
 
 export interface NotificationCategories {
 	match_ready: boolean;
@@ -82,6 +104,12 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 
 // Set en mémoire pour dédoublonner les alertes reçues par différents canaux
 const seenPushIds = new Set<string>();
+
+// When this browser gets Web Push, its service worker shows the system notification (lib/webPush.ts)
+let webPushActive = false;
+export function setWebPushActive(active: boolean): void {
+	webPushActive = active;
+}
 
 export function getNotificationPreferences(): NotificationPreferences {
 	if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
@@ -245,7 +273,10 @@ export function handleIncomingPush(event: PushEventPayload, onNavigate?: (url: s
 	}
 
 	// Si l'API Web Notification est supportée (fallback navigateur / desktop)
-	if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+	// What the server pushes (it has an id) also comes by Web Push: shown once, by the service worker.
+	// The page's own alerts (every public chat message, older notifications) stay here.
+	const sentByWebPush = webPushActive && !!event.id && category !== 'public_chat_all';
+	if (!sentByWebPush && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
 		try {
 			const absoluteLink = event.link ? new URL(event.link, window.location.origin).href : null;
 			const options: any = {
@@ -332,6 +363,11 @@ export async function startNativePushService(serverUrl: string, deviceToken: str
 	if (!isCapacitorNative()) return false;
 	try {
 		const preferences = getNotificationPreferences();
+		if (isIosApp()) {
+			await syncIosCheck({ enabled: true, serverUrl, deviceToken, prefs: preferences });
+			localStorage.setItem(IOS_RUNNER_ON_KEY, '1');
+			return true;
+		}
 		await AlanbixPushNative.start({
 			serverUrl,
 			deviceToken,
@@ -351,6 +387,11 @@ export async function startNativePushService(serverUrl: string, deviceToken: str
 export async function stopNativePushService(): Promise<void> {
 	if (!isCapacitorNative()) return;
 	try {
+		if (isIosApp()) {
+			await syncIosCheck({ enabled: false });
+			localStorage.removeItem(IOS_RUNNER_ON_KEY);
+			return;
+		}
 		await AlanbixPushNative.stop();
 	} catch (e) {
 		console.warn('[Alanbix Push] stopNativePushService error:', e);
@@ -363,6 +404,7 @@ export async function stopNativePushService(): Promise<void> {
 export async function syncNativePreferences(prefs: NotificationPreferences): Promise<void> {
 	if (!isCapacitorNative()) return;
 	try {
+		if (isIosApp()) return await syncIosCheck({ prefs });
 		await AlanbixPushNative.setPreferences({ preferences: prefs });
 	} catch (e) {
 		console.warn('[Alanbix Push] syncNativePreferences error:', e);
@@ -383,6 +425,9 @@ export async function getNativePushStatus(): Promise<{
 } | null> {
 	if (!isCapacitorNative()) return null;
 	try {
+		if (isIosApp()) {
+			return { isRunning: localStorage.getItem(IOS_RUNNER_ON_KEY) === '1', isConnected: false, notificationPermission: await iosPermission() };
+		}
 		return await AlanbixPushNative.getStatus();
 	} catch (e) {
 		console.warn('[Alanbix Push] getNativePushStatus error:', e);
@@ -401,6 +446,10 @@ export async function requestNativeNotificationPermission(): Promise<'granted' |
 		return 'denied';
 	}
 	try {
+		if (isIosApp()) {
+			await LocalNotifications.requestPermissions();
+			return await iosPermission();
+		}
 		const res = await AlanbixPushNative.requestNotificationPermission();
 		return res?.status || 'default';
 	} catch (e) {
@@ -413,7 +462,7 @@ export async function requestNativeNotificationPermission(): Promise<'granted' |
  * Ouvre l'écran des paramètres de batterie système pour exclure l'appli de l'optimisation
  */
 export async function openBatterySettings(): Promise<void> {
-	if (!isCapacitorNative()) return;
+	if (!isCapacitorNative() || isIosApp()) return;
 	try {
 		await AlanbixPushNative.openBatteryOptimizationSettings();
 	} catch (e) {
@@ -425,7 +474,7 @@ export async function openBatterySettings(): Promise<void> {
  * Ouvre les réglages système de notification de l'application
  */
 export async function openSystemNotificationSettings(): Promise<void> {
-	if (!isCapacitorNative()) return;
+	if (!isCapacitorNative() || isIosApp()) return;
 	try {
 		await AlanbixPushNative.openNotificationSettings();
 	} catch (e) {
@@ -439,6 +488,15 @@ export async function openSystemNotificationSettings(): Promise<void> {
 export async function checkAndHandlePendingDeepLink(onNavigate: (url: string) => void): Promise<void> {
 	if (!isCapacitorNative()) return;
 	try {
+		if (isIosApp()) {
+			// A tap on a notification of the background check opens its page
+			await LocalNotifications.removeAllListeners();
+			await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+				const link = action.notification?.extra?.link;
+				if (link) onNavigate(link);
+			});
+			return;
+		}
 		const res = await AlanbixPushNative.getPendingDeepLink();
 		if (res && res.link) {
 			onNavigate(res.link);

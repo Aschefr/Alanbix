@@ -5,6 +5,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from .. import models, auth, database
 from ..websockets import manager as ws_manager
+from ..web_push import push_to_user
 from ..clock import utcnow
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
@@ -71,7 +72,7 @@ async def notify_user(
         "data": data or {},
         "created_at": notif.created_at.isoformat() if notif.created_at else utcnow().isoformat()
     }
-    await ws_manager.send_to_user(user_id, push_event)
+    await push_to_user(db, user_id, push_event)
 
     # 2. Real-time badge update for web clients
     await ws_manager.send_to_user(user_id, {

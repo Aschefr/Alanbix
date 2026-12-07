@@ -6,6 +6,26 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(self.clients.claim());
 });
 
+// Web Push (backend/app/web_push.py): the server already applied this device's notification settings.
+// Every push shows a notification: browsers drop subscriptions that receive silent ones.
+self.addEventListener('push', (event) => {
+	let data = {};
+	try {
+		data = event.data ? event.data.json() : {};
+	} catch {
+		data = { body: event.data ? event.data.text() : '' };
+	}
+	const url = new URL(data.link || '/dashboard/notifications', self.location.origin).href;
+	event.waitUntil(
+		self.registration.showNotification(data.title || 'Alanbix', {
+			body: data.body || '',
+			icon: '/icons/icon-192.png',
+			tag: data.id || undefined,
+			data: { url }
+		})
+	);
+});
+
 self.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 

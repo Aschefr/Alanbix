@@ -17,6 +17,8 @@ from sqlalchemy import func
 
 from .. import models, schemas, auth, database
 from ..websockets import manager as ws_manager
+from ..web_push import push_to_user
+from .notifications import localized_text
 from ..clock import utcnow
 manager = ws_manager
 
@@ -384,14 +386,15 @@ async def send_message(
     # 10b. Push notifications to mentioned players (excluding author)
     for m_uid in mentions_data.get("user_ids", []):
         if m_uid != user.id:
-            await ws_manager.send_to_user(m_uid, {
+            mention_title, _, mention_meta = localized_text(db, "notif_public_mention_title", params={"name": user.username}, icon="🌐")
+            await push_to_user(db, m_uid, {
                 "type": "push",
                 "id": f"pubmsg_{db_msg.id}",
                 "category": "public_mention",
-                "title": f"🌐 @{user.username} dans le Chat Général",
+                "title": mention_title,
                 "body": (content or ("📷 Image" if image_path else ""))[:100],
                 "link": "/dashboard",
-                "data": {"message_id": db_msg.id, "sender_id": user.id},
+                "data": {"message_id": db_msg.id, "sender_id": user.id, **mention_meta},
                 "created_at": db_msg.created_at.isoformat() if db_msg.created_at else utcnow().isoformat()
             })
 

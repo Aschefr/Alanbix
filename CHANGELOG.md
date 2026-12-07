@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
+### ✨ Improvements
+- **Notifications in the browser with Alanbix closed (Web Push)**: when the server is reached over HTTPS (Cloudflare tunnel, domain name), Settings, Notifications offers **Receive with Alanbix closed**. Notifications then arrive with the tab closed, on computers, on Android and on iPhone from iOS 16.4 once Alanbix is added to the Home Screen (the row says so, and says when plain HTTP prevents it). The server makes its own VAPID key (`vapid_keys.json` next to the database), encrypts each message for the browser (RFC 8291) and applies the player's settings (alert types, Do not disturb) before sending; no outside account or relay. Signing out removes the browser's subscription. Optional `ALANBIX_VAPID_SUBJECT`. A web app manifest and icons come with it.
+- **iPhone app: background check**: iOS does not keep a connection open in the background, so with the app closed a background check (`@capacitor/background-runner`) asks the server what was missed and shows local notifications. Best effort: iOS decides when it runs, often every fifteen minutes or more.
+
 ### 🐛 Fixes
+- **Android background service texts follow the phone's language** (French, English, Spanish) instead of being written in French only.
+- **Public chat mentions**: the notification title is translated instead of always being in French.
+- **Firebase leftovers removed** from the Android manifest and the Capacitor configuration (Alanbix never used it).
+- **Mobile companion docs**: the iOS section described a Local Push Connectivity extension that does not exist; it now describes the three real ways (Android service, iPhone background check, browser Web Push).
 - **Unauthenticated WebSocket connections no longer receive private or chat broadcasts**: `/ws` previously broadcast public chat messages, presence updates and internal notifications to every connected socket, including anonymous `/spectator` clients. `ConnectionManager.broadcast` now targets authenticated sockets only, while keeping an explicit allow-list (`PUBLIC_BROADCAST_TYPES` / `broadcast_public`) for the public invalidation signals consumed by `/spectator`.
 - **Views resynchronise automatically after a WebSocket drop**: after a brief Wi-Fi drop or container restart (with a small 2.5–4.5 s reconnect jitter), `ws.ts` now emits an `onWsReconnect` signal so open views (navigation unread counts, dashboard, tournaments, public/private chats, notifications and projector) reload missed updates without requiring a manual refresh.
 - **Phone device tokens no longer trigger a SQLite write on every request**: `device.last_seen` is now persisted at most once every five minutes instead of committing on each authenticated API call.

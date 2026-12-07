@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Texts of the background notification service (AlanbixPushService), in the phone's language -->
+<resources>
+    <string name="push_foreground_title">Alanbix</string>
+    <string name="push_status_starting">Starting the connection…</string>
+    <string name="push_status_connecting">Connecting…</string>
+    <string name="push_status_needs_setup">Waiting for a server to be set up…</string>
+    <string name="push_status_connected">Connected to %1$s</string>
+    <string name="push_status_reconnecting">Reconnecting to %1$s…</string>
+    <string name="push_status_waiting">Waiting for %1$s…</string>
+    <string name="push_action_stop">Stop listening</string>
+    <string name="push_channel_service">Alanbix background connection</string>
+    <string name="push_channel_service_desc">Keeps the live connection to the LAN server while the screen is off</string>
+    <string name="push_channel_matches">Matches</string>
+    <string name="push_channel_messages">Private messages</string>
+    <string name="push_channel_teams">Team messages</string>
+    <string name="push_channel_announcements">Announcements and refereeing</string>
+    <string name="push_channel_general">General chat and mentions</string>
+    <string name="push_channel_tournaments">Tournaments</string>
+</resources>

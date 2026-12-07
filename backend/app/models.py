@@ -225,6 +225,20 @@ class Device(Base):
 
     user = relationship("User", backref="devices")
 
+class PushSubscription(Base):
+    """A browser's Web Push subscription (HTTPS only): notifications reach it with the page closed."""
+    __tablename__ = "push_subscriptions"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint = Column(String, unique=True, index=True)
+    p256dh = Column(String)
+    auth = Column(String)
+    prefs = Column(JSON, nullable=True)  # the device's notification settings (lib/push.ts), checked before sending
+    tz_offset = Column(Integer, default=0)  # minutes, as Date.getTimezoneOffset(), for the quiet hours
+    failures = Column(Integer, default=0)
+    created_at = Column(DateTime, default=utcnow)
+    last_success_at = Column(DateTime, nullable=True)
+
 class PrivateMessage(Base):
     __tablename__ = "private_messages"
     id = Column(Integer, primary_key=True, index=True)

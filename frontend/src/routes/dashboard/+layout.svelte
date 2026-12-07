@@ -3,6 +3,7 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api, tokenClaims, expireSession } from '$lib/api';
 	import { connectWS, wsMessageStore, onWsReconnect } from '$lib/ws';
+	import { refreshWebPush, forgetWebPushOnLogout } from '$lib/webPush';
 	import { invalidateAll, goto } from '$app/navigation';
 	import { pmUnreadCount, groupUnreadCount, totalMsgUnread, notifUnreadCount, aiUnreadCount } from '$lib/pmStore';
 	import { get } from 'svelte/store';
@@ -222,6 +223,8 @@
 					}
 				}
 			}).catch(() => {});
+			// This browser's Web Push subscription follows whoever is signed in, with the current settings
+			refreshWebPush();
 			// Fetch initial unread count
 			try {
 				const nc = await api.get('/notifications/unread-count');
@@ -538,6 +541,7 @@
 	$: isDark = $themeStore.theme === 'dark';
 
 	async function logout() {
+		await forgetWebPushOnLogout();
 		await stopNativePushService();
 		await revokeCurrentDeviceToken();
 		authStore.logout();
