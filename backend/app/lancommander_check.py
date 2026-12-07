@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from . import lancommander as lc
+from . import lancommander_frontal as frontal
 from . import lancommander_servers as servers
 from . import models
 
@@ -51,6 +52,32 @@ async def _has_join_action(url: str, token: str, lc_game_id: str) -> bool:
                for a in game.get("actions") or [])
 
 
+async def _check_frontal(frontal_url: str) -> dict:
+    """Send a session-less GET for a sentinel game download through the frontal:
+    Caddy matches @download, forwards X-Alanbix-Probe to /lancommander/frontal/check (which replies 204),
+    and relays to LANCommander (which replies 401 immediately, zero bytes transferred)."""
+    token = frontal.begin_probe()
+    try:
+        async with lc._client() as client:
+            async with client.stream(
+                "GET",
+                f"{frontal_url}/api/Games/{frontal.PROBE_UUID}/Download",
+                headers={frontal.PROBE_HEADER: token},
+                follow_redirects=False,
+                timeout=lc.TIMEOUT,
+            ) as response:
+                status = response.status_code
+    except httpx.HTTPError:
+        return _line("frontal", "fail", reason="unreachable", url=frontal_url)
+    finally:
+        seen = frontal.end_probe(token)
+    if not seen:
+        return _line("frontal", "fail", reason="not_checking", url=frontal_url)
+    if status >= 500:
+        return _line("frontal", "fail", reason="upstream", url=frontal_url)
+    return _line("frontal", "ok", url=frontal_url)
+
+
 async def check(db: Session, config: dict) -> List[dict]:
     url = config["url"]
     try:
@@ -86,6 +113,13 @@ async def check(db: Session, config: dict) -> List[dict]:
     # The webhook: seen working once an install has been reported
     last = db.query(func.max(models.LanCommanderInstall.updated_at)).scalar()
     lines.append(_line("webhook", "ok", when=last.replace(microsecond=0).isoformat() + "Z") if last else _line("webhook", "info"))
+
+    # The frontal (Full sharing level): probe it before the servers block (which may return early)
+    if config.get("share_mode") == "full" and config.get("frontal_url"):
+        frontal_url = config["frontal_url"]
+        if _only_this_machine(frontal_url):
+            lines.append(_line("address", "warn", url=frontal_url))
+        lines.append(await _check_frontal(frontal_url))
 
     # Game servers for the matches
     try:

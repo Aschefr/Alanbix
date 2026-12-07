@@ -174,6 +174,19 @@ def test_the_caddy_lines_send_only_game_downloads_to_alanbix(client):
     assert "reverse_proxy " in text
 
 
+def test_shipped_caddyfile_matches_generated_template():
+    from pathlib import Path
+    import yaml
+    repo_root = Path(__file__).resolve().parents[2]
+    compose = yaml.safe_load((repo_root / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    script = compose["services"]["caddy"]["command"][0]
+    start = script.index("cat <<'EOF' > /etc/caddy/Caddyfile\n") + len("cat <<'EOF' > /etc/caddy/Caddyfile\n")
+    end = script.index("\nEOF\n", start)
+    # Docker Compose unescapes $$ -> $ inside compose strings
+    body = script[start:end].replace("$$", "$") + "\n"
+    assert body == frontal.caddyfile("http://lancommander:1337", "http://alanbix:41481", ":1337")
+
+
 def test_sharing_turned_off_during_the_lan_reaches_the_open_pilote_windows(client, db_session, server, answering):
     tokens = _lan(client, db_session, server)
     _source(client, tokens["Player1"])
@@ -193,3 +206,30 @@ def test_sharing_turned_off_during_the_lan_reaches_the_open_pilote_windows(clien
     client.put("/lancommander/frontal", json={"mode": "verified"})
     assert client.post("/lancommander/share/state", json=state).json()["sharing"] is True
     assert frontal.share._online
+
+
+def test_probe_header_marks_live_probe_with_no_side_effects(client, db_session, server, answering):
+    _ready(client, db_session, server, answering)
+    transfers_before = dict(frontal.share._transfers)
+    token = frontal.begin_probe()
+    res = client.get("/lancommander/frontal/check", follow_redirects=False, headers={
+        frontal.PROBE_HEADER: token,
+        "X-Forwarded-For": "10.0.0.12",
+        "X-Forwarded-Method": "GET",
+        "X-Forwarded-Uri": f"/api/Games/{frontal.PROBE_UUID}/Download",
+    })
+    assert res.status_code == 204
+    assert frontal.end_probe(token) is True
+    assert frontal.end_probe(token) is False
+    assert not frontal._tried and frontal.share._transfers == transfers_before
+
+    # An unknown probe token does not bypass normal handling or create a probe entry
+    res = client.get("/lancommander/frontal/check", follow_redirects=False, headers={
+        frontal.PROBE_HEADER: "forged-token",
+        "Authorization": _session(db_session, "Player2"),
+        "X-Forwarded-For": "10.0.0.12",
+        "X-Forwarded-Method": "GET",
+        "X-Forwarded-Uri": f"/api/Games/{GAME_A}/Download",
+    })
+    assert res.status_code == 302
+    assert not frontal._probes

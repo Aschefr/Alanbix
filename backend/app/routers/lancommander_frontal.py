@@ -77,6 +77,8 @@ async def check(request: Request, background: BackgroundTasks, db: Session = Dep
     """Asked by the frontal (Caddy forward_auth) before a request it matched: 2xx = on to LANCommander,
     302 = to a PC of the LAN. Anything unexpected sends the download to LANCommander, as without the frontal."""
     headers = request.headers
+    if frontal.record_probe(headers.get(frontal.PROBE_HEADER) or ""):
+        return Response(status_code=204)
     client = (headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "")
     try:
         target = await frontal.where_from(db, lc.get_config(db), headers.get("x-forwarded-method") or "",
