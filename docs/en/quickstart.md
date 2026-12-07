@@ -15,7 +15,7 @@ This guide helps you install and configure Alanbix for the first time for your e
 Alanbix can be installed in three different ways depending on your production and development needs.
 
 ### Option A: From Docker Hub (Recommended for Production)
-For a quick and stable production deployment without cloning or building the repository, download the official `docker-compose.prod.yml` (and `.env.example` to set your LAN IP):
+For a quick and stable production deployment without cloning or building the repository, the official `docker-compose.prod.yml` is **self-contained** (no extra files to download: SearXNG and Caddy configs are embedded inline; requires Docker Compose ≥ `2.23.1`, multi-arch images for `amd64` and `arm64` / Raspberry Pi 5):
 
 ```bash
 curl -LO https://raw.githubusercontent.com/Aschefr/Alanbix/master/docker-compose.prod.yml
@@ -24,26 +24,34 @@ curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/.env.example -o
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-By default, this starts **Alanbix alone** (no extra files required). Composable Docker Compose profiles add optional services as needed:
+By default, this starts **Alanbix alone**. Composable Docker Compose profiles add optional services (via `--profile` on the CLI, or via `COMPOSE_PROFILES` in `.env` for **Dockge / Portainer**):
 
-* **Game cover search (`--profile searxng`)** — *Behaviour change: SearXNG no longer starts by default with `docker-compose.prod.yml`; if you already used it, add `--profile searxng`.*
-  Download `searxng/settings.yml`, replace its `secret_key` with a random string, then start with the profile:
+* **Game cover search (`--profile searxng`)** — *Behaviour change: SearXNG no longer starts by default with `docker-compose.prod.yml`; if you already used it, add `--profile searxng` (or `COMPOSE_PROFILES=searxng` in `.env`).*
+  Set a random string for `SEARXNG_SECRET` in `.env`, then start:
   ```bash
-  mkdir -p searxng
-  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/searxng/settings.yml -o searxng/settings.yml
-  # Replace the secret_key value in searxng/settings.yml with a random key
   docker compose -f docker-compose.prod.yml --profile searxng up -d
   ```
-  Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
-* **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). If LANCommander runs dedicated match servers inside its container, also publish their ports under `lancommander`'s `ports:` list (e.g. `26000:26000/udp` for Xonotic). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
-* **LANCommander + Caddy frontal (`--profile frontal`, Full sharing level)**: download `caddy/Caddyfile`, set `LANCOMMANDER_PORT=1339` in `.env` (Caddy takes port `1337` for players and LANCommander moves to `1339`), then start:
+  JSON output is already enabled in the Compose file and Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
+* **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). If LANCommander runs dedicated match servers inside its container, also publish their ports under `lancommander`'s `ports:` list (e.g. `26000:26000/udp` for Xonotic; on ARM64 Raspberry Pi, only game servers with Linux ARM64 binaries can run inside the container). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
+* **LANCommander + Caddy frontal (`--profile frontal`, Full sharing level)**: uncomment `LANCOMMANDER_PORT=1339` in `.env` (Caddy takes port `1337` for players and LANCommander moves to `1339`), then start:
   ```bash
-  mkdir -p caddy
-  curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/caddy/Caddyfile -o caddy/Caddyfile
-  # Uncomment LANCOMMANDER_PORT=1339 in .env
   docker compose -f docker-compose.prod.yml --profile frontal up -d
   ```
   If `docker compose up` reports that port `1337` is already allocated, check that `LANCOMMANDER_PORT=1339` is uncommented in `.env`. Profiles can be combined, e.g. `--profile searxng --profile frontal`. Details in [LANCommander game server](features/lancommander.md).
+
+#### 🖥️ With Dockge, Portainer or Unraid Compose Manager (no SSH needed)
+Because `docker-compose.prod.yml` needs no external files, deploying in **Dockge** (PC, mini-PC, Raspberry Pi 5…) is done entirely in the web UI:
+1. Create a stack and paste `docker-compose.prod.yml` into the YAML editor.
+2. In the `.env` pane, set your LAN IP and desired profiles with `COMPOSE_PROFILES`, for example:
+   ```dotenv
+   ALANBIX_LAN_IP=192.168.1.50
+   COMPOSE_PROFILES=searxng,lancommander
+   SEARXNG_SECRET=replace_with_a_random_key
+   # To also enable the Caddy frontal (Full level):
+   # COMPOSE_PROFILES=searxng,frontal
+   # LANCOMMANDER_PORT=1339
+   ```
+3. Click **Deploy**: Docker creates the data folders automatically and injects the SearXNG and Caddy configs.
 
 Or directly with `docker run` (Alanbix standalone):
 ```bash
@@ -116,7 +124,7 @@ If you wish to modify the code or run the project locally with Hot Module Replac
 Alanbix is available in Unraid's **Community Applications** store:
 
 1. Open the **Apps** tab in your Unraid interface and search for **Alanbix**.
-2. Click **Install**, check the port and the `appdata` folder, then click **Apply**.
+2. Click **Install**, check port `41481`, the `appdata` folder, and if needed add UDP port `42424` + `ALANBIX_LAN_IP` (for mobile app auto-discovery) as well as `FORWARDED_ALLOW_IPS` behind a reverse proxy, then click **Apply**.
 
 *(Without the store)*: copy the [`alanbix.xml`](https://github.com/Aschefr/unraid-templates/blob/master/alanbix.xml) template from the `Aschefr/unraid-templates` repository to `/boot/config/plugins/dockerMan/templates-user/` on your Unraid USB flash drive, then choose **Add Container > User Templates > Alanbix**.
 
@@ -134,6 +142,17 @@ If you run Alanbix on Unraid and want game cover search:
    ```
 4. Restart the SearXNG container in Unraid.
 5. In **Administration › Settings › General › Services**, set the SearXNG URL to `http://<YOUR_UNRAID_IP>:<SEARXNG_PORT>`.
+
+#### 🎮 (Optional) Adding LANCommander (and the Caddy frontal) on Unraid
+With Unraid's **Apps** store, each service runs in its own container (if you prefer a single turnkey stack, you can also use Unraid's **Docker Compose Manager** plugin with `docker-compose.prod.yml` and `COMPOSE_PROFILES` — see Option A):
+
+1. **LANCommander container** (**Docker › Add Container** or **Apps**, image `lancommander/lancommander:v2.2.1`):
+   * Map **both paths**:
+     * `/app/Data` → `/mnt/user/appdata/lancommander/data` *(or a share with enough room for your games)*
+     * `/root/.aspnet/DataProtection-Keys` → `/mnt/user/appdata/lancommander/keys` *(without this path, every **Apply** in Unraid recreates the container and breaks install-tracking webhooks)*
+   * Publish TCP port `1337:1337` (or `1339:1337` when placing Caddy in front) plus any dedicated match server ports (`26000:26000/udp`, etc.).
+2. **Linking in Alanbix**: enter `http://<YOUR_UNRAID_IP>:1337` (or `:1339` with the frontal). For the webhook in LANCommander, use `http://<YOUR_UNRAID_IP>:41481/lancommander/webhook` (on Unraid's default `bridge` network, container names do not resolve).
+3. **Caddy frontal (Full sharing level only)**: add a `caddy:2-alpine` container (TCP port `1337:1337`, path `/etc/caddy/Caddyfile` → `/mnt/user/appdata/alanbix-frontal/Caddyfile`). Paste into that file the lines **generated by Alanbix** (**Administration → Settings → Services → Setting up the frontal**), which use your Unraid LAN IP (do not use the Compose internal names `alanbix`/`lancommander` unless all three containers share a custom Unraid Docker network). Then click **Check the link** in Alanbix.
 
 ---
 

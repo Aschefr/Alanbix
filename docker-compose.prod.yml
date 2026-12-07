@@ -1,12 +1,13 @@
-# Alanbix — Production Docker Compose (Image Unifiée & Légère)
+# Alanbix — Production Docker Compose (Image Unifiée & Légère, autonome : aucun fichier annexe requis)
 # Ne nécessite AUCUN processus Node.js en production, consomme très peu de mémoire RAM (~80 Mo).
+# Requiert Docker Compose >= 2.23.1 (configs inline) ; compatible amd64 (PC/Unraid) et arm64 (Raspberry Pi 5).
 #
-# Profils optionnels (cumulables) :
+# Profils optionnels (cumulables en CLI via --profile, ou dans Dockge / Portainer via COMPOSE_PROFILES dans .env) :
 #   Alanbix seul                     : docker compose -f docker-compose.prod.yml up -d
-#   + Recherche de jaquettes         : docker compose -f docker-compose.prod.yml --profile searxng up -d
-#   + LANCommander (partage Vérifié) : docker compose -f docker-compose.prod.yml --profile lancommander up -d
-#   + LANCommander + frontal Caddy   : définir LANCOMMANDER_PORT=1339 dans .env, puis
-#                                      docker compose -f docker-compose.prod.yml --profile frontal up -d
+#   + Recherche de jaquettes         : --profile searxng      (ou COMPOSE_PROFILES=searxng)
+#   + LANCommander (partage Vérifié) : --profile lancommander (ou COMPOSE_PROFILES=lancommander)
+#   + LANCommander + frontal Caddy   : LANCOMMANDER_PORT=1339 dans .env, puis
+#                                      --profile frontal      (ou COMPOSE_PROFILES=frontal)
 services:
   alanbix:
     image: aschefr/alanbix:latest
@@ -37,9 +38,9 @@ services:
       - searxng
     ports:
       - "127.0.0.1:8888:8080"
-    volumes:
-      # Nécessite ./searxng/settings.yml avec formats: [html, json] (et une secret_key changée)
-      - ./searxng:/etc/searxng
+    configs:
+      - source: searxng_settings
+        target: /etc/searxng/settings.yml
 
   lancommander:
     image: ${LANCOMMANDER_IMAGE:-lancommander/lancommander:v2.2.1}
@@ -49,7 +50,7 @@ services:
       - lancommander
       - frontal
     ports:
-      # Sans frontal : 1337 (défaut). Avec --profile frontal : définissez LANCOMMANDER_PORT=1339 dans .env
+      # Sans frontal : 1337 (défaut). Avec le profil frontal : définissez LANCOMMANDER_PORT=1339 dans .env
       # afin que Caddy prenne le port 1337 connu des joueurs.
       # L'adresse saisie dans Alanbix doit rester l'IP LAN de l'hôte (ex. http://192.168.1.50:1337 ou :1339),
       # jamais http://lancommander:1337 (elle est envoyée telle quelle aux PC des joueurs).
@@ -73,5 +74,30 @@ services:
       - lancommander
     ports:
       - "${FRONTAL_PORT:-1337}:1337"
-    volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
+configs:
+  searxng_settings:
+    content: |
+      use_default_settings: true
+      server:
+        secret_key: "${SEARXNG_SECRET:-alanbix_searxng_change_me_random_key}"
+      search:
+        formats:
+          - html
+          - json
+
+  caddyfile:
+    content: |
+      :1337 {
+      	@download {
+      		method GET
+      		path_regexp ^/api/Games/[0-9a-fA-F-]{36}/Download/?$$
+      	}
+      	forward_auth @download http://alanbix:41481 {
+      		uri /lancommander/frontal/check
+      	}
+      	reverse_proxy http://lancommander:1337
+      }

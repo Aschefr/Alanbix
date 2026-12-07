@@ -176,9 +176,11 @@ def test_the_caddy_lines_send_only_game_downloads_to_alanbix(client):
 
 def test_shipped_caddyfile_matches_generated_template():
     from pathlib import Path
+    import yaml
     repo_root = Path(__file__).resolve().parents[2]
-    raw = (repo_root / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    body = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#")) + "\n"
+    compose = yaml.safe_load((repo_root / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    # Docker Compose unescapes $$ -> $ inside inline configs.*.content
+    body = compose["configs"]["caddyfile"]["content"].replace("$$", "$")
     assert body == frontal.caddyfile("http://lancommander:1337", "http://alanbix:41481", ":1337")
 
 

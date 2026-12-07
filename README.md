@@ -203,7 +203,7 @@ Pour déployer Alanbix sur un serveur (Raspberry Pi, VPS, serveur local dédié)
    curl -L https://raw.githubusercontent.com/Aschefr/Alanbix/master/.env.example -o .env
    docker compose -f docker-compose.prod.yml up -d
    ```
-   *(Profils optionnels cumulables : `--profile searxng` pour les jaquettes, `--profile lancommander` pour le serveur de jeux, `--profile frontal` pour le partage Complet via Caddy — voir [docs/fr/quickstart.md](docs/fr/quickstart.md).)*
+   *(Fichier autonome, directement utilisable dans **Dockge / Portainer** via `COMPOSE_PROFILES` dans `.env` ; profils optionnels cumulables : `searxng`, `lancommander`, `frontal` — voir [docs/fr/quickstart.md](docs/fr/quickstart.md).)*
 
 2. L'application est immédiatement accessible sur :
    - **Interface Alanbix (Web & API)** : `http://<IP_DU_SERVEUR>:41481`
