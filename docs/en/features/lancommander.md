@@ -352,7 +352,7 @@ A PC still sends no more than two games at a time, counting the relays' and the 
 
 Launchers already set to port 1337 then go through the frontal without changing anything; Alanbix Pilote also gives them that address. Once everything is running, click **Check the link**: Alanbix checks that the frontal answers, asks Alanbix before downloads and reaches LANCommander behind it.
 
-**Shortcut with `docker-compose.prod.yml` (`--profile frontal`).** The repository ships `caddy/Caddyfile` already wired to the internal service names (`http://alanbix:41481` and `http://lancommander:1337`). Uncomment `LANCOMMANDER_PORT=1339` in `.env`, then run `docker compose -f docker-compose.prod.yml --profile frontal up -d`: Caddy takes port `1337` and LANCommander moves to `1339` with both volumes mounted. In Alanbix, always enter the **host's LAN IP addresses** (`http://192.168.1.50:1339` for LANCommander and `http://192.168.1.50:1337` for the frontal — never `http://lancommander:1337`, as those addresses are sent to players' PCs). Note that over a Docker bridge network, UDP Beacon discovery broadcasts (`35891`) do not cross onto the LAN; this does not block Alanbix Pilote, which sets the frontal address directly in the launchers.
+**Shortcut with `docker-compose.prod.yml` (`--profile frontal`).** The repository ships `caddy/Caddyfile` already wired to the internal service names (`http://alanbix:41481` and `http://lancommander:1337`). Uncomment `LANCOMMANDER_PORT=1339` in `.env`, then run `docker compose -f docker-compose.prod.yml --profile frontal up -d`: Caddy takes port `1337` and LANCommander moves to `1339` with both volumes mounted (if `docker compose up` reports that port `1337` is already allocated, `LANCOMMANDER_PORT=1339` is missing from `.env`). In Alanbix, always enter the **host's LAN IP addresses** (`http://192.168.1.50:1339` for LANCommander and `http://192.168.1.50:1337` for the frontal — never `http://lancommander:1337`, as those addresses are sent to players' PCs). Note that over a Docker bridge network, UDP Beacon discovery broadcasts (`35891`) do not cross onto the LAN; this does not block Alanbix Pilote, which sets the frontal address directly in the launchers.
 
 **Going back.** Stop Caddy, put LANCommander back on port 1337 (and Alanbix's LANCommander address), empty the beacon address, then choose **Verified**. The launchers find LANCommander again at the address they had.
 
@@ -449,6 +449,7 @@ The repository's `docker-compose.prod.yml` (`--profile lancommander`, or `--prof
 
 * the webhook in LANCommander can point directly to `http://alanbix:41481/lancommander/webhook`;
 * LANCommander's address entered in Alanbix must still be the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, or `:1339` with the frontal), because Alanbix sends it verbatim to players' PCs;
+* if LANCommander starts **match servers** inside its container (see "Game servers for the matches"), also publish their ports under the `lancommander` service's `ports:` list (for example `"26000:26000/udp"` for Xonotic), otherwise players will not be able to join them;
 * automatic UDP Beacon discovery (port `35891`) does not cross a Docker bridge network: Alanbix Pilote sets the server address directly in the launcher, so this is not blocking.
 
 ---

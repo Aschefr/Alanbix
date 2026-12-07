@@ -35,7 +35,7 @@ By default, this starts **Alanbix alone** (no extra files required). Composable 
   docker compose -f docker-compose.prod.yml --profile searxng up -d
   ```
   Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
-* **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
+* **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). If LANCommander runs dedicated match servers inside its container, also publish their ports under `lancommander`'s `ports:` list (e.g. `26000:26000/udp` for Xonotic). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
 * **LANCommander + Caddy frontal (`--profile frontal`, Full sharing level)**: download `caddy/Caddyfile`, set `LANCOMMANDER_PORT=1339` in `.env` (Caddy takes port `1337` for players and LANCommander moves to `1339`), then start:
   ```bash
   mkdir -p caddy
@@ -43,7 +43,7 @@ By default, this starts **Alanbix alone** (no extra files required). Composable 
   # Uncomment LANCOMMANDER_PORT=1339 in .env
   docker compose -f docker-compose.prod.yml --profile frontal up -d
   ```
-  Profiles can be combined, e.g. `--profile searxng --profile frontal`. Details in [LANCommander game server](features/lancommander.md).
+  If `docker compose up` reports that port `1337` is already allocated, check that `LANCOMMANDER_PORT=1339` is uncommented in `.env`. Profiles can be combined, e.g. `--profile searxng --profile frontal`. Details in [LANCommander game server](features/lancommander.md).
 
 Or directly with `docker run` (Alanbix standalone):
 ```bash

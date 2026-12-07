@@ -54,6 +54,9 @@ services:
       # L'adresse saisie dans Alanbix doit rester l'IP LAN de l'hôte (ex. http://192.168.1.50:1337 ou :1339),
       # jamais http://lancommander:1337 (elle est envoyée telle quelle aux PC des joueurs).
       - "${LANCOMMANDER_PORT:-1337}:1337"
+      # Si LANCommander lance des serveurs de match dans ce conteneur, publiez aussi leurs ports, par exemple :
+      # - "26000:26000/udp"
+      # - "27015:27015/udp"
     volumes:
       - ./lancommander/data:/app/Data
       # Indispensable : sans ce volume, toute recréation du conteneur casse le webhook de suivi des installations
