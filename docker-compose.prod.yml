@@ -1,6 +1,6 @@
 # Alanbix — Production Docker Compose (Image Unifiée & Légère, autonome : aucun fichier annexe requis)
 # Ne nécessite AUCUN processus Node.js en production, consomme très peu de mémoire RAM (~80 Mo).
-# Requiert Docker Compose >= 2.23.1 (configs inline) ; compatible amd64 (PC/Unraid) et arm64 (Raspberry Pi 5).
+# Compatible Docker Compose v2+ (CLI, Dockge, Portainer, Unraid Compose Manager) ; images amd64 et arm64 (RPi 5).
 #
 # Profils optionnels (cumulables en CLI via --profile, ou dans Dockge / Portainer via COMPOSE_PROFILES dans .env) :
 #   Alanbix seul                     : docker compose -f docker-compose.prod.yml up -d
@@ -11,12 +11,11 @@
 services:
   alanbix:
     image: aschefr/alanbix:latest
-    container_name: alanbix
     restart: unless-stopped
     ports:
-      - "41481:41481"
+      - "${ALANBIX_PORT:-41481}:41481"
       # Recherche automatique du serveur par l'application mobile (réponse UDP)
-      - "42424:42424/udp"
+      - "${ALANBIX_DISCOVERY_PORT:-42424}:42424/udp"
     environment:
       # Adresse de cette machine sur le LAN, annoncée aux applications qui cherchent le serveur.
       # Dans un conteneur, Alanbix ne voit que sa propre adresse interne (172.x) : indiquez la vraie ici.
@@ -32,19 +31,31 @@ services:
 
   searxng:
     image: searxng/searxng:latest
-    container_name: alanbix_searxng
     restart: unless-stopped
     profiles:
       - searxng
     ports:
-      - "127.0.0.1:8888:8080"
-    configs:
-      - source: searxng_settings
-        target: /etc/searxng/settings.yml
+      - "127.0.0.1:${SEARXNG_HOST_PORT:-8888}:8080"
+    environment:
+      - SEARXNG_SECRET=${SEARXNG_SECRET:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        SECRET="$${SEARXNG_SECRET:-$$(head -c 24 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9')}"
+        mkdir -p /etc/searxng
+        cat <<EOF > /etc/searxng/settings.yml
+        use_default_settings: true
+        server:
+          secret_key: "$$SECRET"
+        search:
+          formats:
+            - html
+            - json
+        EOF
+        exec /usr/local/searxng/entrypoint.sh
 
   lancommander:
     image: ${LANCOMMANDER_IMAGE:-lancommander/lancommander:v2.2.1}
-    container_name: alanbix_lancommander
     restart: unless-stopped
     profiles:
       - lancommander
@@ -65,7 +76,6 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: alanbix_frontal
     restart: unless-stopped
     profiles:
       - frontal
@@ -74,30 +84,19 @@ services:
       - lancommander
     ports:
       - "${FRONTAL_PORT:-1337}:1337"
-    configs:
-      - source: caddyfile
-        target: /etc/caddy/Caddyfile
-
-configs:
-  searxng_settings:
-    content: |
-      use_default_settings: true
-      server:
-        secret_key: "${SEARXNG_SECRET:-alanbix_searxng_change_me_random_key}"
-      search:
-        formats:
-          - html
-          - json
-
-  caddyfile:
-    content: |
-      :1337 {
-      	@download {
-      		method GET
-      		path_regexp ^/api/Games/[0-9a-fA-F-]{36}/Download/?$$
-      	}
-      	forward_auth @download http://alanbix:41481 {
-      		uri /lancommander/frontal/check
-      	}
-      	reverse_proxy http://lancommander:1337
-      }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat <<'EOF' > /etc/caddy/Caddyfile
+        :1337 {
+        	@download {
+        		method GET
+        		path_regexp ^/api/Games/[0-9a-fA-F-]{36}/Download/?$$
+        	}
+        	forward_auth @download http://alanbix:41481 {
+        		uri /lancommander/frontal/check
+        	}
+        	reverse_proxy http://lancommander:1337
+        }
+        EOF
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile

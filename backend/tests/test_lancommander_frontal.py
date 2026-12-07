@@ -179,8 +179,11 @@ def test_shipped_caddyfile_matches_generated_template():
     import yaml
     repo_root = Path(__file__).resolve().parents[2]
     compose = yaml.safe_load((repo_root / "docker-compose.prod.yml").read_text(encoding="utf-8"))
-    # Docker Compose unescapes $$ -> $ inside inline configs.*.content
-    body = compose["configs"]["caddyfile"]["content"].replace("$$", "$")
+    script = compose["services"]["caddy"]["command"][0]
+    start = script.index("cat <<'EOF' > /etc/caddy/Caddyfile\n") + len("cat <<'EOF' > /etc/caddy/Caddyfile\n")
+    end = script.index("\nEOF\n", start)
+    # Docker Compose unescapes $$ -> $ inside compose strings
+    body = script[start:end].replace("$$", "$") + "\n"
     assert body == frontal.caddyfile("http://lancommander:1337", "http://alanbix:41481", ":1337")
 
 

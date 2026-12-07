@@ -15,7 +15,7 @@ This guide helps you install and configure Alanbix for the first time for your e
 Alanbix can be installed in three different ways depending on your production and development needs.
 
 ### Option A: From Docker Hub (Recommended for Production)
-For a quick and stable production deployment without cloning or building the repository, the official `docker-compose.prod.yml` is **self-contained** (no extra files to download: SearXNG and Caddy configs are embedded inline; requires Docker Compose ≥ `2.23.1`, multi-arch images for `amd64` and `arm64` / Raspberry Pi 5):
+For a quick and stable production deployment without cloning or building the repository, the official `docker-compose.prod.yml` is **self-contained** (no extra files to download: SearXNG and Caddy configs are generated automatically on startup; compatible with Docker Compose v2+ including **Dockge**, multi-arch images for `amd64` and `arm64` / Raspberry Pi 5):
 
 ```bash
 curl -LO https://raw.githubusercontent.com/Aschefr/Alanbix/master/docker-compose.prod.yml
@@ -27,11 +27,10 @@ docker compose -f docker-compose.prod.yml up -d
 By default, this starts **Alanbix alone**. Composable Docker Compose profiles add optional services (via `--profile` on the CLI, or via `COMPOSE_PROFILES` in `.env` for **Dockge / Portainer**):
 
 * **Game cover search (`--profile searxng`)** — *Behaviour change: SearXNG no longer starts by default with `docker-compose.prod.yml`; if you already used it, add `--profile searxng` (or `COMPOSE_PROFILES=searxng` in `.env`).*
-  Set a random string for `SEARXNG_SECRET` in `.env`, then start:
   ```bash
   docker compose -f docker-compose.prod.yml --profile searxng up -d
   ```
-  JSON output is already enabled in the Compose file and Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
+  A random `secret_key` is generated automatically on startup (or set `SEARXNG_SECRET` in `.env`), JSON output is already enabled and Alanbix's default SearXNG URL is already `http://searxng:8080`: nothing to change in Alanbix settings.
 * **LANCommander game server (`--profile lancommander`)**: adds LANCommander on port `1337` with both required volumes mounted (`/app/Data` **and** `/root/.aspnet/DataProtection-Keys`). In Alanbix, always enter the **host's LAN IP** (e.g. `http://192.168.1.50:1337`, never `http://lancommander:1337`, as Alanbix sends that address verbatim to players' PCs). If LANCommander runs dedicated match servers inside its container, also publish their ports under `lancommander`'s `ports:` list (e.g. `26000:26000/udp` for Xonotic; on ARM64 Raspberry Pi, only game servers with Linux ARM64 binaries can run inside the container). Over a Docker bridge network, UDP Beacon discovery does not reach the LAN; this does not block Alanbix Pilote, which configures the launcher directly. See [LANCommander game server](features/lancommander.md).
 * **LANCommander + Caddy frontal (`--profile frontal`, Full sharing level)**: uncomment `LANCOMMANDER_PORT=1339` in `.env` (Caddy takes port `1337` for players and LANCommander moves to `1339`), then start:
   ```bash
@@ -46,12 +45,11 @@ Because `docker-compose.prod.yml` needs no external files, deploying in **Dockge
    ```dotenv
    ALANBIX_LAN_IP=192.168.1.50
    COMPOSE_PROFILES=searxng,lancommander
-   SEARXNG_SECRET=replace_with_a_random_key
    # To also enable the Caddy frontal (Full level):
    # COMPOSE_PROFILES=searxng,frontal
    # LANCOMMANDER_PORT=1339
    ```
-3. Click **Deploy**: Docker creates the data folders automatically and injects the SearXNG and Caddy configs.
+3. Click **Deploy**: Docker creates the data folders automatically, generates a random SearXNG key and injects the `Caddyfile` with no external files.
 
 Or directly with `docker run` (Alanbix standalone):
 ```bash
