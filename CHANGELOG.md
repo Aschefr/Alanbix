@@ -9,6 +9,7 @@
 ### 🐛 Fixes
 - **Android background service texts follow the phone's language** (French, English, Spanish) instead of being written in French only.
 - **Public chat mentions**: the notification title is translated instead of always being in French.
+- **Phone app server dialog**: line icons instead of emojis, the subnet field no longer gets cut on a 320 px screen, and the theme button on the sign-in screen sits below the iPhone status bar instead of under it.
 - **Firebase leftovers removed** from the Android manifest and the Capacitor configuration (Alanbix never used it).
 - **Mobile companion docs**: the iOS section described a Local Push Connectivity extension that does not exist; it now describes the three real ways (Android service, iPhone background check, browser Web Push).
 - **Unauthenticated WebSocket connections no longer receive private or chat broadcasts**: `/ws` previously broadcast public chat messages, presence updates and internal notifications to every connected socket, including anonymous `/spectator` clients. `ConnectionManager.broadcast` now targets authenticated sockets only, while keeping an explicit allow-list (`PUBLIC_BROADCAST_TYPES` / `broadcast_public`) for the public invalidation signals consumed by `/spectator`.
