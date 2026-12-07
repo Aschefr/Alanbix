@@ -25,12 +25,15 @@ Ou directement via `docker run` :
 ```bash
 docker run -d \
   -p 41481:41481 \
+  -p 42424:42424/udp \
+  -e ALANBIX_LAN_IP=192.168.1.50 \
   -v alanbix_data:/app/data \
   --name alanbix \
   aschefr/alanbix:latest
 ```
 
 * L'application tourne sur le port unique `41481` (qui sert à la fois le frontend et le backend).
+* **Application mobile** : le port UDP `42424` et `ALANBIX_LAN_IP` (l'adresse de cette machine sur le LAN, à remplacer par la vôtre) lui permettent de trouver le serveur toute seule. Dans un conteneur, Alanbix ne voit que son adresse interne : sans cette variable, il annonce une adresse injoignable. Avec `docker-compose.prod.yml`, mettez `ALANBIX_LAN_IP` dans le fichier `.env` posé à côté (voir `.env.example`).
 * Les données de la base SQLite et des téléversements de fichiers sont conservées dans le volume `alanbix_data`.
 * **Clé secrète des connexions** : au premier démarrage, Alanbix génère une clé aléatoire unique et la conserve dans le volume (`/app/data/.secret_key`). Conservez ce volume : s'il est perdu, tout le monde devra simplement se reconnecter. Pour fournir votre propre clé, définissez la variable d'environnement `SECRET_KEY`.
 * **Accès depuis d'autres sites (CORS)** : par défaut, seuls la machine elle-même, l'application mobile, le réseau local et Tailscale sont autorisés. Pour une autre adresse (nom de domaine, reverse proxy…), définissez `CORS_ORIGINS` (liste séparée par des virgules, ou `*` pour tout autoriser).

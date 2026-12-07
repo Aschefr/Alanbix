@@ -85,7 +85,7 @@ Nommé en clin d'œil à *Alambix* de l'univers d'Astérix — une machinerie co
 
 ### 🎮 Serveur de jeux LANCommander (facultatif)
 - **Lien avec [LANCommander](https://github.com/LANCommander/LANCommander)** : LANCommander distribue, installe et lance les jeux ; Alanbix reste le site de la LAN et guide chaque joueur. Sans ce lien, rien ne change.
-- **Page « Ma préparation »** : les jeux des tournois du joueur et leur état d'installation, mis à jour en direct.
+- **Page « Mes jeux »** : les jeux des tournois du joueur et leur état d'installation, mis à jour en direct.
 - **Alanbix Pilote (Windows et Linux)** : un fichier téléchargé depuis Alanbix règle le réseau avec l'accord du joueur, installe le lanceur déjà connecté et les jeux de ses tournois, puis nettoie le PC après la LAN.
 - **Partage des jeux entre PC (facultatif)** : un PC qui a déjà un jeu l'envoie aux autres PC de la LAN, l'empreinte vérifiée, et le serveur prend le relais si ça échoue ; l'organisateur choisit le niveau (désactivé, vérifié, complet). Page « Mes jeux » : provenance, partage et place sur le disque.
 - **Serveurs de jeu pour les matchs** : un serveur LANCommander démarré pour un match, configuré avec le nom du match et le nombre de joueurs, arrêté à la saisie du score ; bouton « Rejoindre le match » pour les joueurs.
@@ -250,7 +250,7 @@ Si vous possédez une instance Ollama ou un endpoint compatible OpenAI (LocalAI,
 - **Compatibles OpenAI (LocalAI, LM Studio, vLLM, etc.)** : Utilisez l'URL se terminant par `/v1` (ex: `http://192.168.1.100:8080/v1`).
 - **Services en ligne compatibles OpenAI (OpenAI, Mistral, OpenRouter, Groq…)** : indiquez l'adresse `/v1` du service et sa **clé d'API** ; la clé reste sur le serveur.
 
-Configurez et gérez vos instances IA directement dans l'interface de l'application : **Administration › Réglages › Intelligence Artificielle**.
+Configurez et gérez vos instances IA directement dans l'interface de l'application : **Administration › Réglages › Assistant IA › Serveurs et modèle**.
 
 ---
 
@@ -261,7 +261,7 @@ Alanbix/
 ├── backend/              # FastAPI (Python 3.11)
 │   ├── app/
 │   │   ├── main.py       # Point d'entrée, CORS, fichiers statiques
-│   │   ├── models.py     # Modèles SQLAlchemy (SQLite + WAL)
+│   │   ├── models.py     # Modèles SQLAlchemy (SQLite)
 │   │   ├── schemas.py    # Schémas Pydantic
 │   │   ├── auth.py       # Authentification JWT
 │   │   ├── database.py   # Gestion des sessions BDD
@@ -287,7 +287,7 @@ Alanbix/
 |-------|-----------|
 | **Frontend** | SvelteKit, Vite, Vanilla CSS |
 | **Backend** | FastAPI, SQLAlchemy, Pydantic |
-| **Base de données** | SQLite (mode WAL) |
+| **Base de données** | SQLite (un seul fichier) |
 | **Intelligence Artificielle** | Ollama (LLM Local), NumPy (recherche vectorielle) |
 | **Infrastructure** | Docker, Docker Compose |
 | **Temps Réel** | WebSocket, Server-Sent Events |
