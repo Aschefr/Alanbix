@@ -399,10 +399,10 @@
 		<div class="server-modal-card" role="dialog" aria-modal="true" aria-labelledby="server-modal-title">
 			<div class="modal-header">
 				<div class="modal-title-group">
-					<h2 id="server-modal-title">📡 {$t('server_modal_title')}</h2>
+					<h2 id="server-modal-title"><Icon name="server" size={18} /> {$t('server_modal_title')}</h2>
 					<span class="modal-subtitle">{$t('server_modal_desc')}</span>
 				</div>
-				<button type="button" class="close-btn" on:click={close} aria-label={$t('common_cancel')}>✕</button>
+				<button type="button" class="close-btn" on:click={close} aria-label={$t('common_cancel')}><Icon name="x" size={18} /></button>
 			</div>
 
 			<!-- Discovered Servers List (Primary Hero Block) -->
@@ -465,7 +465,8 @@
 			<!-- Collapsible Manual & Advanced Settings -->
 			<div class="advanced-toggle-row">
 				<button type="button" class="btn-toggle-advanced" on:click={() => (showAdvanced = !showAdvanced)}>
-					<span>{showAdvanced ? '▲ ' + $t('server_modal_manual_toggle_hide') : '⚙️ ' + $t('server_modal_manual_toggle_show')}</span>
+					<Icon name={showAdvanced ? 'chevron-up' : 'gear'} size={13} />
+						<span>{showAdvanced ? $t('server_modal_manual_toggle_hide') : $t('server_modal_manual_toggle_show')}</span>
 				</button>
 			</div>
 
@@ -492,13 +493,15 @@
 								class="subnet-input"
 							/>
 							<button type="button" class="btn-scan" on:click={startAutoDiscovery} disabled={scanning}>
-								{scanning ? '🔄 ' + $t('server_modal_btn_scanning') : '🔍 ' + $t('server_modal_btn_scan')}
+								<Icon name={scanning ? 'refresh' : 'search'} size={14} />
+								{scanning ? $t('server_modal_btn_scanning') : $t('server_modal_btn_scan')}
 							</button>
 						</div>
 					</div>
 
 					<button type="button" class="btn-save" on:click={testAndSave} disabled={testing}>
-						{testing ? $t('server_modal_testing') : '✅ ' + $t('server_modal_btn_test')}
+						{#if !testing}<Icon name="check" size={15} />{/if}
+						{testing ? $t('server_modal_testing') : $t('server_modal_btn_test')}
 					</button>
 				</div>
 			{/if}
@@ -509,11 +512,11 @@
 				</div>
 
 				<button type="button" class="btn-demo" on:click={startDemoMode}>
-					✨ {$t('server_modal_btn_demo')}
+					<Icon name="play" size={15} /> {$t('server_modal_btn_demo')}
 				</button>
 
 				<button type="button" class="btn-reset-local" on:click={resetLocalData}>
-					🗑️ {$t('server_modal_btn_reset')}
+					<Icon name="trash" size={14} /> {$t('server_modal_btn_reset')}
 				</button>
 			</div>
 		</div>
@@ -560,6 +563,9 @@
 	}
 
 	.modal-title-group h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		margin: 0 0 0.2rem 0;
 		font-size: 1.15rem;
 		font-weight: 700;
@@ -576,7 +582,7 @@
 		background: transparent;
 		border: none;
 		color: var(--text-dim, #9ca3af);
-		font-size: 1.15rem;
+		display: flex;
 		cursor: pointer;
 		padding: 0.2rem 0.4rem;
 		border-radius: 3px;
@@ -804,6 +810,9 @@
 		font-weight: 600;
 		cursor: pointer;
 		padding: 0.3rem 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 		text-decoration: underline;
 		transition: color 0.2s;
 	}
@@ -836,6 +845,7 @@
 
 	.row-inline {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
 
@@ -851,7 +861,7 @@
 	}
 
 	.subnet-input {
-		flex: 1;
+		flex: 1 1 7rem;
 	}
 
 	.btn-scan {
@@ -864,10 +874,19 @@
 		font-size: 0.8rem;
 		cursor: pointer;
 		white-space: nowrap;
+		flex: 1 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
 	}
 
 	.btn-save {
 		width: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
 		padding: 0.65rem;
 		background: var(--accent, #3b82f6);
 		color: #fff;
@@ -896,6 +915,7 @@
 
 	.btn-demo {
 		width: 100%;
+		text-align: center;
 		padding: 0.6rem;
 		background: rgba(16, 185, 129, 0.14);
 		border: 1px solid rgba(16, 185, 129, 0.4);
@@ -914,8 +934,16 @@
 	:global([data-theme="light"]) .btn-demo { color: #047857; }
 	:global([data-theme="light"]) .btn-reset-local { color: #b91c1c; }
 
+	/* inline icon: on a narrow phone the label wraps and the icon stays beside its first line */
+	.btn-demo :global(svg),
+	.btn-reset-local :global(svg) {
+		vertical-align: -0.15em;
+		margin-right: 0.35rem;
+	}
+
 	.btn-reset-local {
 		width: 100%;
+		text-align: center;
 		padding: 0.5rem;
 		background: rgba(239, 68, 68, 0.1);
 		border: 1px solid rgba(239, 68, 68, 0.35);
