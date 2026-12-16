@@ -492,7 +492,19 @@ def get_thumbnail(width: int, kind: str, filename: str):
     return FileResponse(thumb, media_type="image/webp", headers=headers)
 
 
-app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
+# Only the folders the interface shows are served. The data folder also holds the
+# database, the token signing key (.secret_key), the push keys and backups: mounting
+# all of it let anyone download them without an account.
+PUBLIC_DATA_FOLDERS = ("avatars", "chat_images", "game_images", "info_files")
+for _folder in PUBLIC_DATA_FOLDERS:
+    app.mount(f"/data/{_folder}", StaticFiles(directory=os.path.join(DATA_DIR, _folder)), name=f"data_{_folder}")
+
+
+@app.api_route("/data/{rest:path}", methods=["GET", "HEAD"], include_in_schema=False)
+def data_not_public(rest: str):
+    """Anything else under /data is a 404, not the app page."""
+    from fastapi import HTTPException
+    raise HTTPException(status_code=404)
 
 
 
