@@ -126,6 +126,21 @@ def run(command, timeout=120):
 
 
 
+def open_launcher_window():
+    """Opens the launcher's window as its menu entry does, in a unit of its own when the desktop has systemd: the
+    launcher must outlive this window. Steam (a Deck, Bazzite) ends what a program it started leaves behind, and so
+    does a desktop that starts a program in a unit of its own, a new session not withstanding."""
+    data_dir = os.path.join(LAUNCHER_DIR, 'Data')
+    if shutil.which('systemd-run'):
+        passed = ['--setenv=%s=%s' % (name, os.environ[name]) for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'LANG')
+                  if os.environ.get(name)]
+        if run(['systemd-run', '--user', '--collect', '--quiet', '--working-directory=' + LAUNCHER_DIR,
+                '--setenv=LANCOMMANDER_DATA_DIR=' + data_dir] + passed + [EXE], timeout=15)[0] == 0:
+            return
+    subprocess.Popen([EXE], cwd=LAUNCHER_DIR, env=dict(os.environ, LANCOMMANDER_DATA_DIR=data_dir),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def launcher_address(setup):
     """The address the launcher keeps: the organiser's frontal when there is one (the launcher's own game downloads
     may then come from a PC of the LAN), else the server. This script itself always talks to the server."""
@@ -1761,7 +1776,7 @@ def run_window(app):
         app.start(request=app.request)   # the same request again, if it was one
 
     def open_launcher():
-        subprocess.Popen([EXE], cwd=LAUNCHER_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        open_launcher_window()
         # While this PC shares its games, the window steps aside instead of closing (closing would stop the sharing)
         if RELAY.share_url and ui.get('copies'):
             window.iconify()
