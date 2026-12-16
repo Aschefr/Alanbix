@@ -11,6 +11,20 @@
 	let user = null;
 	// The LAN is linked to LANCommander: the player's PC has to be set up before the games
 	let preparationEnabled = false;
+	// LANCommander games the player's tournaments still need, read again after step 3
+	let gamesToInstall = 0;
+	// Games tied to LANCommander, to mark the tournaments Alanbix Pilote will install
+	let lcGameIds = new Set();
+
+	// Step 3: Tournaments open for sign-up (the step is left out when none is open)
+	let openTourneys = [];
+	let games = [];
+	let joinedIds = new Set();
+	// Only a sign-up made here can be undone here: an earlier one stays (the Tournaments page asks first)
+	let joinedHere = new Set();
+	let busyId = null;
+	let tourneyError = '';
+	$: steps = openTourneys.length ? [1, 2, 3, 4] : [1, 2, 4];
 	
 	// Step 1: Team
 	let teamName = '';
@@ -47,8 +61,62 @@
 		} catch {}
 
 		try { allUsers = await api.get('/room/users'); } catch {}
-		try { preparationEnabled = !!(await api.get('/lancommander/me')).enabled; } catch {}
+		try {
+			const tourneys = await api.get('/tournaments');
+			openTourneys = tourneys.filter(tr => tr.status === 'OPEN');
+			joinedIds = new Set(openTourneys.filter(tr => tr.participants.some(p => p.user_id === user.id)).map(tr => tr.id));
+		} catch {}
+		try { games = await api.get('/tournaments/games'); } catch {}
+		await readPreparation();
 	});
+
+	async function readPreparation() {
+		try {
+			const prep = await api.get('/lancommander/me');
+			preparationEnabled = !!prep.enabled;
+			if (!prep.enabled) return;
+			const needed = (prep.games || []).filter(g => g.lancommander_id);
+			gamesToInstall = needed.filter(g => g.status !== 'installed').length;
+			lcGameIds = new Set([...needed, ...(prep.other_games || [])].map(g => g.game_id));
+		} catch {}
+	}
+
+	// `list` is passed by the template so the cover follows the loaded games (Svelte 5 {@const})
+	function gameOf(gameId, list = games) {
+		return list.find(g => g.id === gameId);
+	}
+
+	async function toggleJoin(tr) {
+		if (busyId) return;
+		busyId = tr.id;
+		tourneyError = '';
+		const joined = joinedIds.has(tr.id);
+		if (joined && !joinedHere.has(tr.id)) { busyId = null; return; }
+		try {
+			await api.post(`/tournaments/${tr.id}/${joined ? 'leave' : 'join'}`, {});
+			const next = new Set(joinedIds);
+			if (joined) next.delete(tr.id); else next.add(tr.id);
+			joinedIds = next;
+			const here = new Set(joinedHere);
+			if (joined) here.delete(tr.id); else here.add(tr.id);
+			joinedHere = here;
+			openTourneys = openTourneys.map(o => o.id === tr.id
+				? { ...o, participants: joined ? o.participants.filter(p => p.user_id !== user.id) : [...o.participants, { id: 0, user_id: user.id }] }
+				: o);
+		} catch (e) {
+			tourneyError = e.detail || e.message || '';
+		}
+		busyId = null;
+	}
+
+	async function finishTourneys() {
+		await readPreparation();
+		step = 4;
+	}
+
+	function afterSeat() {
+		step = openTourneys.length ? 3 : 4;
+	}
 
 	async function saveTeam() {
 		savingTeam = true;
@@ -78,7 +146,7 @@
 			await api.post('/room/assign-seat', { seat_id: seatId });
 			selectedSeat = seatId;
 			await refreshUsers();
-			setTimeout(() => { step = 3; savingSeat = false; }, 600);
+			setTimeout(() => { afterSeat(); savingSeat = false; }, 600);
 		} catch (e) {
 			console.error(e);
 			savingSeat = false;
@@ -90,7 +158,7 @@
 	}
 
 	function skipSeat() {
-		step = 3;
+		afterSeat();
 	}
 
 	function finishWizard() {
@@ -162,11 +230,10 @@
 	<div class="wizard-header">
 		<h1 class="title-premium">{$t('welcome_event_title', { event: $eventName })}</h1>
 		<div class="steps-indicator">
-			<div class="step-dot {step >= 1 ? 'active' : ''}">1</div>
-			<div class="step-line {step >= 2 ? 'active' : ''}"></div>
-			<div class="step-dot {step >= 2 ? 'active' : ''}">2</div>
-			<div class="step-line {step >= 3 ? 'active' : ''}"></div>
-			<div class="step-dot {step >= 3 ? 'active' : ''}">3</div>
+			{#each steps as s, i (s)}
+				{#if i > 0}<div class="step-line {step >= s ? 'active' : ''}"></div>{/if}
+				<div class="step-dot {step >= s ? 'active' : ''}">{i + 1}</div>
+			{/each}
 		</div>
 	</div>
 
@@ -300,27 +367,81 @@
 			</div>
 
 		{:else if step === 3}
+			<div class="step-panel">
+				<h2>{$t('welcome_tourneys_title')}</h2>
+				<p class="text-dim text-sm mb-4">{$t('welcome_tourneys_desc')}</p>
+
+				<ul class="tourney-pick">
+					{#each openTourneys as tr (tr.id)}
+						{@const game = gameOf(tr.game_id, games)}
+						{@const joined = joinedIds.has(tr.id)}
+						<li class="tp-row {joined ? 'joined' : ''}">
+							{#if game?.image_url}
+								<img class="tp-cover" src={game.image_url} alt="" />
+							{:else}
+								<span class="tp-cover tp-cover-empty"><Icon name="trophy" size={18} /></span>
+							{/if}
+							<div class="tp-text">
+								<strong>{tr.name}</strong>
+								<span>
+									{[game?.name, tr.config?.use_teams ? $t('welcome_tourneys_teams', { size: tr.config?.team_size || 2 }) : $t('welcome_tourneys_solo'), $t('welcome_tourneys_players', { n: tr.participants.length, plural: tr.participants.length > 1 ? 's' : '' })].filter(Boolean).join(' · ')}
+								</span>
+								{#if preparationEnabled && lcGameIds.has(tr.game_id)}
+									<span class="tp-lc"><Icon name="download" size={12} /> {$t('welcome_tourneys_lc')}</span>
+								{/if}
+							</div>
+							<button
+								class="tp-btn {joined ? 'btn-secondary' : 'btn-success'}"
+								aria-pressed={joined}
+								title={joined && joinedHere.has(tr.id) ? $t('welcome_tourneys_leave_hint') : ''}
+								disabled={busyId === tr.id || (joined && !joinedHere.has(tr.id))}
+								on:click={() => toggleJoin(tr)}
+							>
+								{#if joined}<Icon name="check" size={14} /> {$t('welcome_tourneys_joined')}{:else}{$t('welcome_tourneys_join')}{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+				{#if tourneyError}<p class="tp-error" role="alert">{tourneyError}</p>{/if}
+				<p class="tp-later">{$t('welcome_tourneys_later')}</p>
+
+				<div class="wizard-actions">
+					<button class="btn-link" on:click={() => step = 4}>{$t("welcome_btn_skip_step")}</button>
+					<button class="btn-primary" on:click={finishTourneys}>{$t("welcome_btn_next")}</button>
+				</div>
+			</div>
+
+		{:else if step === 4}
 			<div class="step-panel tutorial-panel" style="text-align: center;">
 				<h2 style="font-size: 2rem; margin-bottom: 1rem;">{$t("welcome_step3_title")}</h2>
 				<p class="text-dim mb-6" style="font-size: 1.1rem;">
 					{$t("welcome_step3_desc")}
 				</p>
 
-				{#if preparationEnabled}
+				{#if preparationEnabled && gamesToInstall > 0}
 					<div class="prep-card">
 						<span class="prep-icon"><Icon name="monitor" size={20} /></span>
 						<div class="prep-text">
 							<strong>{$t('welcome_prep_title')}</strong>
 							<span>{$t('welcome_prep_desc')}</span>
+							<span class="prep-count">{$t('welcome_prep_count', { n: gamesToInstall })}</span>
 						</div>
 						<button class="btn-primary" on:click={() => goto('/dashboard/games')}>
 							<Icon name="download" size={16} /> {$t('welcome_prep_btn')}
 						</button>
 					</div>
+				{:else if preparationEnabled}
+					<div class="prep-card prep-later">
+						<span class="prep-icon"><Icon name="monitor" size={20} /></span>
+						<div class="prep-text">
+							<strong>{$t('welcome_prep_later_title')}</strong>
+							<span>{$t('welcome_prep_later_desc')}</span>
+						</div>
+					</div>
 				{/if}
 
 				<div class="wizard-actions mt-6" style="justify-content: center;">
-					<button class="{preparationEnabled ? 'btn-secondary' : 'btn-primary'} btn-large" style="max-width: 300px;" on:click={finishWizard}>
+					<button class="{preparationEnabled && gamesToInstall > 0 ? 'btn-secondary' : 'btn-primary'} btn-large" style="max-width: 300px;" on:click={finishWizard}>
 						<Icon name="play" size={18} /> {$t("welcome_btn_guided")}
 					</button>
 				</div>
@@ -369,6 +490,29 @@
 	.prep-text { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
 	.prep-text strong { color: var(--text-main); }
 	.prep-text span { font-size: 0.88rem; color: var(--text-dim); line-height: 1.45; }
+	.prep-count { font-weight: 700; color: var(--accent) !important; }
+	.prep-later { border-color: var(--glass-border); background: var(--surface-raised); }
+	.prep-later .prep-icon { color: var(--text-dim); }
+
+	/* Tournaments step */
+	.tourney-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; max-height: min(52vh, 28rem); overflow-y: auto; }
+	.tp-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 0.8rem; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--surface-raised); text-align: left; transition: border-color 0.2s; }
+	.tp-row.joined { border-color: var(--accent); background: var(--accent-soft); }
+	.tp-cover { flex-shrink: 0; width: 48px; height: 48px; border-radius: var(--radius-md); object-fit: cover; }
+	.tp-cover-empty { display: inline-flex; align-items: center; justify-content: center; background: var(--bg-tertiary); color: var(--text-dim); }
+	.tp-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+	.tp-text strong { color: var(--text-main); overflow-wrap: anywhere; }
+	.tp-text > span { font-size: 0.82rem; color: var(--text-dim); }
+	.tp-text .tp-lc { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); font-weight: 600; }
+	.tp-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; white-space: nowrap; }
+	.tp-error { margin-top: 0.6rem; color: var(--danger, #ef4444); font-size: 0.85rem; }
+	.tp-later { margin-top: 0.8rem; font-size: 0.8rem; color: var(--text-dim); }
+	@media (max-width: 480px) {
+		.tp-row { flex-wrap: wrap; }
+		.tp-text { flex: 1 1 calc(100% - 48px - 0.8rem); }
+		.tp-btn { flex: 1 1 100%; justify-content: center; }
+	}
+
 	.prep-card .btn-primary { display: inline-flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; justify-content: center; }
 
 	.btn-link {

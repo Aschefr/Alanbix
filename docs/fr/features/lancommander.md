@@ -82,7 +82,7 @@ Une coche verte : c'est en place. Un triangle : ça fonctionne, mais quelque cho
 
 ## 🧑‍💻 Côté joueur : la page « Mes jeux »
 
-Un joueur qui arrive voit, à la dernière étape de l'accueil, une carte **Préparez votre PC** qui mène à cette page, avant la visite guidée. La visite guidée montre aussi l'entrée **Mes jeux** du menu. Ni l'une ni l'autre n'apparaissent quand le lien est coupé.
+Un joueur qui arrive s'inscrit à ses tournois dès l'accueil (étape **Mes Tournois**, où ceux dont le jeu passe par LANCommander portent la mention « Jeu installé par Alanbix Pilote »). À la dernière étape, avant la visite guidée, une carte **Préparez votre PC** mène à cette page avec le nombre de jeux à installer ; s'il n'a aucun jeu à installer, la carte dit simplement que la page **Mes jeux** lui proposera Alanbix Pilote après ses inscriptions. La visite guidée montre aussi l'entrée **Mes jeux** du menu. Ni l'une ni l'autre n'apparaissent quand le lien est coupé.
 
 ![Page Mes jeux](../../../screenshots/fr/lancommander_preparation.png)
 
