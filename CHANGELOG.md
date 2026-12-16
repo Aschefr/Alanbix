@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### 🔒 Security
+- **Changing server no longer sends your session to the new server**: choosing another server (sign-in page or Settings, **Change server**) while signed in now signs you out first. Before, the session token of the server you were on went to the new server with its first request. Choosing the same server again keeps you signed in.
+
 ## [1.56.0] - 2026-12-16
 
 ### ✨ Improvements

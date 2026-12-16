@@ -329,9 +329,17 @@
 		}
 	}
 
+	// The session belongs to the server that issued it: going to another server must not send it there
+	// (it would reach that server with the first request). Same server again: the player stays signed in.
+	function leaveSessionIfServerChanges(next: string) {
+		const current = getCustomServerUrl() || window.location.origin;
+		if ((next || window.location.origin) !== current) authStore.logout();
+	}
+
 	async function testAndSave() {
 		const raw = serverInput.trim();
 		if (!raw) {
+			leaveSessionIfServerChanges('');
 			setCustomServerUrl('');
 			disableDemoMode();
 			statusType = 'success';
@@ -354,6 +362,7 @@
 		testing = false;
 
 		if (found) {
+			leaveSessionIfServerChanges(normalized);
 			setCustomServerUrl(normalized);
 			statusType = 'success';
 			statusMessage = get(t)('server_modal_status_connected', { name: found.name, version: found.version || 'OK' });
