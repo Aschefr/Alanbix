@@ -4,6 +4,10 @@ Alanbix intègre un assistant IA auto-hébergé sophistiqué basé sur Ollama, c
 
 ---
 
+## Sans serveur d'IA
+
+Tant qu'aucun serveur d'IA n'est configuré (ou qu'ils sont tous désactivés), les joueurs ne voient pas l'assistant : l'onglet devient **Appeler un orga** (**Aide** dans la barre du bas sur téléphone). La page explique en une phrase que la LAN n'a pas d'assistant et propose **Appeler un organisateur** : le joueur écrit ce qui se passe, l'appel arrive dans la régie avec les mêmes limites anti-abus que le bouton **Admin** de l'assistant. Les administrateurs gardent la page de l'assistant, pour la configurer. Dès qu'un serveur d'IA est ajouté, l'assistant revient chez les joueurs sans recharger la page.
+
 ## ⚙️ Architecture du Flux IA (RAG & SSE)
 
 ### Réponses en Streaming (Server-Sent Events)

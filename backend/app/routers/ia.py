@@ -314,6 +314,8 @@ def get_ia_config(db: Session = Depends(database.get_db), user: models.User = De
     # Include system_prompt from SystemConfig
     sp = db.query(models.SystemConfig).filter(models.SystemConfig.key == "system_prompt").first()
     cfg["system_prompt"] = sp.value if sp else ""
+    # No AI server set up: players get a "call an organiser" page instead of an assistant that can only fail
+    cfg["ai_ready"] = any(i.get("enabled", True) and i.get("url") for i in get_instances(db))
     return cfg
 
 @router.post("/config")

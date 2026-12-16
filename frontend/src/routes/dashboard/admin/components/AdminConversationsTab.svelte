@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/serverDate';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { marked } from 'marked';
@@ -51,8 +52,8 @@
 			}
 		});
 		return Object.values(groups).sort((a, b) => {
-			const maxA = Math.max(...a.conversations.map(c => new Date(c.last_message_at || 0).getTime()));
-			const maxB = Math.max(...b.conversations.map(c => new Date(c.last_message_at || 0).getTime()));
+			const maxA = Math.max(...a.conversations.map(c => (c.last_message_at ? serverDate(c.last_message_at).getTime() : 0)));
+			const maxB = Math.max(...b.conversations.map(c => (c.last_message_at ? serverDate(c.last_message_at).getTime() : 0)));
 			return maxB - maxA;
 		});
 	})();
@@ -351,7 +352,7 @@
 												<span class="status-pill-sm" style="background:rgba(168,85,247,0.2);color:#a855f7;border:1px solid #a855f7">🛡️ {$t('admin_conv_admin_badge')}</span>
 											{/if}
 										</div>
-										<div class="item-meta" style="font-size:0.7rem;">{$t('admin_conv_messages_count', { count: c.message_count })} • {$t('dash_pill_active')} : {c.last_message_at ? new Date(c.last_message_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</div>
+										<div class="item-meta" style="font-size:0.7rem;">{$t('admin_conv_messages_count', { count: c.message_count })} • {$t('dash_pill_active')} : {c.last_message_at ? serverDate(c.last_message_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</div>
 										{#if c.last_message_preview}
 											<div class="last-msg-preview" style="font-size:0.72rem;color:var(--text-dim);margin-top:0.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px;opacity:0.8">
 												<strong>{c.last_message_role === 'user' ? '👤' : c.last_message_role === 'admin' ? '🛡️' : '🤖'}:</strong> {c.last_message_preview}
@@ -432,7 +433,7 @@
 							{/if}
 							
 							<span style="font-size: 0.75rem;color:var(--text-muted);margin-top:0.15rem;align-self:{m.role === 'user' ? 'flex-end' : 'flex-start'};padding:0 0.25rem">
-								{m.timestamp ? new Date(m.timestamp).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}
+								{m.timestamp ? serverDate(m.timestamp).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}
 							</span>
 						</div>
 					</div>
@@ -498,7 +499,7 @@
 					<div class="admin-item-card note-accent" style="flex-direction:column;align-items:flex-start;gap:0.5rem">
 						<div style="display:flex;justify-content:space-between;width:100%;align-items:center">
 							<span style="font-weight:600">{s.username} — <em style="color:var(--accent)">{s.category}</em></span>
-							<span class="text-dim" style="font-size:0.75rem">{new Date(s.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
+							<span class="text-dim" style="font-size:0.75rem">{serverDate(s.created_at).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</span>
 						</div>
 						<p style="margin:0;font-size:0.9rem;font-weight:500;line-height:1.4">{s.question}</p>
 						<p style="margin:0;font-size:0.8rem;color:var(--text-dim);line-height:1.3">{s.context}</p>

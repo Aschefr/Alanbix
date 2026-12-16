@@ -1,4 +1,5 @@
 <script>
+	import { aiReady } from '$lib/pmStore';
 	import { resolveMediaUrl, mediaThumb } from '$lib/config';
 	import { t, currentLang } from '$lib/i18nStore';
 	import { get } from 'svelte/store';
@@ -595,7 +596,7 @@
 		const [, s, rr, mm] = r.key.split('_');
 		try {
 			const res = await api.get(`/tournaments/${selected.id}/matches/${s}/${rr}/${mm}/can-correct`);
-			if (!res?.can_correct) { toast($t('result_correct_locked'), 'info'); return; }
+			if (!res?.can_correct) { toast($t(get(aiReady) ? 'result_correct_locked' : 'result_correct_locked_no_ai'), 'info'); return; }
 			reopenedKey = r.key;
 			await tick();
 			myScoreInput = String(r.mine ?? '');

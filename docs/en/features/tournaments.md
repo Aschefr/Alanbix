@@ -17,7 +17,7 @@ graph LR
     CLOSED -.->|Reopen| DONE
 ```
 
-1. **OPEN**: Registrations are open. Players can register, unregister, or create/join tournament teams. On their first sign-in, players can also sign up from the welcome, at the **My Tournaments** step (after the team and the seat): it lists open tournaments with a **Sign up** button, and is left out when no tournament is open.
+1. **OPEN**: Registrations are open. Players can register, unregister, or create/join tournament teams. On their first sign-in, players can also sign up from the welcome, at the **My Tournaments** step (after the team and the seat): it lists open tournaments with a **Sign up** button, and is left out when no tournament is open. At the seat step, the plan shows the whole room; it moves with a finger or the mouse and zooms by pinching, with the mouse wheel or with the buttons. Reloading the page keeps the current step.
 2. **RUNNING**: The bracket is locked and generated. Matches can be scored. Registrations are closed.
 3. **DONE**: All matches are played (or the final round is confirmed in Free For All). Scores can still be corrected, and the tournament waits to be closed.
 4. **CLOSED**: Final standings are frozen, general ranking points are distributed to player profiles, and AI summaries are sent.

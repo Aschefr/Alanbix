@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from .. import models, database, auth
 import os
-from .tournaments import _compute_projected_standings
 from ..visibility import visible_tournaments
+from ..live_points import projected_points_by_user
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -23,32 +23,10 @@ def get_stats(db: Session = Depends(database.get_db)):
     user_pts = {u.id: {"username": u.username, "points": u.points or 0, "team_name": u.team_name, "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape} for u in all_users}
     
     # Add live points from running tournaments
-    running = visible_tournaments(db).filter(models.Tournament.status.in_(["RUNNING", "DONE"])).all()
-    for t in running:
-        config = t.config or {}
-        use_teams = config.get("use_teams", False)
-        standings = _compute_projected_standings(t, db)
-        if use_teams:
-            teams_db = db.query(models.TournamentTeam).filter(models.TournamentTeam.tournament_id == t.id).all()
-            if teams_db:
-                team_ids = [team.id for team in teams_db]
-                all_members = db.query(models.TournamentTeamMember).filter(models.TournamentTeamMember.team_id.in_(team_ids)).all()
-                members_by_team = {}
-                for mem in all_members:
-                    members_by_team.setdefault(mem.team_id, []).append(mem.user_id)
-                for team in teams_db:
-                    entity_id = -team.id
-                    entry = next((item for item in standings if item["entity_id"] == entity_id), None)
-                    if entry and entry["total"] > 0:
-                        for uid in members_by_team.get(team.id, []):
-                            if uid in user_pts:
-                                user_pts[uid]["points"] += entry["total"]
-        else:
-            for entry in standings:
-                eid = entry["entity_id"]
-                if eid > 0 and eid in user_pts and entry["total"] > 0:
-                    user_pts[eid]["points"] += entry["total"]
-    
+    for uid, pts in projected_points_by_user(db).items():
+        if uid in user_pts:
+            user_pts[uid]["points"] += pts
+
     leaderboard = [{"username": v["username"], "points": round(v["points"], 1), "team_name": v["team_name"], "avatar_url": v.get("avatar_url"), "avatar_shape": v.get("avatar_shape")} 
                    for v in user_pts.values() if v["points"] > 0]
     leaderboard.sort(key=lambda x: x["points"], reverse=True)
@@ -136,32 +114,8 @@ def get_team_leaderboard(db: Session = Depends(database.get_db)):
     ).all()
     
     # Compute live pts per user_id
-    live_pts = {}
-    running = visible_tournaments(db).filter(models.Tournament.status.in_(["RUNNING", "DONE"])).all()
-    for t in running:
-        config = t.config or {}
-        use_teams_t = config.get("use_teams", False)
-        standings = _compute_projected_standings(t, db)
-        if use_teams_t:
-            teams_db = db.query(models.TournamentTeam).filter(models.TournamentTeam.tournament_id == t.id).all()
-            if teams_db:
-                team_ids = [team.id for team in teams_db]
-                all_members = db.query(models.TournamentTeamMember).filter(models.TournamentTeamMember.team_id.in_(team_ids)).all()
-                members_by_team = {}
-                for mem in all_members:
-                    members_by_team.setdefault(mem.team_id, []).append(mem.user_id)
-                for team_t in teams_db:
-                    entity_id = -team_t.id
-                    entry = next((item for item in standings if item["entity_id"] == entity_id), None)
-                    if entry and entry["total"] > 0:
-                        for uid in members_by_team.get(team_t.id, []):
-                            live_pts[uid] = live_pts.get(uid, 0) + entry["total"]
-        else:
-            for entry in standings:
-                eid = entry["entity_id"]
-                if eid > 0 and entry["total"] > 0:
-                    live_pts[eid] = live_pts.get(eid, 0) + entry["total"]
-    
+    live_pts = projected_points_by_user(db)
+
     # Group by team_name with combined pts
     teams = {}
     for u in all_users_q:

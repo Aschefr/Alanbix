@@ -16,7 +16,8 @@
 
 	let defaultPts = { pts_winner: 1.5, pts_second: 1.3, pts_third: 1.0, pts_participation: 1.0, pts_per_match: 0.5 };
 	
-	let step = 1;
+	// bindable: the guided setup reads it to warn before leaving a tournament half made
+	export let step = 1;
 	let creatingTournament = false;
 	let errorMsg = '';
 
