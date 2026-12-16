@@ -1,11 +1,12 @@
 <script>
+	import { serverDate } from '$lib/serverDate';
 	import { authStore } from '$lib/auth';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api, tokenClaims, expireSession } from '$lib/api';
 	import { connectWS, wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { refreshWebPush, forgetWebPushOnLogout } from '$lib/webPush';
 	import { invalidateAll, goto } from '$app/navigation';
-	import { pmUnreadCount, groupUnreadCount, totalMsgUnread, notifUnreadCount, aiUnreadCount } from '$lib/pmStore';
+	import { pmUnreadCount, groupUnreadCount, totalMsgUnread, notifUnreadCount, aiUnreadCount, aiReady } from '$lib/pmStore';
 	import { get } from 'svelte/store';
 	import TutorialOverlay from '$lib/components/TutorialOverlay.svelte';
 	import { page } from '$app/stores';
@@ -74,7 +75,7 @@
 
 	function formatDate(dateStr) {
 		try {
-			const d = new Date(dateStr);
+			const d = serverDate(dateStr);
 			return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 		} catch {
 			return dateStr;
@@ -324,6 +325,7 @@
 							setTimeout(() => pmBounce = false, 600);
 						}).catch(() => {});
 					}
+					if (msg.type === 'ia_config_updated') refreshAiReady();
 					// AI queue updates (G-52)
 					if (msg.type === 'ia_queue_update') {
 						iaQueueSize = msg.queue_size || 0;
@@ -374,6 +376,8 @@
 				version = '1.56.0';
 			}
 
+			refreshAiReady();
+
 			// Admin: poll IA status
 			if (user.is_admin) {
 				if (iaInterval) clearInterval(iaInterval);
@@ -408,6 +412,10 @@
 	// A second tap on the Messages tab, while already on the messages page, reopens the last conversation
 	function onMessagesTab() {
 		if ($page.url.pathname.startsWith('/dashboard/players')) window.dispatchEvent(new CustomEvent('alanbix:messages-tab'));
+	}
+
+	function refreshAiReady() {
+		api.get('/ia/config').then((c) => aiReady.set(c?.ai_ready !== false)).catch(() => {});
 	}
 
 	onMount(async () => {
@@ -753,12 +761,12 @@
 		</a>
 		<a href="/dashboard/ai" class="bottom-tab" class:active={$page.url.pathname.startsWith('/dashboard/ai')} on:click={() => aiUnreadCount.set(0)}>
 			<span class="tab-icon tab-badge-wrap">
-				<Icon name="bot" size={17} />
+				<Icon name={$aiReady || user.is_admin ? 'bot' : 'bell'} size={17} />
 				{#if $aiUnreadCount > 0}
 					<span class="tab-badge ai-badge" class:bounce={aiBounce}>{$aiUnreadCount > 9 ? '9+' : $aiUnreadCount}</span>
 				{/if}
 			</span>
-			<span class="tab-label">{$t('mobile_tab_assistant')}</span>
+			<span class="tab-label">{$aiReady || user.is_admin ? $t('mobile_tab_assistant') : $t('mobile_tab_call_organizer')}</span>
 		</a>
 		<a href="/dashboard/profile" class="bottom-tab" class:active={$page.url.pathname.startsWith('/dashboard/profile')}>
 			<span class="tab-icon">

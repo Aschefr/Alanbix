@@ -1,4 +1,6 @@
 <script>
+	import { aiReady } from '$lib/pmStore';
+	import { get } from 'svelte/store';
 	import { resolveMediaUrl } from '$lib/config';
 
 	import { onMount, onDestroy } from 'svelte';
@@ -55,7 +57,7 @@
 	async function correctResult(r) {
 		try {
 			const res = await api.get(`/tournaments/${r.tournament_id}/matches/${r.match_id.s}/${r.match_id.r}/${r.match_id.m}/can-correct`);
-			if (!res?.can_correct) { toast($t('result_correct_locked'), 'info'); return; }
+			if (!res?.can_correct) { toast($t(get(aiReady) ? 'result_correct_locked' : 'result_correct_locked_no_ai'), 'info'); return; }
 			reopenedKeys = [...reopenedKeys.filter(k => k !== r.match_key), r.match_key];
 			activeScoreMatchKey = null;
 			toggleScoreEntry(r);

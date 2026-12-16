@@ -12,6 +12,8 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import CallOrganizer from '$lib/components/CallOrganizer.svelte';
+	import { serverDate } from '$lib/serverDate';
 	import AlanbixFace from '$lib/components/AlanbixFace.svelte';
 	import { marked } from 'marked';
 	import { wsMessageStore } from '$lib/ws';
@@ -76,67 +78,13 @@
 
 
 	// Call Admin modal
-	let showCallAdminModal = false;
-	let callAdminReason = '';
-	let callAdminLoading = false;
-
-	function getCallAdminErrorText(errCode, params) {
-		if (errCode === 'disabled') return $t('ai_call_admin_err_disabled');
-		if (errCode === 'cooldown') return $t('ai_call_admin_err_cooldown', { minutes_left: params?.minutes_left || 0 });
-		if (errCode === 'daily_limit') return $t('ai_call_admin_err_daily_limit', { limit: params?.limit || 0 });
-		if (errCode === 'global_limit') return $t('ai_call_admin_err_global_limit');
-		return $t('ai_call_admin_toast_cooldown');
-	}
-
-	async function callAdmin() {
-		if (!callAdminReason.trim()) return;
-		callAdminLoading = true;
-		try {
-			const res = await api.post('/ia/call-admin', {
-				reason: callAdminReason,
-				question: callAdminReason,
-				conversation_id: activeId
-			});
-			showCallAdminModal = false;
-			callAdminReason = '';
-			// Toast inline in the conversation
-			messages = [...messages, { role: 'system', content: $t('ai_call_admin_toast_ok'), timestamp: new Date().toISOString() }];
-		} catch(err) {
-			modalTitle = $t('error');
-			// If backend returned a JSON body with err_code
-			let msg = err.message || $t('ai_call_admin_toast_cooldown');
-			if (err.error_code) {
-				msg = getCallAdminErrorText(err.error_code, err.params);
-			}
-			modalMessage = msg;
-			modalType = 'error';
-			modalConfirmCallback = null;
-			showModal = true;
-		} finally {
-			callAdminLoading = false;
-		}
-	}
-
-	async function checkAndOpenCallAdmin() {
-		try {
-			const check = await api.get('/ia/call-admin/check-cooldown');
-			if (check.allowed) {
-				showCallAdminModal = true;
-			} else {
-				modalTitle = $t('error');
-				modalMessage = getCallAdminErrorText(check.error_code, check.params);
-				modalType = 'error';
-				modalConfirmCallback = null;
-				showModal = true;
-			}
-		} catch(err) {
-			console.error('checkCallAdmin error', err);
-			modalTitle = $t('error');
-			modalMessage = err.message || $t('ai_availability_error');
-			modalType = 'error';
-			modalConfirmCallback = null;
-			showModal = true;
-		}
+	let callOrganizer;
+	let organizerCalled = false;
+	// No AI server set up: players get a page to call an organiser instead of an assistant that can only fail
+	$: noAssistant = iaConfig.ai_ready === false && userObj && !userObj.is_admin;
+	function onOrganizerCalled() {
+		organizerCalled = true;
+		messages = [...messages, { role: 'system', content: $t('ai_call_admin_toast_ok'), timestamp: new Date().toISOString() }];
 	}
 
 	// When the area above the input shrinks (on-screen keyboard) or grows back, keep the messages at the same
@@ -206,7 +154,7 @@
 		let activeMessages = compression.compressed_at
 			? messages.filter(m => {
 				if (!m.timestamp) return true;
-				return new Date(m.timestamp).getTime() >= new Date(compression.compressed_at).getTime();
+				return serverDate(m.timestamp).getTime() >= serverDate(compression.compressed_at).getTime();
 			})
 			: messages;
 		let total = activeMessages.reduce((sum, m) => sum + (m.content ? m.content.length : 0), 0);
@@ -227,9 +175,9 @@
 
 	$: compressionInsertIdx = (() => {
 		if (!compression.compressed_at || !compression.mode) return -1;
-		const compTime = new Date(compression.compressed_at).getTime();
+		const compTime = serverDate(compression.compressed_at).getTime();
 		const idx = messages.findIndex(m => {
-			const mTime = m.timestamp ? new Date(m.timestamp).getTime() : Date.now();
+			const mTime = m.timestamp ? serverDate(m.timestamp).getTime() : Date.now();
 			return mTime >= compTime;
 		});
 		return idx >= 0 ? idx : messages.length; // if no messages after, insert at end
@@ -757,8 +705,8 @@
 				const remainingAfterDelete = messages.slice(0, idx).filter(m => {
 					if (m.role !== 'user' && m.role !== 'bot') return false;
 					if (!compression.compressed_at) return true;
-					const mTime = m.timestamp ? new Date(m.timestamp).getTime() : Date.now();
-					return mTime >= new Date(compression.compressed_at).getTime();
+					const mTime = m.timestamp ? serverDate(m.timestamp).getTime() : Date.now();
+					return mTime >= serverDate(compression.compressed_at).getTime();
 				});
 				if (remainingAfterDelete.length === 0 && compression.mode) {
 					await api.delete(`/ia/compress/${activeId}`);
@@ -1238,6 +1186,16 @@
 
 <svelte:window bind:innerWidth />
 
+{#if noAssistant}
+<div class="no-ai">
+	<h1 class="title-premium page-title-icon"><Icon name="bell" size={22} /> {$t('call_organizer_title')}</h1>
+	<p class="text-dim">{$t('call_organizer_desc')}</p>
+	{#if organizerCalled}<p class="no-ai-sent"><Icon name="check" size={15} /> {$t('ai_call_admin_toast_ok')}</p>{/if}
+	{#if iaConfig.call_admin_button_enabled !== false}
+		<button class="btn-primary no-ai-btn" type="button" on:click={() => callOrganizer.open()}><Icon name="bell" size={16} /> {$t('call_organizer_btn')}</button>
+	{/if}
+</div>
+{:else}
 <div class="ai-wrap">
 <header class="ai-header"><h1 class="title-premium page-title-icon"><Icon name="bot" size={22} /> {$t('nav_ai_assistant')}</h1></header>
 <div class="ai-page flex-row" use:fitPane>
@@ -1290,7 +1248,7 @@
 				<Icon name="plus" size={13} /> <span>{$t('ai_new_chat_btn')}</span>
 			</button>
 			{#if !userObj?.is_admin && !iaBlocked && iaConfig.call_admin_button_enabled !== false}
-				<button class="ai-top-btn call-admin" on:click={checkAndOpenCallAdmin} title={$t('ai_call_admin_btn')}>
+				<button class="ai-top-btn call-admin" on:click={() => callOrganizer.open()} title={$t('ai_call_admin_btn')}>
 					<Icon name="bell" size={13} /> <span>{$t('ai_call_admin_btn')}</span>
 				</button>
 			{/if}
@@ -1673,7 +1631,7 @@
 						<button class="btn-stop" type="button" on:click={async () => { await cancelQueue(); busyOtherConv = false; }} title={$t('ai_tooltip_cancel')}>{$t("ai_release")}</button>
 					{:else}
 						{#if !userObj?.is_admin && !iaBlocked && iaConfig.call_admin_button_enabled !== false && messages.some(m => m.role === 'assistant' || m.role === 'bot')}
-							<button type="button" class="btn-call-admin" title={$t('ai_call_admin_button')} on:click={checkAndOpenCallAdmin}>📣</button>
+							<button type="button" class="btn-call-admin" title={$t('ai_call_admin_button')} on:click={() => callOrganizer.open()}>📣</button>
 						{/if}
 						<button class="btn-primary" type="submit" on:mousedown|preventDefault disabled={iaBlocked}>{$t("ai_btn_send")}</button>
 					{/if}
@@ -1729,6 +1687,7 @@
 	{/if}
 </div>
 </div>
+{/if}
 
 <Modal 
 	bind:show={showModal} 
@@ -1738,32 +1697,13 @@
 	onConfirm={modalConfirmCallback} 
 />
 
-{#if showCallAdminModal}
-	<div class="call-admin-overlay" on:click|self={() => showCallAdminModal = false}>
-		<div class="call-admin-modal glass">
-			<h3>📣 {$t('ai_call_admin_modal_title')}</h3>
-			<p class="text-dim" style="font-size:0.85rem;margin:0">{$t('ai_call_admin_modal_reason')}</p>
-			<p class="text-dim" style="font-size:0.75rem;margin:0.1rem 0 0.75rem 0;color:var(--warning,#f97316)">
-				{$t('ai_call_admin_cooldown_hint', { cooldown: iaConfig.call_admin_cooldown_minutes || 30, limit: iaConfig.call_admin_daily_limit || 3 })}
-			</p>
-			<textarea
-				bind:value={callAdminReason}
-				placeholder={$t('ai_call_admin_modal_reason_placeholder')}
-				rows="4"
-				class="edit-textarea"
-				autofocus
-			></textarea>
-			<div class="flex-row" style="gap:0.5rem;margin-top:0.75rem;justify-content:flex-end">
-				<button class="btn-secondary" type="button" on:click={() => showCallAdminModal = false}>{$t('cancel')}</button>
-				<button class="btn-primary" type="button" disabled={!callAdminReason.trim() || callAdminLoading} on:click={callAdmin}>
-					{callAdminLoading ? '...' : $t('ai_call_admin_modal_submit')}
-				</button>
-			</div>
-		</div>
-	</div>
-{/if}
+<CallOrganizer bind:this={callOrganizer} cooldown={iaConfig.call_admin_cooldown_minutes || 30} dailyLimit={iaConfig.call_admin_daily_limit || 3} conversationId={activeId} onSent={onOrganizerCalled} />
 
 <style>
+	.no-ai { max-width: 34rem; margin: 2rem auto; padding: 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+	.no-ai p { margin: 0; line-height: 1.5; }
+	.no-ai-sent { display: flex; align-items: center; gap: 0.4rem; color: var(--success, #22c55e); }
+	.no-ai-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
 	.privacy-note { margin: 0; padding: 0.25rem 1rem 0; font-size: 0.72rem; line-height: 1.35; color: var(--text-muted); text-align: center; }
 	.ai-wrap { height: 100%; display: flex; flex-direction: column; gap: 1rem; }
 	.ai-header { flex-shrink: 0; min-height: 0; padding: 0; background: none; border: none; box-shadow: none; }
@@ -2141,9 +2081,6 @@
 	.btn-attach:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 	.btn-call-admin { background: var(--hover-tint); border: 1px solid var(--glass-border); color: var(--text-dim); width: 40px; height: 40px; border-radius: var(--radius-md); cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
 	.btn-call-admin:hover { background: rgba(251,146,60,0.15); border-color: #f97316; color: #f97316; }
-	.call-admin-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; display: flex; align-items: center; justify-content: center; }
-	.call-admin-modal { background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1.5rem; width: min(480px, 90vw); display: flex; flex-direction: column; gap: 0.5rem; }
-	.call-admin-modal h3 { margin: 0 0 0.25rem; font-size: 1.05rem; color: var(--text-main); }
 
 
 	/* Admin takeover banner */

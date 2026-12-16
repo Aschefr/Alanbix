@@ -6,7 +6,7 @@ Alanbix propose un système complet pour suivre les performances individuelles e
 
 ## 🏆 Le Leaderboard Global Individuel
 
-Accessible depuis l'onglet **Classement** de l'accueil et sur le Projecteur. Il liste les joueurs triés par points : les points acquis (colonne `points` de la table `users`), auxquels s'ajoutent les points provisoires des tournois en cours.
+Accessible depuis l'onglet **Classement** de l'accueil et sur le Projecteur. Il liste les joueurs triés par points : les points acquis (colonne `points` de la table `users`), auxquels s'ajoutent les points provisoires des tournois en cours. La page **Joueurs** affiche le même total.
 
 ### Les Indicateurs de Progression (↑↓ NEW)
 Pour rendre le classement dynamique, le frontend mémorise le dernier état du leaderboard dans la variable `previousLeaderboard` (persistance temporaire en mémoire locale).

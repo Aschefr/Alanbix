@@ -1,3 +1,10 @@
+<script context="module">
+	// Shared by every game window: once cover search is known not to work (no SearXNG),
+	// the window opens on "address" instead of a search that can only come back empty.
+	let coverSearchWorks = true;
+	export function setCoverSearchWorks(works) { coverSearchWorks = works; }
+</script>
+
 <script>
 	import { t } from '$lib/i18nStore';
 	import { api } from '$lib/api';
@@ -24,7 +31,7 @@
 			newGame = game
 				? { name: game.name, rules: game.rules || '', image_url: game.image_url || '' }
 				: { name: '', rules: '', image_url: '' };
-			gameImageMode = game ? 'url' : 'search';
+			gameImageMode = game || !coverSearchWorks ? 'url' : 'search';
 			searchResults = [];
 		}
 	}
@@ -34,15 +41,23 @@
 	let overlayMouseDown = false;
 
 	let searxngNotConfigured = false;
+	let searxngUnreachable = false;
+	let searchedNothing = false;
 
 	async function searchCovers() {
 		if (!searchQuery.trim()) return;
 		searching = true;
 		searxngNotConfigured = false;
+		searxngUnreachable = false;
+		searchedNothing = false;
 		try {
 			const res = await api.get(`/tournaments/games/search-covers?q=${encodeURIComponent(searchQuery)}`);
 			searchResults = res.results || [];
 			searxngNotConfigured = !!res.not_configured;
+			searxngUnreachable = !!res.unreachable;
+			// Next time the window opens on "address" rather than on a search that cannot work
+			if (searxngNotConfigured || searxngUnreachable) coverSearchWorks = false;
+			searchedNothing = !searchResults.length && !searxngNotConfigured && !searxngUnreachable;
 		} catch {
 			searchResults = [];
 		}
@@ -159,6 +174,16 @@
 							<div class="warn-line">
 								<Icon name="alert-triangle" size={14} />
 								<span>{$t('admin_games_searxng_not_configured')}</span>
+							</div>
+						{:else if searxngUnreachable}
+							<div class="warn-line">
+								<Icon name="info" size={14} />
+								<span>{$t('admin_games_searxng_unreachable')}</span>
+							</div>
+						{:else if searchedNothing}
+							<div class="warn-line">
+								<Icon name="info" size={14} />
+								<span>{$t('admin_games_search_no_result')}</span>
 							</div>
 						{/if}
 						{#if searchResults.length > 0}

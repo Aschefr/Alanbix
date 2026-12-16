@@ -5,7 +5,7 @@
 	import { renderMarkdown } from '$lib/markdown';
 	import { mediaThumb } from '$lib/config';
 	import Icon from '$lib/components/Icon.svelte';
-	import AddGameModal from '$lib/components/AddGameModal.svelte';
+	import AddGameModal, { setCoverSearchWorks } from '$lib/components/AddGameModal.svelte';
 	import CreateTournamentWizard from '$lib/components/CreateTournamentWizard.svelte';
 	import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
 	import PointsSimulator from './PointsSimulator.svelte';
@@ -24,6 +24,7 @@
 			const res = await api.post('/admin/config/test-searxng', { url: searxUrl });
 			searxState = res.ok ? 'ok' : 'fail';
 			searxMsg = res.ok ? '' : (res.error || '');
+			setCoverSearchWorks(!!res.ok);
 			if (res.ok && saveIfOk) {
 				await api.put('/admin/config/searxng_url', { value: searxUrl });
 				searxEdited = false;
@@ -32,6 +33,7 @@
 		} catch (e) {
 			searxState = 'fail';
 			searxMsg = e.message || '';
+			setCoverSearchWorks(false);
 		}
 	}
 
@@ -51,8 +53,13 @@
 	let rules = '';
 	let savingRules = false;
 	let rulesSaved = false;
+	// The tournament form has its own Next/Previous: leaving the setup step halfway would drop it without a word
+	let wizardStep = 1;
+	let unfinishedWarned = false;
+	let unfinishedNote;
 	function onCreated(res) {
 		created = res;
+		unfinishedWarned = false;
 		rules = $t(`setup_rules_${res?.config?.bracket_type || 'single_elim'}`);
 		rulesSaved = false;
 	}
@@ -74,6 +81,11 @@
 	});
 
 	export async function save() {
+		if (!created && wizardStep > 1 && !unfinishedWarned) {
+			unfinishedWarned = true;
+			unfinishedNote?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			return false;
+		}
 		if (created && rules.trim() && !rulesSaved) await saveRules();
 		return true;
 	}
@@ -86,7 +98,7 @@
 	<div class="status {searxState}" role="status">
 		{#if searxState === 'testing'}<Icon name="hourglass" size={15} /> {$t('setup_games_searx_testing')}
 		{:else if searxState === 'ok'}<Icon name="check-circle" size={15} /> {$t('setup_games_searx_ok')}
-		{:else}<Icon name="alert-triangle" size={15} /> {$t('setup_games_searx_fail')}{/if}
+		{:else}<Icon name="info" size={15} /> {$t('setup_games_searx_fail')}{/if}
 	</div>
 	{#if searxState === 'fail' || searxEdited}
 		<div class="row">
@@ -152,8 +164,11 @@
 		</div>
 	{:else if games.length}
 		<p class="help">{$t('setup_tournament_help')}</p>
-		<div class="wizard-wrap">
-			<CreateTournamentWizard {games} onSuccess={onCreated} onGameCreated={loadGames} on:toast={(e) => toast(e.detail.message, e.detail.type)} />
+		{#if unfinishedWarned}
+			<p class="status unfinished" role="alert"><Icon name="alert-triangle" size={15} /> {$t('setup_tournament_unfinished')}</p>
+		{/if}
+		<div class="wizard-wrap" bind:this={unfinishedNote}>
+			<CreateTournamentWizard {games} bind:step={wizardStep} onSuccess={onCreated} onGameCreated={loadGames} on:toast={(e) => toast(e.detail.message, e.detail.type)} />
 		</div>
 	{:else}
 		<p class="help">{$t('setup_tournament_need_game')}</p>
@@ -170,7 +185,7 @@
 	.help { margin: 0; font-size: 0.85rem; color: var(--text-dim); line-height: 1.55; max-width: 68ch; }
 	.status { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--text-dim); }
 	.status.ok { color: var(--success, #16a34a); }
-	.status.fail { color: color-mix(in srgb, var(--warning) 70%, var(--text-main)); }
+	.status.fail { color: var(--text-dim); font-weight: 500; }
 	.row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
 	.row input { flex: 1 1 240px; min-width: 0; }
 	.row.end { justify-content: flex-end; }
@@ -200,6 +215,7 @@
 	.field-label { font-weight: 600; font-size: 0.9rem; }
 	.saved { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--success, #16a34a); }
 	.link-btn { background: none; border: none; padding: 0.4rem; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+	.status.unfinished { color: color-mix(in srgb, var(--warning) 70%, var(--text-main)); align-items: flex-start; line-height: 1.45; }
 	.wizard-wrap { border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 1rem; }
 
 	@media (max-width: 600px) {

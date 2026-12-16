@@ -87,9 +87,16 @@
 		saving = true;
 		error = '';
 		try {
+			const noAssistant = step.id === 'ai' && status === 'done' && !!stepRef?.skipsAssistant?.();
 			if (status === 'done' && !(await saveStep())) { saving = false; return; }
-			const following = SETUP_STEPS[index + 1];
-			setup = { ...setup, steps: { ...setup.steps, [step.id]: status }, current: following ? following.id : step.id };
+			const steps = { ...setup.steps, [step.id]: noAssistant ? 'skipped' : status };
+			let following = SETUP_STEPS[index + 1];
+			// No assistant chosen: its knowledge base has nothing to feed, so that step is skipped too
+			if (noAssistant && following?.id === 'knowledge') {
+				steps.knowledge = 'skipped';
+				following = SETUP_STEPS[index + 2];
+			}
+			setup = { ...setup, steps, current: following ? following.id : step.id };
 			await saveSetup(setup);
 		} catch (e) {
 			error = e.message || $t('admin_error_save');

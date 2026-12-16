@@ -5,6 +5,7 @@ scores, and leaderboard. Each tool returns compact JSON for the model.
 """
 import json
 import datetime
+import zoneinfo
 import difflib
 from typing import Any, Dict, Optional
 
@@ -1115,7 +1116,7 @@ def _tool_get_notifications(db, models, args: dict, user_id: int) -> str:
             "content": (n.content[:200] + "...") if n.content and len(n.content) > 200 else n.content,
             "type": n.type,
             "is_read": n.is_read,
-            "date": n.created_at.strftime("%d/%m %H:%M") if n.created_at else "?",
+            "date": n.created_at.replace(tzinfo=datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo("Europe/Paris")).strftime("%d/%m %H:%M") if n.created_at else "?",
         })
 
     unread_count = db.query(models.Notification).filter(

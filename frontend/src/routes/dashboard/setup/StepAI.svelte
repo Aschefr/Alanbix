@@ -72,6 +72,9 @@
 	}
 
 	/** Called by the setup page when the admin continues. */
+	// "No assistant": the setup then marks this step and the knowledge base as skipped
+	export function skipsAssistant() { return mode === 'none'; }
+
 	export async function save() {
 		if (!iaConfig || mode === 'none') return true;
 		const config = { ...iaConfig, context_window: contextWindow };

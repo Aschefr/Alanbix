@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from .. import models, auth, database
 from ..websockets import manager as ws_manager
 from ..web_push import push_to_user
+from ..live_points import projected_points_by_user
 from .public_chat import extract_link_preview, URL_REGEX
 from ..visibility import visible_tournaments
 from ..clock import utcnow
@@ -25,9 +26,11 @@ os.makedirs(PLAYER_CHAT_IMAGES_DIR, exist_ok=True)
 def list_players(db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     """List all players with basic info for the directory."""
     users = db.query(models.User).all()
+    # Same total as the leaderboard: points stored at close + those of tournaments still going
+    live = projected_points_by_user(db)
     return [{
         "id": u.id, "username": u.username, "team_name": u.team_name,
-        "seat_id": u.seat_id, "points": u.points or 0, "is_admin": u.is_admin,
+        "seat_id": u.seat_id, "points": round((u.points or 0) + live.get(u.id, 0), 1), "is_admin": u.is_admin,
         "avatar_url": u.avatar_url, "avatar_shape": u.avatar_shape,
         "is_online": u.is_online
     } for u in users]
