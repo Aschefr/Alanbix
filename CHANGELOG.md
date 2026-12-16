@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.56.0] - 2026-12-16
+
+### ✨ Improvements
+- **Welcome: sign up for tournaments right away**: a new **My Tournaments** step, after the team and the seat, lists the open tournaments with a **Sign up** button (left out when none is open; a sign-up made there can be undone there, an earlier one cannot). With LANCommander, tournaments whose game Alanbix Pilote installs say so, and the last step's **Get your PC ready** card now shows how many games are left to install, or explains that the **My games** page will offer Alanbix Pilote once the player signs up, instead of offering it with nothing to install.
+
 ## [1.55.0] - 2026-12-07
 
 ### ✨ Improvements

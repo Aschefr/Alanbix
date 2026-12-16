@@ -82,7 +82,7 @@ A green tick: it is in place. A triangle: it works, but something will get in so
 
 ## 🧑‍💻 For the player: the "My games" page
 
-A player who arrives sees, at the last step of the welcome, a **Get your PC ready** card leading to this page, before the guided tour. The guided tour also shows the **My games** menu entry. Neither appears while the link is off.
+A player who arrives signs up for tournaments during the welcome (the **My Tournaments** step, where those whose game goes through LANCommander say "Game installed by Alanbix Pilote"). At the last step, before the guided tour, a **Get your PC ready** card leads to this page with the number of games to install; with nothing to install, the card simply says the **My games** page will offer Alanbix Pilote once they sign up. The guided tour also shows the **My games** menu entry. Neither appears while the link is off.
 
 ![My games page](../../../screenshots/en/lancommander_preparation.png)
 

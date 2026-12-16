@@ -101,3 +101,6 @@ frontend/ios/capacitor-cordova-ios-plugins/
 **/.impeccable/hook.cache.json
 .impeccable/critique/
 .impeccable/live/
+
+# Local multi-agent review & exchange notes
+/agent-notes/
