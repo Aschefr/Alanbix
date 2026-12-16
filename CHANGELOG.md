@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### 🔒 Security
+- **The data folder is no longer public**: `/data` served the whole data folder, so anyone could download the database (password hashes, LANCommander account passwords) and the key that signs sign-in tokens, without an account. Only the folders the app shows are served now (avatars, chat images, game covers, info files, thumbnails); anything else under `/data` answers 404. If your server was reachable from the Internet, delete `.secret_key` in the data folder and restart (everyone signs in again), and ask players to change a password they also use elsewhere.
+
 ## [1.57.0] - 2026-12-16
 
 ### 🔒 Security
