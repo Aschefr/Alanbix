@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/serverDate';
 	import { onMount, onDestroy, tick, createEventDispatcher } from 'svelte';
 	import { isTouchKeyboard } from '$lib/mobileViewport';
 	import { tapToggle } from '$lib/messageTap';
@@ -1080,7 +1081,7 @@
 	function formatTime(isoStr) {
 		if (!isoStr) return '';
 		try {
-			const d = new Date(isoStr);
+			const d = serverDate(isoStr);
 			return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 		} catch {
 			return '';

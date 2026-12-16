@@ -5,7 +5,7 @@
 	import { page } from '$app/stores';
 	import { api } from '$lib/api';
 	import { t } from '$lib/i18nStore';
-	import { totalMsgUnread, notifUnreadCount, aiUnreadCount } from '$lib/pmStore';
+	import { totalMsgUnread, notifUnreadCount, aiUnreadCount, aiReady } from '$lib/pmStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import AlanbixFace from '$lib/components/AlanbixFace.svelte';
 
@@ -50,8 +50,13 @@
 		{/if}
 	</a>
 	<a href="/dashboard/ai" class:active={$page.url.pathname.startsWith('/dashboard/ai')} class="nav-item ai-nav" on:click={() => aiUnreadCount.set(0)}>
-		<span class="icon"><AlanbixFace size={22} /></span>
-		<span class="label">{$t('nav_ai_assistant')}</span>
+		{#if $aiReady || user.is_admin}
+			<span class="icon"><AlanbixFace size={22} /></span>
+			<span class="label">{$t('nav_ai_assistant')}</span>
+		{:else}
+			<span class="icon"><Icon name="bell" size={19} /></span>
+			<span class="label">{$t('call_organizer_tab')}</span>
+		{/if}
 		{#if $aiUnreadCount > 0}
 			<span class="ai-count-badge" class:bounce={aiBounce}>{$aiUnreadCount}</span>
 		{/if}

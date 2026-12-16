@@ -5,6 +5,16 @@
 ### 🔒 Security
 - **Changing server no longer sends your session to the new server**: choosing another server (sign-in page or Settings, **Change server**) while signed in now signs you out first. Before, the session token of the server you were on went to the new server with its first request. Choosing the same server again keeps you signed in.
 
+### ✨ Improvements
+- **No AI server, no dead-end assistant**: while no AI server is set up, players get a **Call an organiser** tab (**Help** in the phone tab bar) instead of the assistant (the assistant only answered with an error). It explains that the LAN has no assistant and sends a call to the control room, with the same anti-abuse limits as the assistant's **Admin** button. The assistant comes back on its own once a server is added. The "score locked" message now points to the right button.
+- **Guided setup is gentler for a first install**: SearXNG is presented as optional (no warning look when it is not installed) and the game window opens on "address" when cover search cannot work, saying so when a search fails or finds nothing; leaving the games step with a tournament started but not created now warns first; choosing **No assistant** also skips the knowledge base step, and both show as skipped in the summary.
+- **Choosing a seat on a phone**: the welcome plan now frames the whole room in its own shape (no side cut on wide screens), moves with a finger, zooms by pinching, and has zoom in / zoom out / whole room buttons; the box is taller on phones. Reloading the welcome keeps the current step.
+- **Same points everywhere**: the **Players** page now shows the same total as the leaderboard, including the provisional points of running tournaments.
+- **French and Spanish labels**: "ROUND", "LB", "TBD", "Loser Bracket", "Achievements" and "Repechage" replaced by proper words on the projector, profiles and awards; unplayed matches show a dash instead of 0–0 on the projector.
+
+### 🐛 Fixes
+- **Times were an hour or two off**: the server sends times in UTC without saying so, and several screens (public chat, control room calls, AI conversations in administration, LANCommander check) read them as local time. They now all read them as UTC, like the rest of the app. The assistant's list of notifications shows local time too.
+
 ## [1.56.0] - 2026-12-16
 
 ### ✨ Improvements

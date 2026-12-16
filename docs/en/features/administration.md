@@ -11,9 +11,9 @@ The first account created on a new server (the admin) lands on **Server setup** 
 1. **The event**: LAN name and default language.
 2. **The network**: LAN Wi-Fi names (recognised by the mobile app) and the address to give the players (warning when it is a `localhost` address).
 3. **The info page**: a pre-filled template (schedule, Wi-Fi, food, general rules) to complete in the Markdown editor.
-4. **Games and tournaments**: SearXNG check (with help to install it), adding games with their cover, the four formats explained with an example of rules, the points scale explained, and a first tournament created on the spot.
+4. **Games and tournaments**: SearXNG check, which is optional (with help to install it; without it, covers are added by image address or by file, and the add window opens on the address), adding games with their cover, the four formats explained with an example of rules, the points scale explained, and a first tournament created on the spot. Clicking **Continue** with a tournament started but not created yet first says so; a second click goes on without it.
 5. **LANCommander game server** (optional): the same block as in **Settings › Services** (address, switch, link check, webhook, linked games, match servers). Without a LANCommander server, skip the step. See [LANCommander](lancommander.md).
-6. **The Alanbix assistant** (optional): no assistant, a local model (Ollama) or an online service with an API key; connection test, model choice and context size.
+6. **The Alanbix assistant** (optional): no assistant, a local model (Ollama) or an online service with an API key; connection test, model choice and context size. Choosing “No assistant” also skips the next step (the knowledge base): both show as skipped.
 7. **The knowledge base** (optional): what entries are for and how to write good ones, installing the built-in search model (135 MB), and a few questions the info page does not cover (contact, gear to borrow, parking, sleeping): each answer becomes an entry.
 8. **The room map** (optional): table generator (number of tables, seats per table, tables per row) with a preview.
 9. **Invite the players**: address, QR code and a printable poster.

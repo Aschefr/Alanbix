@@ -18,3 +18,5 @@ export const notifUnreadCount = writable(0);
 /** Shared store for unread AI responses (bot reply or admin message not yet seen).
  *  Incremented in +layout.svelte via WS, reset in /dashboard/ai on mount. */
 export const aiUnreadCount = writable(0);
+// False once the server says no AI server is set up (players then see "Call an organiser" instead of the assistant)
+export const aiReady = writable(true);

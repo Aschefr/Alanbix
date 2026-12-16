@@ -4,6 +4,10 @@ Alanbix integrates a sophisticated self-hosted AI assistant based on Ollama, des
 
 ---
 
+## Without an AI server
+
+As long as no AI server is set up (or all are disabled), players do not see the assistant: the tab becomes **Call an organiser** (**Help** in the phone tab bar). The page says in one sentence that the LAN has no assistant and offers **Call an organiser**: the player writes what is going on, and the call reaches the control room with the same anti-abuse limits as the assistant's **Admin** button. Administrators keep the assistant page, to set it up. As soon as an AI server is added, the assistant comes back for players without reloading the page.
+
 ## ⚙️ AI Flow Architecture (RAG & SSE)
 
 ### Streaming Responses (Server-Sent Events)

@@ -95,7 +95,7 @@
 	}
 
 	function getPlayerName(userId) {
-		if (userId === 0) return 'TBD';
+		if (userId === 0) return $t('tourneys_tbd');
 		// Check team_map for negative IDs (team bracket)
 		if (userId < 0) {
 			// Primary: config._team_map
@@ -529,7 +529,7 @@
 																{#if runningTournament?.config?.boolean_mode}
 																	<span class="spec-rr-score">{#if isDone}{(specLowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')} - {(specLowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0)) ? '✅' : ((s0??0)===(s1??0) && (s0??0)!==0 ? '🤝' : '❌')}{:else}—{/if}</span>
 																{:else}
-																	<span class="spec-rr-score">{s0 ?? 0} - {s1 ?? 0}</span>
+																	<span class="spec-rr-score">{isDone ? `${s0 ?? 0} - ${s1 ?? 0}` : '–'}</span>
 																{/if}
 																<span class="spec-rr-p {isDone && (specLowerIsBetter ? s1 < s0 : s1 > s0) ? 'winner' : ''}">{getPlayerName(match.p[1])}</span>
 															</div>
@@ -558,12 +558,12 @@
 															<div class="spec-match {isDone ? 'done' : ''}">
 																<div class="spec-player {isDone && (specLowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (specLowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}">
 																	<span class="spec-pname">{getPlayerName(match.p[0])}</span>
-																	<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0))}✅{:else if isDone}❌{:else}{s0 ?? 0}{/if}{:else}{s0 ?? 0}{/if}</span>
+																	<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0))}✅{:else if isDone}❌{:else}{isDone ? (s0 ?? 0) : '–'}{/if}{:else}{isDone ? (s0 ?? 0) : '–'}{/if}</span>
 																</div>
 																<div class="spec-match-div"></div>
 																<div class="spec-player {isDone && (specLowerIsBetter ? s1 < s0 : s1 > s0) ? 'winner' : ''} {isDone && (specLowerIsBetter ? s1 > s0 : s1 < s0) ? 'loser' : ''}">
 																	<span class="spec-pname">{getPlayerName(match.p[1])}</span>
-																	<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0))}✅{:else if isDone}❌{:else}{s1 ?? 0}{/if}{:else}{s1 ?? 0}{/if}</span>
+																	<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0))}✅{:else if isDone}❌{:else}{isDone ? (s1 ?? 0) : '–'}{/if}{:else}{isDone ? (s1 ?? 0) : '–'}{/if}</span>
 																</div>
 															</div>
 														{/if}
@@ -591,12 +591,12 @@
 																	<div class="spec-match {isDone ? 'done' : ''}" style="opacity: 0.9;">
 																		<div class="spec-player {isDone && (specLowerIsBetter ? s0 < s1 : s0 > s1) ? 'winner' : ''} {isDone && (specLowerIsBetter ? s0 > s1 : s0 < s1) ? 'loser' : ''}">
 																			<span class="spec-pname">{getPlayerName(match.p[0])}</span>
-																			<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0))}✅{:else if isDone}❌{:else}{s0 ?? 0}{/if}{:else}{s0 ?? 0}{/if}</span>
+																			<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s0??0) < (s1??0) : (s0??0) > (s1??0))}✅{:else if isDone}❌{:else}{isDone ? (s0 ?? 0) : '–'}{/if}{:else}{isDone ? (s0 ?? 0) : '–'}{/if}</span>
 																		</div>
 																		<div class="spec-match-div"></div>
 																		<div class="spec-player {isDone && (specLowerIsBetter ? s1 < s0 : s1 > s0) ? 'winner' : ''} {isDone && (specLowerIsBetter ? s1 > s0 : s1 < s0) ? 'loser' : ''}">
 																			<span class="spec-pname">{getPlayerName(match.p[1])}</span>
-																			<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0))}✅{:else if isDone}❌{:else}{s1 ?? 0}{/if}{:else}{s1 ?? 0}{/if}</span>
+																			<span class="spec-pscore">{#if runningTournament?.config?.boolean_mode}{#if isDone && (specLowerIsBetter ? (s1??0) < (s0??0) : (s1??0) > (s0??0))}✅{:else if isDone}❌{:else}{isDone ? (s1 ?? 0) : '–'}{/if}{:else}{isDone ? (s1 ?? 0) : '–'}{/if}</span>
 																		</div>
 																	</div>
 																{/if}

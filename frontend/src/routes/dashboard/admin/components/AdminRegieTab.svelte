@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/serverDate';
 	import { isDone, isFfaDone, runningTournaments, scoresToEnter } from './regieQueue';
 	// Régie, during the LAN: on the left what waits for the organiser (help calls, players stuck at installing,
 	// matches waiting for a server, scores to enter grouped by tournament); on the right what is followed
@@ -146,7 +147,7 @@
 		? players.filter(u => `${u.username} ${u.team_name || ''}`.toLowerCase().includes(playerQuery.trim().toLowerCase())).slice(0, 6)
 		: mutedPlayers;
 
-	const timeAgo = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+	const timeAgo = (iso) => serverDate(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 </script>
 
 <div class="regie">

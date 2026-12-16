@@ -196,7 +196,7 @@ async def search_game_covers(q: str, db: Session = Depends(database.get_db)):
                 timeout=8.0
             )
             if resp.status_code != 200:
-                return {"results": []}
+                return {"results": [], "unreachable": True}
             data = resp.json()
             seen = set()
             results = []
@@ -214,7 +214,8 @@ async def search_game_covers(q: str, db: Session = Depends(database.get_db)):
                     break
             return {"results": results}
     except:
-        return {"results": []}
+        # SearXNG not installed or not answering: say so, the organiser then adds the cover by address or file
+        return {"results": [], "unreachable": True}
 
 # --- TOURNAMENTS ---
 

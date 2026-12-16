@@ -6,6 +6,7 @@
 	import { eventName, t } from '$lib/i18nStore';
 	import Icon from '$lib/components/Icon.svelte';
 	import { furnitureIcon } from '$lib/roomLayout';
+	import { fitRoom, zoomAround, touchPanZoom } from '$lib/mapPanZoom';
 
 	let step = 1;
 	let user = null;
@@ -44,6 +45,39 @@
 	let panMoved = false;
 	let panStart = { x: 0, y: 0 };
 	let panVbStart = { x: 0, y: 0 };
+	let mapBox;
+	let mapFitted = false;
+
+	// Frame the whole room once the box is on screen, in its own shape: nothing cut on a side, nothing stretched
+	function fitMap() {
+		const vb = fitRoom(layout, SEAT_SIZE, mapBox?.clientWidth, mapBox?.clientHeight);
+		if (vb) ({ x: vbX, y: vbY, w: vbW, h: vbH } = vb);
+	}
+	// On a phone the whole room makes seats too small to tap: start where a seat is about 32 px wide,
+	// in the middle of the room (the "whole room" button is there to see it all)
+	const TAP_SEAT_PX = 32;
+	function firstView() {
+		fitMap();
+		const seatPx = SEAT_SIZE * (mapBox?.clientWidth || 0) / vbW;
+		if (seatPx && seatPx < TAP_SEAT_PX) zoomBy(seatPx / TAP_SEAT_PX);
+	}
+	$: if (step === 2 && mapBox && layout.seats.length && !mapFitted) { mapFitted = true; firstView(); }
+	const seatNumber = (id) => (id.match(/_S(\d+(?:_\d+)?)$/) || [])[1] || id;
+	function zoomBy(factor) {
+		({ x: vbX, y: vbY, w: vbW, h: vbH } = zoomAround({ x: vbX, y: vbY, w: vbW, h: vbH }, factor));
+	}
+	// Phones: one finger moves the plan, two fingers zoom
+	const touch = touchPanZoom(
+		() => document.querySelector('.wizard-canvas'),
+		() => ({ x: vbX, y: vbY, w: vbW, h: vbH }),
+		(vb) => { ({ x: vbX, y: vbY, w: vbW, h: vbH } = vb); },
+		() => { panMoved = true; }
+	);
+	function onTouchStart(e) { panMoved = false; touch.start(e); }
+
+	// A reload keeps the player on the step they were at (until the welcome is finished)
+	const STEP_KEY = 'alanbix_welcome_step';
+	$: if (user?.id && step > 1) sessionStorage.setItem(`${STEP_KEY}_${user.id}`, String(step));
 
 	onMount(async () => {
 		user = await api.get('/me');
@@ -68,6 +102,8 @@
 		} catch {}
 		try { games = await api.get('/tournaments/games'); } catch {}
 		await readPreparation();
+		const saved = Number(sessionStorage.getItem(`${STEP_KEY}_${user.id}`)) || 1;
+		if (saved > 1) step = saved === 3 && !openTourneys.length ? 4 : saved;
 	});
 
 	async function readPreparation() {
@@ -162,6 +198,7 @@
 	}
 
 	function finishWizard() {
+		sessionStorage.removeItem(`${STEP_KEY}_${user.id}`);
 		goto('/dashboard').then(() => {
 			startTutorial();
 		});
@@ -283,7 +320,12 @@
 				<h2>{$t("welcome_step2_title")}</h2>
 				<p class="text-dim text-sm mb-2">{$t("welcome_step2_desc")}</p>
 				
-				<div class="map-container" on:mouseleave={onMouseUp} on:mouseup={onMouseUp} role="presentation">
+				<div class="map-container" bind:this={mapBox} on:mouseleave={onMouseUp} on:mouseup={onMouseUp} role="presentation">
+					<div class="map-zoom">
+						<button type="button" class="btn-secondary btn-ic" on:click={() => zoomBy(0.75)} aria-label={$t('welcome_map_zoom_in')} title={$t('welcome_map_zoom_in')}><Icon name="plus" size={16} /></button>
+						<button type="button" class="btn-secondary btn-ic" on:click={() => zoomBy(1.33)} aria-label={$t('welcome_map_zoom_out')} title={$t('welcome_map_zoom_out')}><Icon name="minus" size={16} /></button>
+						<button type="button" class="btn-secondary btn-ic" on:click={fitMap} aria-label={$t('welcome_map_fit')} title={$t('welcome_map_fit')}><Icon name="maximize" size={16} /></button>
+					</div>
 					<!-- svelte-ignore a11y-no-static-element-interactions -->
 					<svg 
 						viewBox="{vbX} {vbY} {vbW} {vbH}" 
@@ -292,13 +334,17 @@
 						on:mousemove={onPanMove}
 						on:mousedown={onPanStart}
 						on:wheel|preventDefault={onWheel}
+						on:touchstart={onTouchStart}
+						on:touchmove|nonpassive={touch.move}
+						on:touchend={touch.end}
+						on:touchcancel={touch.end}
 					>
 						<defs>
 							<pattern id="grid-wiz" width="40" height="40" patternUnits="userSpaceOnUse">
 								<path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--map-grid-stroke)" stroke-width="1"/>
 							</pattern>
 						</defs>
-						<rect width="100%" height="100%" fill="url(#grid-wiz)"/>
+						<rect x="-5000" y="-5000" width="15000" height="15000" fill="url(#grid-wiz)"/>
 
 						{#each layout.tables as table}
 							{@const cx = table.x + table.w / 2}
@@ -340,7 +386,7 @@
 									stroke={isMine ? 'var(--accent)' : isTeammate ? 'var(--map-seat-teammate-stroke)' : isOccupied ? 'var(--map-seat-occupied-stroke)' : 'var(--map-seat-drop-stroke)'}
 									stroke-width={isMine || isTeammate ? "2" : "1"}
 								/>
-								<text x={scx} y={seat.y + 13} text-anchor="middle" fill={isMine ? "var(--map-seat-player-fill)" : "var(--text-dim)"} font-size="10" font-weight="bold">{seat.id}</text>
+								<text x={scx} y={seat.y + 13} text-anchor="middle" fill={isMine ? "var(--map-seat-player-fill)" : "var(--text-dim)"} font-size="10" font-weight="bold">{seatNumber(seat.id)}</text>
 								{#if occupant}
 									<text x={scx} y={seat.y + 28} text-anchor="middle" fill="var(--map-seat-player-fill)" font-size="10" font-weight="bold"
 										textLength={occupant.username.length > 6 ? 44 : null}
@@ -536,7 +582,9 @@
 	.step-map { width: 100%; }
 	.map-container { height: 450px; border-radius: var(--radius-lg); background: var(--map-canvas-bg); border: 1px solid var(--glass-border); overflow: hidden; position: relative; cursor: grab; }
 	.map-container:active { cursor: grabbing; }
-	.wizard-canvas { width: 100%; height: 100%; user-select: none; }
+	.wizard-canvas { width: 100%; height: 100%; user-select: none; touch-action: none; }
+	.map-zoom { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; z-index: 1; }
+	.map-zoom button { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-secondary); }
 	.wizard-canvas.panning .seat-group { pointer-events: none; }
 
 	/* Tutorial step removed static grid styles */
@@ -544,7 +592,7 @@
 	@media (max-width: 640px) {
 		.welcome-wizard { padding: 1rem; min-height: auto; }
 		.wizard-content { padding: 1.25rem; }
-		.map-container { height: 320px; }
+		.map-container { height: min(62vh, 460px); }
 	}
 	@media (min-width: 768px) {
 		.wizard-content { padding: 3rem; }
