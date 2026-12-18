@@ -125,6 +125,17 @@ gh release create vX.Y.Z --generate-notes
 
 ---
 
+## 7. Site web et démo publique (après la release)
+
+Le site `alanbix.amify-studio.fr` et la démo `demo-alanbix.amify-studio.fr` vivent hors de ce dépôt, dans `D:/Code Projects/alanbix-site`. Ils ne suivent pas la release tout seuls.
+
+- [ ] **Site** : relire les textes de `src/build.py` face au `CHANGELOG.md` de la version. Une fonction ajoutée, retirée ou renommée, un nom de bouton ou de format changé, une capture ou une vidéo qui ne ressemble plus à l'appli : mettre le site à jour (captures et vidéos refaites sur la nouvelle image si l'interface a changé).
+- [ ] Construire, envoyer et vérifier en ligne en suivant `alanbix-site/deploy/README.md` (`python src/build.py`, puis `bash tools/provenance.sh`, puis l'envoi sur Exposed).
+- [ ] **Démo** : la passer sur la nouvelle image en suivant `alanbix-site/demo/README.md` (`python demo/prepare.py aschefr/alanbix:X.Y.Z`, puis envoi et `./run_demo.sh install`).
+- [ ] Même si rien ne change sur le site, le noter : « site relu, rien à changer ».
+
+---
+
 ## Mémo : Fichiers impactés par une release typique
 
 | Toujours modifiés | Si changement de feature | Si nouvelle fonctionnalité |

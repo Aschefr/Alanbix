@@ -98,6 +98,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Lancer `python scripts/verify_i18n.py` et `python scripts/verify_production_bundle.py` avant la construction.
 - Si la version a déjà été montée à la main, ne pas relancer `publish_release.ps1` (il la monterait une seconde fois) : exécuter ses étapes manuellement.
 - Après l'envoi, vérifier avec `docker buildx imagetools inspect aschefr/alanbix:latest` que les deux architectures sont présentes, puis créer la release GitHub sur `master`.
+- Après la release, ne pas oublier le site web et la démo publique (dépôt séparé `alanbix-site`) : section 7 de `release_guide.md`.
 
 ---
 
