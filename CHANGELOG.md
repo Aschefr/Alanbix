@@ -4,6 +4,7 @@
 
 ### 🐛 Fixes
 - **Pilote on Linux keeps the launcher open**: **Open launcher** now starts LANCommander in a systemd unit of its own (`systemd-run --user`), so closing Pilote no longer closes the launcher on Steam (Deck, Bazzite game mode) and on desktops that start each program in its own unit. Without systemd, it starts detached as before.
+- **"Lower score wins" in elimination tournaments**: a double elimination with this option could never finish (3, 5, 6 or 7 players, for example), because a player with a bye in the losers bracket was dropped instead of moving on. In single and double elimination, the standings also gave first place, and its points, to the loser of the final, and the awards counted wins and losses the wrong way round. A running tournament that is already stuck is repaired when the server starts, with its scores kept. A tournament already closed keeps the points it gave out: reopen it and close it again to correct them.
 
 ## [1.57.1] - 2026-12-16
 

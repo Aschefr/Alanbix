@@ -214,6 +214,8 @@ def _compute_awards_suggestions(db: Session, lang: str = "fr") -> dict:
                     continue
 
                 if s1 is not None and s2 is not None:
+                    # Results of both sides, the way the tournament counts them (win > loss)
+                    r1, r2 = (-s1, -s2) if config.get("lower_score_is_better") else (s1, s2)
                     uids1 = team_to_users.get(abs(p1), []) if (use_teams and p1 < 0) else [p1]
                     uids2 = team_to_users.get(abs(p2), []) if (use_teams and p2 < 0) else [p2]
 
@@ -228,12 +230,12 @@ def _compute_awards_suggestions(db: Session, lang: str = "fr") -> dict:
                             if s1 > stats[uid]["highest_score"]:
                                 stats[uid]["highest_score"] = s1
 
-                            if s1 > s2:
+                            if r1 > r2:
                                 if use_teams:
                                     stats[uid]["team_wins"] += 1
                                 else:
                                     stats[uid]["solo_wins"] += 1
-                            elif s1 < s2:
+                            elif r1 < r2:
                                 if use_teams:
                                     stats[uid]["team_losses"] += 1
                                 else:
@@ -252,12 +254,12 @@ def _compute_awards_suggestions(db: Session, lang: str = "fr") -> dict:
                             if s2 > stats[uid]["highest_score"]:
                                 stats[uid]["highest_score"] = s2
 
-                            if s2 > s1:
+                            if r2 > r1:
                                 if use_teams:
                                     stats[uid]["team_wins"] += 1
                                 else:
                                     stats[uid]["solo_wins"] += 1
-                            elif s2 < s1:
+                            elif r2 < r1:
                                 if use_teams:
                                     stats[uid]["team_losses"] += 1
                                 else:
