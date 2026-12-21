@@ -243,6 +243,7 @@ async def create_tournament(
     if tournament.config is None:
         if game and game.default_config:
             tournament.config = game.default_config
+    tournament.config = _without_conflicting_options(tournament.config)
             
     db_tournament = models.Tournament(**tournament.model_dump())
     db.add(db_tournament)
@@ -285,6 +286,10 @@ async def update_tournament(
                 update_data["config"][key] = old_cfg[key]
         if old_cfg.get("stage") in ("groups", "knockout"):
             update_data["config"]["bracket_type"] = old_cfg.get("bracket_type")
+
+    if not db_tournament.bracket or update_data.get("status") == "OPEN":
+        if "config" in update_data:
+            update_data["config"] = _without_conflicting_options(update_data["config"])
 
     # Once the bracket exists, the structure that produced it cannot change under it
     # (unless the same request resets the tournament to OPEN, which wipes the bracket).
@@ -564,6 +569,16 @@ def _heal_two_phase_config(config, bracket):
     return True
 
 
+def _without_conflicting_options(config):
+    """The win / loss buttons send 1 for the winner: with "the lower score wins" on top, the player who
+    pressed "win" lost the match. Free-for-alls have no such buttons: their config is left alone."""
+    if not isinstance(config, dict) or config.get("bracket_type") == "ffa":
+        return config
+    if config.get("boolean_mode") and config.get("lower_score_is_better"):
+        return {**config, "lower_score_is_better": False}
+    return config
+
+
 def _is_group_match(match) -> bool:
     return match["id"]["s"] >= GROUP_SECTION_BASE
 
@@ -696,7 +711,7 @@ async def start_tournament(
         # a new draw would wipe every score: "Réinitialiser" reopens it first
         raise HTTPException(status_code=409, detail="Le tournoi a déjà été lancé. Réinitialisez-le pour refaire le tirage.")
 
-    config = tournament.config or {}
+    config = _without_conflicting_options(tournament.config or {})
     bracket_type = config.get("bracket_type", "single_elim")
     use_teams = config.get("use_teams", False)
     
@@ -2029,16 +2044,9 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
             if match_scored:
                 if p0: played_matches[p0] = played_matches.get(p0, 0) + 1
                 if p1: played_matches[p1] = played_matches.get(p1, 0) + 1
-            if lower_is_better:
-                if s0 < s1 and s0 > 0 and p0:
-                    win_counts[p0] = win_counts.get(p0, 0) + 1
-                elif s1 < s0 and s1 > 0 and p1:
-                    win_counts[p1] = win_counts.get(p1, 0) + 1
-            else:
-                if s0 > s1 and p0:
-                    win_counts[p0] = win_counts.get(p0, 0) + 1
-                elif s1 > s0 and p1:
-                    win_counts[p1] = win_counts.get(p1, 0) + 1
+            w_idx = _winner_index(m, lower_is_better)
+            if w_idx is not None and m["p"][w_idx]:
+                win_counts[m["p"][w_idx]] += 1
         # Only rank players who have played at least one scored match
         active_players = {pid: w for pid, w in win_counts.items() if played_matches.get(pid, 0) > 0}
         sorted_players = sorted(active_players.items(), key=lambda x: x[1], reverse=True)
@@ -2221,12 +2229,15 @@ def _compute_projected_standings(tournament, db):
                 score_bonus[pid] = round(score_bonus.get(pid, 0) + pts_per_match * (1 + normalized), 1)
     else:
         # Non-FFA: single-pool normalization
-        all_cs = [v for v in cumulated_scores.values() if v > 0] or [0]
+        # A total of 0 is the best one when the lower score wins (once a match is played), the worst otherwise
+        def counts(eid, cs):
+            return matches_played.get(eid, 0) > 0 if lower_is_better else cs > 0
+        all_cs = [cs for eid, cs in cumulated_scores.items() if counts(eid, cs)] or [0]
         min_cs = min(all_cs)
         max_cs = max(all_cs)
         score_range = max_cs - min_cs
         for eid, cs in cumulated_scores.items():
-            if cs <= 0:
+            if not counts(eid, cs):
                 score_bonus[eid] = 0
             elif score_range > 0:
                 if lower_is_better:

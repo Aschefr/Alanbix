@@ -85,3 +85,76 @@ def test_awards_count_the_lower_score_as_the_win(client, db_session):
     client.post(f"/tournaments/{t_id}/close")
     awards = _compute_awards_suggestions(db_session)
     assert awards["bourreau"]["user_ids"] == [match["p"][0]], "the most wins went to the loser"
+
+
+POINTS = {"pts_winner": 10, "pts_second": 6, "pts_third": 4, "pts_participation": 1, "pts_per_match": 1}
+
+
+def _results(client, t_id):
+    return {r["entity_id"]: r for r in client.post(f"/tournaments/{t_id}/close").json()["results"]}
+
+
+@pytest.mark.parametrize("best", [0, 1])
+def test_a_win_with_a_score_of_zero_counts_in_a_championship(client, db_session, best):
+    t_id = _start_with(client, db_session, 4, bracket_type="round_robin", **POINTS)
+    ids = _get_user_ids(db_session, 4)
+    for m in _get_bracket(client, t_id):
+        # the smaller id wins every time: the ranking must be the order of the ids
+        _score(client, t_id, m, [best, best + 2] if m["p"][0] < m["p"][1] else [best + 2, best])
+    results = _results(client, t_id)
+    assert [results[i]["rank"] for i in ids] == [1, 2, 3, 4]
+    assert [results[i]["wins"] for i in ids] == [3, 2, 1, 0]
+    bonus = [results[i]["score_pts"] for i in ids]
+    assert bonus == sorted(bonus, reverse=True) and bonus[0] == 2 and bonus[-1] == 1, bonus
+
+
+@pytest.mark.parametrize("fmt", ["single_elim", "double_elim"])
+def test_a_total_of_zero_has_the_full_bonus_in_an_elimination(client, db_session, fmt):
+    t_id = _start_with(client, db_session, 4, bracket_type=fmt, **POINTS)
+    while todo := _to_play(_get_bracket(client, t_id)):
+        _score(client, t_id, todo[0], [0, 2])
+    results = _results(client, t_id).values()
+    unbeaten = [r for r in results if r["cumulated_score"] == 0]
+    assert unbeaten and all(r["score_pts"] == 2 for r in unbeaten), list(results)
+
+
+def test_a_total_of_zero_has_no_bonus_when_the_higher_score_wins(client, db_session):
+    t_id = _start_with(client, db_session, 2, bracket_type="single_elim", lower_score_is_better=False, **POINTS)
+    match = _get_bracket(client, t_id)[0]
+    _score(client, t_id, match, [2, 0])
+    assert _results(client, t_id)[match["p"][1]]["score_pts"] == 0
+
+
+@pytest.mark.parametrize("fmt", ["single_elim", "round_robin"])
+@pytest.mark.parametrize("route", ["create", "edit", "start"])
+def test_the_win_button_wins_even_if_both_options_were_asked(client, db_session, fmt, route):
+    game = _create_game(db_session, "both", fmt)
+    both = {"bracket_type": fmt, "lower_score_is_better": True, "boolean_mode": True}
+    t_id = _create_tournament(client, "Both", game.id, both if route == "create" else {"bracket_type": fmt})
+    if route == "edit":
+        assert client.put(f"/tournaments/{t_id}", json={"config": both}).status_code == 200
+    elif route == "start":  # saved by an older version
+        db_session.get(models.Tournament, t_id).config = dict(both)
+        db_session.commit()
+    _join_players(client, t_id, _get_user_ids(db_session, 2))
+    _start(client, t_id)
+    assert client.get(f"/tournaments/{t_id}").json()["config"]["lower_score_is_better"] is False
+    match = _get_bracket(client, t_id)[0]
+    _score(client, t_id, match, [1, 0])
+    assert _results(client, t_id)[match["p"][0]]["rank"] == 1
+
+
+def test_a_running_tournament_with_both_options_can_still_be_renamed(client, db_session):
+    t_id = _start_with(client, db_session, 4, bracket_type="single_elim")
+    tournament = db_session.get(models.Tournament, t_id)
+    tournament.config = {**tournament.config, "boolean_mode": True}
+    db_session.commit()
+    res = client.put(f"/tournaments/{t_id}", json={"name": "Renamed", "config": dict(tournament.config)})
+    assert res.status_code == 200, res.text
+    assert res.json()["config"]["lower_score_is_better"] is True, "the direction changed under the results"
+
+
+def test_a_free_for_all_keeps_its_direction(client, db_session):
+    game = _create_game(db_session, "ffa", "ffa")
+    t_id = _create_tournament(client, "FFA", game.id, {"bracket_type": "ffa", "lower_score_is_better": True, "boolean_mode": True})
+    assert client.get(f"/tournaments/{t_id}").json()["config"]["lower_score_is_better"] is True
