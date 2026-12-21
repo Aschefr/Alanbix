@@ -285,13 +285,14 @@
 				</div>
 			{/if}
 
+			<!-- win / loss buttons and "the lower score wins" contradict each other: one turns the other off -->
 			<label class="score-invert-label">
-				<input type="checkbox" bind:checked={config.lower_score_is_better} />
+				<input type="checkbox" bind:checked={config.lower_score_is_better} on:change={() => { if (config.lower_score_is_better) config.boolean_mode = false; }} />
 				{$t('admin_tourneys_wizard_opt_reverse')} <span class="text-dim text-xs">{$t('admin_tourneys_wizard_opt_reverse_desc')}</span>
 			</label>
 
 			<label class="score-invert-label">
-				<input type="checkbox" bind:checked={config.boolean_mode} />
+				<input type="checkbox" bind:checked={config.boolean_mode} on:change={() => { if (config.boolean_mode) config.lower_score_is_better = false; }} />
 				{$t('admin_tourneys_wizard_opt_boolean')} <span class="text-dim text-xs">{$t('admin_tourneys_wizard_opt_boolean_desc')}</span>
 			</label>
 
