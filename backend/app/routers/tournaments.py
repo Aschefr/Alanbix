@@ -599,21 +599,7 @@ def _build_elimination_bracket(opponent_ids, bracket_type, config):
             idx += 2
 
     data = [{"id": {"s": m.id.s, "r": m.id.r, "m": m.id.m}, "p": list(m.p), "score": [None] * len(m.p)} for m in engine.matches]
-    changed = True
-    while changed:
-        changed = False
-        for match in data:
-            p0, p1 = match["p"][0], match["p"][1]
-            if match["score"][0] is not None or match["score"][1] is not None:
-                continue
-            if p0 != 0 and p1 == 0 and _is_genuine_bye(data, match):
-                match["score"] = [1, 0]
-                _advance_bracket(data, match, bracket_type, config=config)
-                changed = True
-            elif p1 != 0 and p0 == 0 and _is_genuine_bye(data, match):
-                match["score"] = [0, 1]
-                _advance_bracket(data, match, bracket_type, config=config)
-                changed = True
+    _resolve_byes(data, bracket_type, config)
     return data
 
 
@@ -814,23 +800,7 @@ async def start_tournament(
         bracket_data.append({"id": {"s": m.id.s + section_shift, "r": m.id.r, "m": m.id.m}, "p": list(m.p), "score": [None] * len(m.p)})
     
     if bracket_type not in ("round_robin", "ffa"):
-        # Multi-pass BYE resolution using feeder-aware check
-        changed = True
-        while changed:
-            changed = False
-            for match in bracket_data:
-                p0, p1 = match["p"][0], match["p"][1]
-                s0, s1 = match["score"][0], match["score"][1]
-                if s0 is not None or s1 is not None:
-                    continue
-                if p0 != 0 and p1 == 0 and _is_genuine_bye(bracket_data, match):
-                    match["score"] = [1, 0]
-                    _advance_bracket(bracket_data, match, bracket_type, config=config)
-                    changed = True
-                elif p1 != 0 and p0 == 0 and _is_genuine_bye(bracket_data, match):
-                    match["score"] = [0, 1]
-                    _advance_bracket(bracket_data, match, bracket_type, config=config)
-                    changed = True
+        _resolve_byes(bracket_data, bracket_type, config)
     
     if use_teams:
         config["_team_map"] = {str(-t.id): t.name for t in teams_with_members}
@@ -1172,6 +1142,56 @@ def _is_genuine_bye(bd, match):
             return False  # Not scored yet → wait
     return False
 
+def _winner_index(match, lower_is_better=False):
+    """Slot (0 or 1) of the winner of a scored match, None when nobody has won it.
+    A bye goes to its only player whatever the score: the server writes 1-0 for it, which would be
+    a defeat when the lower score wins."""
+    p, s = match["p"], match.get("score") or []
+    if len(s) < 2 or s[0] is None or s[1] is None or s[0] == s[1]:
+        return None
+    if (p[0] == 0) != (p[1] == 0):
+        return 0 if p[1] == 0 else 1
+    return 0 if (s[0] < s[1]) == bool(lower_is_better) else 1
+
+
+def _resolve_byes(bracket, bracket_type, config):
+    """Send on every player whose opponent will never come, until nothing moves."""
+    changed = True
+    while changed:
+        changed = False
+        for match in bracket:
+            # Skip matches already scored (but not unscored [None,None] or [0,0])
+            if _match_is_scored(match):
+                continue
+            p0, p1 = match["p"][0], match["p"][1]
+            if (p0 == 0) != (p1 == 0) and _is_genuine_bye(bracket, match):
+                match["score"] = [1, 0] if p1 == 0 else [0, 1]
+                _advance_bracket(bracket, match, bracket_type, config=config)
+                changed = True
+
+
+def _heal_lost_byes(bracket, config) -> bool:
+    """Repair a running elimination stuck by versions up to 1.57.1: when the lower score wins, a player
+    with a bye in the losers bracket was not sent to the next match. Returns True when the bracket changed."""
+    bracket_type = config.get("bracket_type", "single_elim")
+    if not config.get("lower_score_is_better") or bracket_type not in ("single_elim", "double_elim"):
+        return False
+    healed = False
+    for match in bracket or []:
+        if _is_group_match(match) or (match["p"][0] == 0) == (match["p"][1] == 0):
+            continue
+        winner_idx = _winner_index(match, True)
+        if winner_idx is None:
+            continue
+        player = match["p"][winner_idx]
+        if any(player not in nm["p"] for nm, _ in _downstream_slots(bracket, match, bracket_type, player, 0)):
+            _advance_bracket(bracket, match, bracket_type, True, config)
+            healed = True
+    if healed:
+        _resolve_byes(bracket, bracket_type, config)
+    return healed
+
+
 def _advance_bracket(bracket, scored_match, bracket_type="single_elim", lower_is_better=False, config=None):
     if bracket_type == "round_robin":
         return False
@@ -1243,7 +1263,7 @@ def _advance_bracket(bracket, scored_match, bracket_type="single_elim", lower_is
     if not is_bye and score[0] == 0 and score[1] == 0:
         return False
     mid = scored_match["id"]
-    winner_idx = (0 if score[0] < score[1] else 1) if lower_is_better else (0 if score[0] > score[1] else 1)
+    winner_idx = _winner_index(scored_match, lower_is_better)
     loser_idx = 1 - winner_idx
     winner_id = scored_match["p"][winner_idx]
     loser_id = scored_match["p"][loser_idx]
@@ -1445,7 +1465,7 @@ def _rollback_advancement(bracket, match, bracket_type, lower_is_better=False):
     if not is_bye and old_score[0] == 0 and old_score[1] == 0:
         return
 
-    old_winner_idx = (0 if old_score[0] < old_score[1] else 1) if lower_is_better else (0 if old_score[0] > old_score[1] else 1)
+    old_winner_idx = _winner_index(match, lower_is_better)
     old_winner = match["p"][old_winner_idx]
     old_loser = match["p"][1 - old_winner_idx]
     downstream = _downstream_slots(bracket, match, bracket_type, old_winner, old_loser)
@@ -1567,26 +1587,9 @@ async def update_match_score(
     scored_match["score"] = merge_scores(scored_match.get("score"), body.score)
     if bracket_type != "round_robin":
         _advance_bracket(bracket, scored_match, bracket_type, lower_is_better, config)
-        bye_changed = False
         if bracket_type != "ffa":
             # Post-advance BYE resolution: auto-advance any newly created BYE matches
-            bye_changed = True
-        while bye_changed:
-            bye_changed = False
-            for m in bracket:
-                p0, p1 = m["p"][0], m["p"][1]
-                s0, s1 = m["score"][0], m["score"][1]
-                # Skip matches already scored (but not unscored [None,None] or [0,0])
-                if s0 is not None and s1 is not None and (s0 != 0 or s1 != 0):
-                    continue
-                if p0 != 0 and p1 == 0 and _is_genuine_bye(bracket, m):
-                    m["score"] = [1, 0]
-                    _advance_bracket(bracket, m, bracket_type, lower_is_better, config)
-                    bye_changed = True
-                elif p1 != 0 and p0 == 0 and _is_genuine_bye(bracket, m):
-                    m["score"] = [0, 1]
-                    _advance_bracket(bracket, m, bracket_type, lower_is_better, config)
-                    bye_changed = True
+            _resolve_byes(bracket, bracket_type, config)
     
     tournament_done = False
     if bracket_type == "round_robin":
@@ -2064,11 +2067,8 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
     final = next((m for m in bracket if m["id"]["s"] == 1 and m["id"]["r"] == final_r and m["id"]["m"] == 1), None)
     
     if final:
-        s = final.get("score", [0, 0])
-        s0 = s[0] if len(s) > 0 and s[0] is not None else 0
-        s1 = s[1] if len(s) > 1 and s[1] is not None else 0
-        if s0 != s1:
-            w_idx = 0 if s0 > s1 else 1
+        w_idx = _winner_index(final, lower_is_better)
+        if w_idx is not None:
             l_idx = 1 - w_idx
             if final["p"][w_idx] and final["p"][w_idx] != 0:
                 standings.append((1, final["p"][w_idx]))
@@ -2082,11 +2082,9 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
         # LB final loser = 3rd
         lb_final = next((m for m in bracket if m["id"]["s"] == 2 and m["id"]["r"] == max_lb and m["id"]["m"] == 1), None)
         if lb_final:
-            s = lb_final.get("score", [0, 0])
-            s0 = s[0] if len(s) > 0 and s[0] is not None else 0
-            s1 = s[1] if len(s) > 1 and s[1] is not None else 0
-            if s0 != s1:
-                l_idx = 1 if s0 > s1 else 0
+            w_idx = _winner_index(lb_final, lower_is_better)
+            if w_idx is not None:
+                l_idx = 1 - w_idx
                 loser_id = lb_final["p"][l_idx]
                 if loser_id and loser_id != 0 and loser_id not in placed_ids:
                     standings.append((3, loser_id))
@@ -2095,11 +2093,9 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
         # Semi-final losers = 3rd (ex-aequo)
         semis = [m for m in bracket if m["id"]["s"] == 1 and m["id"]["r"] == max_wb - 1]
         for semi in semis:
-            s = semi.get("score", [0, 0])
-            s0 = s[0] if len(s) > 0 and s[0] is not None else 0
-            s1 = s[1] if len(s) > 1 and s[1] is not None else 0
-            if s0 != s1:
-                l_idx = 1 if s0 > s1 else 0
+            w_idx = _winner_index(semi, lower_is_better)
+            if w_idx is not None:
+                l_idx = 1 - w_idx
                 loser_id = semi["p"][l_idx]
                 if loser_id and loser_id != 0 and loser_id not in placed_ids:
                     standings.append((3, loser_id))
@@ -2113,11 +2109,9 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
             rank = 2 ** (max_wb - r) + 1  # R1 of 8-bracket: 2^(3-1)+1 = 5
             round_matches = [m for m in bracket if m["id"]["s"] == 1 and m["id"]["r"] == r]
             for match in round_matches:
-                s = match.get("score", [0, 0])
-                s0 = s[0] if len(s) > 0 and s[0] is not None else 0
-                s1 = s[1] if len(s) > 1 and s[1] is not None else 0
-                if s0 != s1:
-                    l_idx = 1 if s0 > s1 else 0
+                w_idx = _winner_index(match, lower_is_better)
+                if w_idx is not None:
+                    l_idx = 1 - w_idx
                     loser_id = match["p"][l_idx]
                     if loser_id and loser_id != 0 and loser_id not in placed_ids:
                         standings.append((rank, loser_id))
@@ -2133,11 +2127,9 @@ def _compute_standings(bracket, bracket_type, lower_is_better=False):
             lb_matches = [m for m in bracket if m["id"]["s"] == 2 and m["id"]["r"] == lb_r]
             round_losers = []
             for match in lb_matches:
-                s = match.get("score", [0, 0])
-                s0 = s[0] if len(s) > 0 and s[0] is not None else 0
-                s1 = s[1] if len(s) > 1 and s[1] is not None else 0
-                if s0 != s1:
-                    l_idx = 1 if s0 > s1 else 0
+                w_idx = _winner_index(match, lower_is_better)
+                if w_idx is not None:
+                    l_idx = 1 - w_idx
                     loser_id = match["p"][l_idx]
                     if loser_id and loser_id != 0 and loser_id not in placed_ids:
                         round_losers.append(loser_id)

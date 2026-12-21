@@ -293,6 +293,20 @@ async def startup():
     except Exception as e:
         print(f"[Startup] Tournament settings check failed: {e}")
 
+    # Tournaments where the lower score wins, stuck because a player with a bye never moved on
+    try:
+        import copy
+        from .routers.tournaments import _heal_lost_byes
+        for tournament in db.query(models.Tournament).filter(models.Tournament.status == "RUNNING").all():
+            bracket = copy.deepcopy(tournament.bracket)
+            if _heal_lost_byes(bracket, tournament.config or {}):
+                tournament.bracket = bracket
+                print(f"[Startup] Put back the players missing from the bracket of tournament #{tournament.id}")
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[Startup] Tournament bracket check failed: {e}")
+
     db.close()
 
     from .discovery import discovery_manager
