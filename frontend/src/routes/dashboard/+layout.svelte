@@ -371,9 +371,9 @@
 			// Fetch SemVer version
 			try {
 				const res = await api.get('/health');
-				version = res.version || '1.57.1';
+				version = res.version || '1.57.2';
 			} catch {
-				version = '1.57.1';
+				version = '1.57.2';
 			}
 
 			refreshAiReady();

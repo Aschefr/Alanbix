@@ -55,6 +55,12 @@
 
 	$: lastShow = show;
 
+	// win / loss buttons and "the lower score wins" contradict each other: turning one on turns the other off
+	function toggleScoring(option, other) {
+		editConfig[option] = !editConfig[option];
+		if (editConfig[option]) editConfig[other] = false;
+	}
+
 	function close() {
 		dispatch('close');
 	}
@@ -183,7 +189,7 @@
 					</div>
 
 					<div class="edit-grid-2col">
-						<button type="button" class="option-card {editConfig.lower_score_is_better ? 'active' : ''}" on:click={() => editConfig.lower_score_is_better = !editConfig.lower_score_is_better}>
+						<button type="button" class="option-card {editConfig.lower_score_is_better ? 'active' : ''}" on:click={() => toggleScoring('lower_score_is_better', 'boolean_mode')}>
 							<span class="option-icon"><Icon name="swap" size={18} /></span>
 							<span class="option-content">
 								<span class="option-label">{$t("tourneys_opt_reverse")}</span>
@@ -191,7 +197,7 @@
 							</span>
 						</button>
 
-						<button type="button" class="option-card {editConfig.boolean_mode ? 'active' : ''}" on:click={() => editConfig.boolean_mode = !editConfig.boolean_mode}>
+						<button type="button" class="option-card {editConfig.boolean_mode ? 'active' : ''}" on:click={() => toggleScoring('boolean_mode', 'lower_score_is_better')}>
 							<span class="option-icon"><Icon name="target" size={18} /></span>
 							<span class="option-content">
 								<span class="option-label">{$t("admin_tourneys_wizard_opt_boolean")}</span>

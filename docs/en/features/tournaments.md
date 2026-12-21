@@ -108,7 +108,7 @@ The connected player's username (or their global/tournament team name) is highli
 
 ### Recursive BYE Resolution
 * If a player has no opponent in Round 1 (due to an odd number of participants), the tournament engine detects a `[Player, 0]` match.
-* Using the `_is_match_dead()` and `_is_genuine_bye()` functions, the server checks if the empty slot is a definitive "real" BYE or if it is waiting for a winner from a previous match.
+* Using the `_is_genuine_bye()` function, the server follows the draw back to Round 1: it checks if the empty slot is a definitive "real" BYE or if it is waiting for a winner from a previous match.
 * If it is a BYE, the player is automatically propagated to the next round without any administrator intervention.
 
 ---

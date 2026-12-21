@@ -58,12 +58,13 @@ def _play_out(client, t_id, bracket_type, rng, allow_draws=False, max_steps=500)
 
 
 @pytest.mark.parametrize("fmt", ["single_elim", "double_elim"])
+@pytest.mark.parametrize("lower", [False, True], ids=["high-wins", "low-wins"])
 @pytest.mark.parametrize("n", list(range(2, 18)))
-def test_elimination_any_size(client, db_session, fmt, n):
+def test_elimination_any_size(client, db_session, fmt, n, lower):
     game = _create_game(db_session, f"{fmt}-{n}", fmt)
     t_id = _create_tournament(client, f"{fmt} {n}", game.id, {
         "bracket_type": fmt, "pts_winner": 10, "pts_second": 6, "pts_third": 4,
-        "pts_participation": 1, "pts_per_match": 1,
+        "pts_participation": 1, "pts_per_match": 1, "lower_score_is_better": lower,
     })
     ids = _get_user_ids(db_session, n)
     _join_players(client, t_id, ids)
@@ -81,6 +82,13 @@ def test_elimination_any_size(client, db_session, fmt, n):
     assert len(results) == n, f"{len(results)} results for {n} players"
     assert len([r for r in results if r["rank"] == 1]) == 1, "more than one champion"
     assert {r["entity_id"] for r in results} == set(ids), "a player is missing from the results"
+
+    final = max((m for m in state["bracket"] if m["id"]["s"] == 1), key=lambda m: m["id"]["r"])
+    best = (min if lower else max)(final["score"])
+    champion = final["p"][final["score"].index(best)]
+    ranking = {r["entity_id"]: r["rank"] for r in results}
+    assert ranking[champion] == 1, "the winner of the final is not the champion"
+    assert ranking[next(p for p in final["p"] if p != champion)] == 2, "the loser of the final is not second"
 
 
 @pytest.mark.parametrize("meet_twice", [False, True])
