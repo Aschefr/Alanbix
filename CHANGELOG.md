@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.57.2] - 2026-12-21
 
 ### 🐛 Fixes
 - **Pilote on Linux keeps the launcher open**: **Open launcher** now starts LANCommander in a systemd unit of its own (`systemd-run --user`), so closing Pilote no longer closes the launcher on Steam (Deck, Bazzite game mode) and on desktops that start each program in its own unit. Without systemd, it starts detached as before.
