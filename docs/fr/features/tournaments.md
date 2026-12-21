@@ -109,7 +109,7 @@ Le pseudo du joueur connecté (ou le nom de son équipe globale/de tournoi) est 
 
 ### La Résolution récursive des "BYE"
 * Si un joueur n'a pas d'adversaire au Round 1 (suite à un nombre impair de participants), le moteur de tournoi détecte un match `[Joueur, 0]`.
-* Grâce à la fonction `_is_match_dead()` et `_is_genuine_bye()`, le serveur vérifie si la place vide est un "vrai" BYE définitif ou si elle attend un vainqueur de match précédent.
+* Grâce à la fonction `_is_genuine_bye()`, le serveur remonte le tirage jusqu'au Round 1 : il vérifie si la place vide est un "vrai" BYE définitif ou si elle attend un vainqueur de match précédent.
 * Si c'est un BYE, le joueur est automatiquement propagé au round suivant sans que l'administrateur n'ait à intervenir.
 
 ---

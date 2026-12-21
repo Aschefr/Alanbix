@@ -1085,77 +1085,27 @@ def _get_feeder(bd, s, r, m, slot):
             return _find_match(bd, 2, r - 1, 2 * m - 1 + slot)
     return None
 
-def _is_match_dead(bd, match):
-    """Recursively check if a [0,0] match will NEVER produce any real players."""
-    if match["p"][0] != 0 or match["p"][1] != 0:
-        return False  # Has at least one real player → alive
+def _slot_gets_player(bd, match, slot):
+    """Whether a player sits in this slot at some point of the tournament. Read from the draw alone (the first
+    round, which never changes), not from where the players are now: after a result is cleared or corrected,
+    slots further on are empty again although their player is still to come."""
     mid = match["id"]
-    if mid["r"] == 1:
-        return True  # R1 [0,0] = genuine double-BYE (seed slots)
-    # Check both feeders recursively
-    for slot in [0, 1]:
+    if mid["s"] == 1 and mid["r"] == 1:
+        return match["p"][slot] != 0  # an empty seed is empty for good
+    if mid["s"] == 2 and mid["r"] == 1:
+        feeder, sends_loser = _find_match(bd, 1, 1, 2 * mid["m"] - 1 + slot), True
+    else:
         feeder = _get_feeder(bd, mid["s"], mid["r"], mid["m"], slot)
-        if feeder is None:
-            continue
-        # Special: LB even round slot 1 = WB dropout (need the LOSER, not winner)
-        if mid["s"] == 2 and mid["r"] % 2 == 0 and slot == 1:
-            # WB match [player, 0] → loser is 0 → this slot is dead
-            if feeder["p"][0] != 0 and feeder["p"][1] != 0:
-                return False  # Two real players → real loser → alive
-            # [player, 0] or [0, player] → loser is 0 → dead from this slot
-            # [0, 0] → check recursively
-            if feeder["p"][0] == 0 and feeder["p"][1] == 0:
-                if not _is_match_dead(bd, feeder):
-                    return False
-            continue  # This slot is dead (BYE has no real loser)
-        # Normal case: need WINNER from feeder
-        if not _is_match_dead(bd, feeder):
-            return False  # Feeder is alive → this match will get a player
-    return True
+        sends_loser = mid["s"] == 2 and mid["r"] % 2 == 0 and slot == 1
+    if feeder is None:
+        return False
+    # one player is enough to send a winner on, a loser takes two
+    coming = [_slot_gets_player(bd, feeder, feeder_slot) for feeder_slot in (0, 1)]
+    return all(coming) if sends_loser else any(coming)
 
 def _is_genuine_bye(bd, match):
-    """Check if a [player,0] or [0,player] match is a true BYE."""
-    mid = match["id"]
-    empty_slot = 0 if match["p"][0] == 0 else 1
-    
-    if mid["r"] == 1 and mid["s"] == 1:
-        return True  # WB R1: any 0 is a seed BYE
-    
-    if mid["r"] == 1 and mid["s"] == 2:
-        # LB R1: feeder is the LOSER of WB R1 M(2*m - 1 + slot)
-        wb_feeder_m = 2 * mid["m"] - 1 + empty_slot
-        feeder = _find_match(bd, 1, 1, wb_feeder_m)
-        if feeder is None:
-            return True
-        if feeder["p"][0] == 0 and feeder["p"][1] == 0:
-            return True
-        if feeder["p"][0] == 0 or feeder["p"][1] == 0:
-            return True
-        return False
-    
-    # R2+: check feeder match for the empty slot
-    feeder = _get_feeder(bd, mid["s"], mid["r"], mid["m"], empty_slot)
-    if feeder is None:
-        return True  # No feeder → genuine BYE
-    # If feeder has two real players → someone will come → NOT a BYE
-    if feeder["p"][0] != 0 and feeder["p"][1] != 0:
-        return False
-    # If feeder is [0,0], use recursive dead-check
-    if feeder["p"][0] == 0 and feeder["p"][1] == 0:
-        return _is_match_dead(bd, feeder)
-    # Feeder has [player, 0] — one real, one empty
-    # For LB even rounds slot 1: feeder is WB match, we need its LOSER
-    if mid["s"] == 2 and mid["r"] % 2 == 0 and empty_slot == 1:
-        return True  # WB match [player, 0] → loser is 0
-    # For WB: [player, 0] feeder means the BYE winner is real → someone WILL come
-    if mid["s"] == 1:
-        return False
-    # For LB: check if scored
-    if mid["s"] == 2:
-        fs = feeder["score"]
-        if any(s is None for s in fs) or (fs[0] == 0 and fs[1] == 0):
-            return False  # Not scored yet → wait
-    return False
+    """Check if a [player,0] or [0,player] match is a true BYE: nobody will ever fill the empty slot."""
+    return not _slot_gets_player(bd, match, 0 if match["p"][0] == 0 else 1)
 
 def _winner_index(match, lower_is_better=False):
     """Slot (0 or 1) of the winner of a scored match, None when nobody has won it.
@@ -1183,6 +1133,23 @@ def _resolve_byes(bracket, bracket_type, config):
                 match["score"] = [1, 0] if p1 == 0 else [0, 1]
                 _advance_bracket(bracket, match, bracket_type, config=config)
                 changed = True
+
+
+def _heal_false_byes(bracket, config) -> bool:
+    """Take back the wins given against nobody by versions up to 1.57.1 when a result was cleared or corrected:
+    the opponent was still to come. Returns True when the bracket changed."""
+    bracket_type = config.get("bracket_type", "single_elim")
+    if bracket_type not in ("single_elim", "double_elim"):
+        return False
+    healed = False
+    for match in bracket or []:
+        if _is_group_match(match) or (match["p"][0] == 0) == (match["p"][1] == 0):
+            continue
+        if _match_is_scored(match) and not _is_genuine_bye(bracket, match):
+            _rollback_advancement(bracket, match, bracket_type, config.get("lower_score_is_better", False))
+            match["score"] = [None, None]
+            healed = True
+    return healed
 
 
 def _heal_lost_byes(bracket, config) -> bool:
