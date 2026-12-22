@@ -33,6 +33,8 @@ _spent_codes: dict[str, float] = {}   # code -> when it stopped working
 # A PC without a valid code asks for the player's agreement instead: Alanbix Pilote opens the player's page with
 # the request's id, the page shows the word the window shows, the signed-in player agrees. In memory too.
 APPROVAL_WORD_LENGTH = 4
+# Wrong words typed on the player's page before the request is refused
+APPROVAL_WORD_TRIES = 5
 _APPROVAL_MAX_PER_ADDRESS = 60   # a whole LAN may come through one proxy address
 _APPROVAL_MAX = 3000
 _approvals: dict[str, dict] = {}   # request id -> {word, expiry, address, state: pending/approved/refused, user_id}
@@ -353,12 +355,13 @@ async def ask_approval(request: Request, db: Session = Depends(database.get_db))
 @router.get("/approval/{request_id}")
 async def read_approval(request_id: str, db: Session = Depends(database.get_db),
                         user: models.User = Depends(auth.get_current_user)):
-    """What the player's page shows before they agree: the word Alanbix Pilote's window must show too."""
+    """Whether the request still waits. The word is never sent to the page: the player types the one
+    Alanbix Pilote's window shows, so a request started on someone else's PC cannot be approved by a click."""
     _enabled_config(db)
     approval = _live_approvals().get(request_id)
     if not approval or approval["state"] != "pending":
         raise HTTPException(status_code=404, detail={"code": "approval_unknown"})
-    return {"word": approval["word"]}
+    return {"pending": True, "word_length": APPROVAL_WORD_LENGTH}
 
 
 @router.post("/approval/{request_id}")
@@ -372,6 +375,14 @@ async def answer_approval(request_id: str, data: dict, db: Session = Depends(dat
     if not data.get("approve"):
         approval["state"] = "refused"
         return {"state": "refused"}
+    typed = str(data.get("word") or "").strip().upper()
+    if not secrets.compare_digest(typed.encode(), approval["word"].encode()):
+        approval["tries"] = approval.get("tries", 0) + 1
+        left = APPROVAL_WORD_TRIES - approval["tries"]
+        if left <= 0:
+            approval["state"] = "refused"
+            raise HTTPException(status_code=404, detail={"code": "approval_unknown"})
+        raise HTTPException(status_code=400, detail={"code": "approval_word_wrong", "left": left})
     try:
         await lc.player_account(db, config, user)
     except lc.LanCommanderError as exc:
