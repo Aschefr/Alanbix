@@ -863,11 +863,44 @@ def get_teams(tournament_id: int, db: Session = Depends(database.get_db)):
         })
     return result
 
+def _check_teams_open(db: Session, tournament_id: int, user: models.User):
+    """Players change teams only while registration is open: once the bracket is drawn,
+    teams are frozen (scores and points follow team membership). Admins keep control."""
+    if user.is_admin:
+        return
+    tournament = db.query(models.Tournament).filter(models.Tournament.id == tournament_id).first()
+    if not tournament:
+        raise HTTPException(status_code=404, detail="Tournament not found")
+    if tournament.status != "OPEN":
+        raise HTTPException(status_code=403, detail="Les équipes sont figées une fois le tournoi lancé.")
+
+
+def _is_member(db: Session, team_id: int, user_id: int) -> bool:
+    return db.query(models.TournamentTeamMember).filter(
+        models.TournamentTeamMember.team_id == team_id, models.TournamentTeamMember.user_id == user_id
+    ).first() is not None
+
+
+def _manages_team(db: Session, team: models.TournamentTeam, user: models.User) -> bool:
+    """Admin, captain, or the creator while still in the team (leaving ends the creator's rights)."""
+    return (user.is_admin or user.id == team.captain_id
+            or (user.id == team.created_by and _is_member(db, team.id, user.id)))
+
+
 @router.post("/{tournament_id}/teams")
 async def create_team(tournament_id: int, body: TeamCreate, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
+    _check_teams_open(db, tournament_id, user)
+    name = (body.name or "").strip()[:50]
+    if not name:
+        raise HTTPException(status_code=400, detail="Team name required")
+    if not user.is_admin and not db.query(models.TournamentParticipant).filter(
+        models.TournamentParticipant.tournament_id == tournament_id,
+        models.TournamentParticipant.user_id == user.id,
+    ).first():
+        raise HTTPException(status_code=400, detail="You must join the tournament first")
     team = models.TournamentTeam(
         tournament_id=tournament_id, 
-        name=body.name, 
+        name=name, 
         created_by=user.id,
         captain_id=user.id,
         is_locked=False
@@ -883,8 +916,9 @@ async def delete_team(tournament_id: int, team_id: int, db: Session = Depends(da
     team = db.query(models.TournamentTeam).filter(models.TournamentTeam.id == team_id, models.TournamentTeam.tournament_id == tournament_id).first()
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
+    _check_teams_open(db, tournament_id, user)
     # Only creator, captain or admin can delete
-    if not user.is_admin and team.created_by != user.id and team.captain_id != user.id:
+    if not _manages_team(db, team, user):
         raise HTTPException(status_code=403, detail="Only the team creator, captain or an admin can delete this team")
     db.delete(team)
     db.commit()
@@ -896,6 +930,7 @@ async def add_team_member(tournament_id: int, team_id: int, body: TeamMemberAdd,
     target_team = db.query(models.TournamentTeam).filter(models.TournamentTeam.id == team_id, models.TournamentTeam.tournament_id == tournament_id).first()
     if not target_team:
         raise HTTPException(status_code=404, detail="Team not found")
+    _check_teams_open(db, tournament_id, user)
 
     # If team is locked, non-admins cannot join
     if target_team.is_locked and not user.is_admin:
@@ -935,10 +970,11 @@ async def remove_team_member(tournament_id: int, team_id: int, user_id: int, db:
     if not target_team:
         raise HTTPException(status_code=404, detail="Team not found")
 
+    _check_teams_open(db, tournament_id, user)
     # A user can ALWAYS remove themselves even if team is locked (leaving is allowed, joining blocked)
     # Removing someone else requires admin OR being team captain/creator
     if user_id != user.id:
-        if not user.is_admin and user.id != target_team.captain_id and user.id != target_team.created_by:
+        if not _manages_team(db, target_team, user):
             raise HTTPException(status_code=403, detail="Seul un admin ou le référent de l'équipe peut retirer un joueur")
 
     member = db.query(models.TournamentTeamMember).filter(models.TournamentTeamMember.team_id == team_id, models.TournamentTeamMember.user_id == user_id).first()
@@ -978,7 +1014,7 @@ async def toggle_team_lock(
     elif lock_mode == "admin" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Seul un administrateur peut verrouiller les équipes")
     elif lock_mode == "captain":
-        if not user.is_admin and user.id != team.captain_id and user.id != team.created_by:
+        if not _manages_team(db, team, user):
             raise HTTPException(status_code=403, detail="Seul le référent de l'équipe ou un administrateur peut verrouiller cette équipe")
             
     team.is_locked = body.is_locked
@@ -1001,7 +1037,7 @@ async def set_team_captain(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
     
-    if not user.is_admin and user.id != team.captain_id and user.id != team.created_by:
+    if not _manages_team(db, team, user):
         raise HTTPException(status_code=403, detail="Seul le référent actuel ou un admin peut désigner un nouveau référent")
         
     is_member = db.query(models.TournamentTeamMember).filter(models.TournamentTeamMember.team_id == team_id, models.TournamentTeamMember.user_id == body.captain_id).first()

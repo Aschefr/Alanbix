@@ -18,7 +18,7 @@ graph LR
 ```
 
 1. **OPEN (Ouvert)** : Les inscriptions sont ouvertes. Les joueurs peuvent s'inscrire, se désinscrire ou créer/rejoindre des équipes. À sa première connexion, un joueur peut aussi s'inscrire depuis l'accueil, à l'étape **Mes Tournois** (après l'équipe et la place) : elle liste les tournois ouverts avec un bouton **S'inscrire**, et n'apparaît pas quand aucun tournoi n'est ouvert. À l'étape de la place, le plan montre toute la salle ; il se déplace au doigt ou à la souris et se zoome en pinçant, à la molette ou avec les boutons. Recharger la page garde l'étape en cours.
-2. **RUNNING (En Cours)** : Le bracket est verrouillé et généré. Les matchs peuvent être scorés. Les inscriptions sont closes.
+2. **RUNNING (En Cours)** : Le bracket est verrouillé et généré. Les matchs peuvent être scorés. Les inscriptions sont closes, et les joueurs ne peuvent plus créer, rejoindre, quitter ou supprimer une équipe (un administrateur le peut toujours).
 3. **DONE (Terminé)** : Tous les matchs sont joués (ou la manche finale est validée en Chacun pour soi). Les scores restent corrigeables et le tournoi attend sa clôture.
 4. **CLOSED (Clôturé)** : Les standings finaux sont figés, les points de classement général sont distribués aux profils des joueurs et les résumés IA sont envoyés.
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### 🔒 Security
+Found by a security audit of every server route; each fix comes with a test where one player tries to reach what belongs to another.
+- **Private and team messages could be read through a reply**: a reply named its quoted message by number without any check, so a player could read the start of any private or team message. A reply now only quotes a message of the same conversation, and older replies to another conversation no longer show it.
+- **Team chat history stays with the team**: anyone can type an existing team name in their profile, which opened that team's whole chat history. A player who joins a team now only sees the messages written after they joined.
+- **An avatar can no longer be a web page**: the avatar kept the file name sent by the browser, so a page stored as `.html` ran inside Alanbix and could take over the account of anyone who opened it, organisers included. The file type now comes from the image itself, and files under `/data` are never run as pages (`nosniff`, sandboxed), including ones stored before this version.
+- **Link previews no longer reach the local network**: the server fetched any link posted in a chat, including addresses of the server itself, the LAN or the router, and showed the page title in the chat. Previews now only fetch public Internet addresses, check each redirect, read at most 64 KB of a page and keep a bounded cache.
+- **Teams are frozen once a tournament starts**: a player could switch to another team during the tournament, enter its scores or take its points at the end. Creating, joining, leaving and deleting teams is now only possible while registration is open (admins still can), creating a team requires being registered, and a team creator who left the team no longer manages it.
+- **A password reset ends the old sessions**: after an admin reset a password, open sessions kept working and could be renewed forever, and companion device tokens never expired. A reset now signs out the player's sessions and devices, a device unused for 30 days stops working, and a player keeps at most 10 devices.
+- **The AI queue can no longer be flooded**: conversation title suggestions skipped the one-request-per-player limit and ran before every chat, so one player could stop the assistant for everyone. Each player now has at most one title suggestion waiting, and a player whose AI access is suspended can no longer use title suggestions, summaries or picture uploads.
+- **Uploads stop at the size limit**: chat picture uploads were read whole into memory before their size was checked.
+
 ## [1.57.3] - 2026-12-22
 
 ### 🔒 Security
