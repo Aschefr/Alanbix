@@ -5,11 +5,8 @@ import base64
 import time
 import uuid
 import asyncio
-from html import unescape
 from typing import Optional, List, Dict, Any
-from urllib.parse import urlparse
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, BackgroundTasks
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
@@ -20,6 +17,7 @@ from ..websockets import manager as ws_manager
 from ..web_push import push_to_user
 from .notifications import localized_text
 from ..clock import utcnow
+from ..link_preview import extract_link_preview, _link_preview_cache  # noqa: F401 (players.py and users.py import them from here)
 manager = ws_manager
 
 router = APIRouter(prefix="/public-chat", tags=["Public Chat"])
@@ -32,7 +30,6 @@ os.makedirs(PUBLIC_CHAT_IMAGES_DIR, exist_ok=True)
 _user_last_post_time: Dict[int, float] = {}  # user_id -> timestamp
 _user_last_post_content: Dict[int, str] = {}  # user_id -> last_content
 _last_ai_reply_time: float = 0.0
-_link_preview_cache: Dict[str, dict] = {}
 
 URL_REGEX = re.compile(r'https?://[^\s<>"\']+', re.IGNORECASE)
 MENTION_REGEX = re.compile(r'@(\w+)', re.IGNORECASE)
@@ -53,76 +50,6 @@ def get_public_chat_config(db: Session) -> dict:
     if cfg_row and isinstance(cfg_row.value, dict):
         default_config.update(cfg_row.value)
     return default_config
-
-
-async def extract_link_preview(url: str) -> Optional[dict]:
-    """Fetch OpenGraph metadata for rich preview card."""
-    if url in _link_preview_cache:
-        return _link_preview_cache[url]
-    
-    try:
-        clean_url = url.strip()
-        if not clean_url.startswith("http://") and not clean_url.startswith("https://"):
-            clean_url = "https://" + clean_url
-            
-        async with httpx.AsyncClient(timeout=3.5, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 AlanbixLinkPreview/1.0"}) as client:
-            resp = await client.get(clean_url)
-            if resp.status_code >= 400:
-                return None
-            html_text = resp.text[:60000]
-
-            title = None
-            m_title = (
-                re.search(r'<meta[^>]*property=["\']og:title["\'][^>]*content=["\']([^"\']+)["\']', html_text, re.I) or
-                re.search(r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*property=["\']og:title["\']', html_text, re.I)
-            )
-            if m_title:
-                title = unescape(m_title.group(1).strip())
-            else:
-                m_tag = re.search(r'<title[^>]*>(.*?)</title>', html_text, re.I | re.S)
-                if m_tag:
-                    title = unescape(m_tag.group(1).strip())
-
-            desc = None
-            m_desc = (
-                re.search(r'<meta[^>]*property=["\']og:description["\'][^>]*content=["\']([^"\']+)["\']', html_text, re.I) or
-                re.search(r'<meta[^>]*name=["\']description["\'][^>]*content=["\']([^"\']+)["\']', html_text, re.I) or
-                re.search(r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*name=["\']description["\']', html_text, re.I)
-            )
-            if m_desc:
-                desc = unescape(m_desc.group(1).strip())
-                if len(desc) > 200:
-                    desc = desc[:197] + "..."
-
-            image = None
-            m_img = (
-                re.search(r'<meta[^>]*property=["\']og:image["\'][^>]*content=["\']([^"\']+)["\']', html_text, re.I) or
-                re.search(r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*property=["\']og:image["\']', html_text, re.I)
-            )
-            if m_img:
-                image = m_img.group(1).strip()
-                if image.startswith("//"):
-                    image = "https:" + image
-                elif image.startswith("/") and not image.startswith("//"):
-                    parsed = urlparse(clean_url)
-                    image = f"{parsed.scheme}://{parsed.netloc}{image}"
-
-            parsed_url = urlparse(clean_url)
-            domain = parsed_url.netloc
-
-            if title or desc or image:
-                preview = {
-                    "url": clean_url,
-                    "title": title or domain,
-                    "description": desc,
-                    "image": image,
-                    "domain": domain
-                }
-                _link_preview_cache[url] = preview
-                return preview
-    except Exception:
-        pass
-    return None
 
 
 def serialize_message(msg: models.PublicChatMessage) -> dict:
@@ -630,7 +557,7 @@ async def upload_image(
     if ext not in allowed_exts:
         raise HTTPException(status_code=400, detail="Format non supporté (PNG, JPG, WEBP, GIF acceptés).")
 
-    contents = await file.read()
+    contents = await file.read(8 * 1024 * 1024 + 1)  # never more than the limit in memory
     if len(contents) > 8 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image trop volumineuse (max 8 Mo).")
 

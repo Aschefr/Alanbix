@@ -212,7 +212,7 @@ async def upload_player_image(
     if ext not in allowed_exts:
         raise HTTPException(status_code=400, detail="Format non supporté (PNG, JPG, WEBP, GIF acceptés).")
 
-    contents = await file.read()
+    contents = await file.read(8 * 1024 * 1024 + 1)  # never more than the limit in memory
     if len(contents) > 8 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image trop volumineuse (max 8 Mo).")
 
@@ -247,7 +247,8 @@ async def player_typing(
 
 def _serialize_pm(m: models.PrivateMessage, users_map: dict = None) -> dict:
     reply_to_data = None
-    if m.reply_to_id and m.reply_to:
+    # Older rows may quote a message of another conversation: never show it
+    if m.reply_to_id and m.reply_to and {m.reply_to.sender_id, m.reply_to.receiver_id} == {m.sender_id, m.receiver_id}:
         reply_sender = "?"
         if users_map and m.reply_to.sender_id in users_map:
             reply_sender = users_map[m.reply_to.sender_id]
@@ -378,6 +379,14 @@ async def pm_send(peer_id: int, body: SendMessage, db: Session = Depends(databas
     if len(content) > 2000:
         raise HTTPException(400, "Message too long (max 2000 chars)")
 
+    # A reply quotes its parent, so the parent must belong to this conversation
+    reply_to_id = None
+    if body.reply_to_id:
+        parent = db.query(models.PrivateMessage).filter(models.PrivateMessage.id == body.reply_to_id).first()
+        if not parent or {parent.sender_id, parent.receiver_id} != {user.id, peer_id}:
+            raise HTTPException(404, "Message not found")
+        reply_to_id = parent.id
+
     # Extract link preview if URL present
     link_preview = None
     if content:
@@ -391,7 +400,7 @@ async def pm_send(peer_id: int, body: SendMessage, db: Session = Depends(databas
         content=content,
         image_path=image_path,
         link_preview=link_preview,
-        reply_to_id=body.reply_to_id
+        reply_to_id=reply_to_id
     )
     db.add(msg)
     db.commit()
@@ -489,6 +498,14 @@ def _make_channel_key(channel_type: str, team_names: list) -> str:
         return f"inter:{sorted_names[0]}|{sorted_names[1]}"
 
 
+def _visible_group_messages(query, user: models.User):
+    """A player chooses their team name freely, so a team channel shows them only
+    what was written after they joined that team (team_joined_at). Admins see all."""
+    if user.is_admin or not user.team_joined_at:
+        return query
+    return query.filter(models.GroupMessage.created_at >= user.team_joined_at)
+
+
 def _user_can_access_channel(user: models.User, channel: models.GroupChannel) -> bool:
     """Check if user's team_name is in the channel's team_names."""
     if user.is_admin:
@@ -559,15 +576,15 @@ def group_channels(db: Session = Depends(database.get_db), user: models.User = D
         ).first()
         last_read = read_record.last_read_message_id if read_record else 0
 
-        unread = db.query(models.GroupMessage).filter(
+        unread = _visible_group_messages(db.query(models.GroupMessage).filter(
             models.GroupMessage.channel_id == ch.id,
             models.GroupMessage.id > last_read,
             models.GroupMessage.sender_id != user.id
-        ).count()
+        ), user).count()
 
-        last_msg = db.query(models.GroupMessage).filter(
+        last_msg = _visible_group_messages(db.query(models.GroupMessage).filter(
             models.GroupMessage.channel_id == ch.id
-        ).order_by(models.GroupMessage.created_at.desc()).first()
+        ), user).order_by(models.GroupMessage.created_at.desc()).first()
 
         last_sender = None
         if last_msg:
@@ -606,7 +623,8 @@ class GroupSendMessage(BaseModel):
 def _serialize_group_msg(m: models.GroupMessage, users_map: dict = None) -> dict:
     sender_name = users_map.get(m.sender_id, "?") if users_map else (m.sender.username if m.sender else "?")
     reply_to_data = None
-    if m.reply_to_id and m.reply_to:
+    # Older rows may quote a message of another channel: never show it
+    if m.reply_to_id and m.reply_to and m.reply_to.channel_id == m.channel_id:
         reply_sender = users_map.get(m.reply_to.sender_id, "?") if users_map else (m.reply_to.sender.username if m.reply_to.sender else "?")
         reply_to_data = {
             "id": m.reply_to.id,
@@ -665,9 +683,9 @@ def group_read(channel_key: str, db: Session = Depends(database.get_db), user: m
         db.commit()
 
     # Fetch messages
-    messages = db.query(models.GroupMessage).filter(
+    messages = _visible_group_messages(db.query(models.GroupMessage).filter(
         models.GroupMessage.channel_id == channel.id
-    ).order_by(models.GroupMessage.created_at.asc()).all()
+    ), user).order_by(models.GroupMessage.created_at.asc()).all()
 
     # Resolve sender names (including reply_to senders)
     sender_ids = set(m.sender_id for m in messages)
@@ -732,6 +750,17 @@ async def group_send(body: GroupSendMessage, db: Session = Depends(database.get_
 
     channel = _get_or_create_channel(db, body.channel_type, body.team_names)
 
+    # A reply quotes its parent, so the parent must be a message of this channel that the sender can see
+    reply_to_id = None
+    if body.reply_to_id:
+        parent = _visible_group_messages(db.query(models.GroupMessage).filter(
+            models.GroupMessage.id == body.reply_to_id,
+            models.GroupMessage.channel_id == channel.id,
+        ), user).first()
+        if not parent:
+            raise HTTPException(404, "Message not found")
+        reply_to_id = parent.id
+
     # Extract link preview if URL present
     link_preview = None
     if content:
@@ -745,7 +774,7 @@ async def group_send(body: GroupSendMessage, db: Session = Depends(database.get_
         content=content,
         image_path=image_path,
         link_preview=link_preview,
-        reply_to_id=body.reply_to_id
+        reply_to_id=reply_to_id
     )
     db.add(msg)
     db.commit()

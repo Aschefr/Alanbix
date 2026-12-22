@@ -1969,6 +1969,7 @@
   "notif_ia_blocked_admin_title": "Jugador bloqueado del asistente IA",
   "notif_ia_blocked_admin_body": "El asistente IA ha bloqueado automáticamente a {username}. Motivo: {reason}.",
   "notif_organizer_message_title": "Mensaje del organizador (IA)",
+  "notif_player_message_title": "Mensaje de {player} (IA)",
   "notif_announcement_title": "Anuncio general",
   "notif_admin_call_title": "Llamada al admin, ayuda solicitada",
   "notif_admin_call_body": "{username} necesita ayuda: {question}",

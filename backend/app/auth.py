@@ -43,6 +43,8 @@ ALGORITHM = "HS256"
 # so only 3 days without opening the app log a player out
 ACCESS_TOKEN_EXPIRE_MINUTES = 3 * 24 * 60
 DEVICE_LAST_SEEN_INTERVAL = timedelta(minutes=5)
+# A companion device token unused for this long stops working (it is deleted)
+DEVICE_MAX_IDLE = timedelta(days=30)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
@@ -54,6 +56,36 @@ def _touch_device_last_seen(db: Session, device: models.Device) -> None:
     if last is None or (now - last) >= DEVICE_LAST_SEEN_INTERVAL:
         device.last_seen = now
         db.commit()
+
+def _live_device(db: Session, token: str):
+    """The device of a dev_ token, or None when unknown or idle too long."""
+    device = db.query(models.Device).filter(models.Device.token == token).first()
+    if not device:
+        return None
+    last = device.last_seen or device.created_at
+    if last is not None:
+        last = last.replace(tzinfo=None) if last.tzinfo else last
+        if utcnow() - last > DEVICE_MAX_IDLE:
+            db.delete(device)
+            db.commit()
+            return None
+    _touch_device_last_seen(db, device)
+    return device
+
+
+def _token_current(payload: dict, user) -> bool:
+    """The session belongs to this very account (uid: a deleted or renamed account's
+    name can be taken again), and was opened after the last password reset (tv)."""
+    return payload.get("uid") == user.id and payload.get("tv", 0) == (user.token_version or 0)
+
+
+def session_token(user) -> str:
+    """A player session (JWT) bound to the account's current token_version."""
+    return create_access_token(
+        {"sub": user.username, "uid": user.id, "tv": user.token_version or 0},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+
 
 def _bcrypt_input(password: str) -> bytes:
     # bcrypt only uses the first 72 bytes; passlib truncated silently, bcrypt>=5 raises instead.
@@ -87,13 +119,12 @@ async def get_current_user(db: Session = Depends(database.get_db), token: str = 
         headers={"WWW-Authenticate": "Bearer"},
     )
     if token and token.startswith("dev_"):
-        device = db.query(models.Device).filter(models.Device.token == token).first()
+        device = _live_device(db, token)
         if not device:
             raise credentials_exception
         user = db.query(models.User).filter(models.User.id == device.user_id).first()
         if user is None:
             raise credentials_exception
-        _touch_device_last_seen(db, device)
         return user
 
     try:
@@ -104,7 +135,7 @@ async def get_current_user(db: Session = Depends(database.get_db), token: str = 
     except JWTError:
         raise credentials_exception
     user = db.query(models.User).filter(models.User.username == username).first()
-    if user is None:
+    if user is None or not _token_current(payload, user):
         raise credentials_exception
     
     # Track online presence in memory (zero SQLite write lock latency)
@@ -142,18 +173,12 @@ def get_user_id_from_token(token: str, db: Optional[Session] = None) -> Optional
     if token.startswith("dev_"):
         try:
             if db is not None:
-                device = db.query(models.Device).filter(models.Device.token == token).first()
-                if device:
-                    _touch_device_last_seen(db, device)
-                    return device.user_id
-                return None
+                device = _live_device(db, token)
+                return device.user_id if device else None
             from .database import SessionLocal
             with SessionLocal() as session:
-                device = session.query(models.Device).filter(models.Device.token == token).first()
-                if device:
-                    _touch_device_last_seen(session, device)
-                    return device.user_id
-                return None
+                device = _live_device(session, token)
+                return device.user_id if device else None
         except Exception:
             return None
 
@@ -164,10 +189,10 @@ def get_user_id_from_token(token: str, db: Optional[Session] = None) -> Optional
             return None
         if db is not None:
             user = db.query(models.User).filter(models.User.username == username).first()
-            return user.id if user else None
+            return user.id if user and _token_current(payload, user) else None
         from .database import SessionLocal
         with SessionLocal() as session:
             user = session.query(models.User).filter(models.User.username == username).first()
-            return user.id if user else None
+            return user.id if user and _token_current(payload, user) else None
     except Exception:
         return None

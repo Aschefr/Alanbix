@@ -21,7 +21,7 @@ Alanbix manages chat streams via persistent WebSocket connections (`/ws` handled
 
 ### 2. Deterministic Team Group Channels (G-53)
 For team tactics and LAN community needs, Alanbix integrates a group chat system with channel keys calculated deterministically server-side:
-* **Private Team Chat (🛡️)**: Reserved exclusively for players sharing the same `User.team_name`.
+* **Private Team Chat (🛡️)**: Reserved exclusively for players sharing the same `User.team_name`. Since anyone can choose their team name, a player who joins a team only sees the messages written after they joined (organisers see the whole history).
   * *Channel Key*: `team:[TeamName]` (e.g., `team:Alpha Wolves`).
   * The interface access buttons feature a distinctive purple pulsing animation.
 * **Inter-Team Chat (⚔️)**: Allows two different teams to challenge each other or chat.

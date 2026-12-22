@@ -21,7 +21,7 @@ Alanbix gère les flux de discussion via des connexions WebSocket persistantes (
 
 ### 2. Canaux de Groupe d'Équipe Déterministes (G-53)
 Pour les besoins tactiques et communautaires de la LAN, Alanbix intègre un système de salons de groupe dont les clés d'identification sont calculées de manière déterministe côté serveur :
-* **Chat d'équipe privé (🛡️)** : Réservé uniquement aux joueurs partageant le même `User.team_name`.
+* **Chat d'équipe privé (🛡️)** : Réservé uniquement aux joueurs partageant le même `User.team_name`. Comme chacun choisit librement son nom d'équipe, un joueur qui rejoint une équipe ne voit que les messages écrits après son arrivée (les organisateurs voient tout l'historique).
   * *Clé de canal* : `team:[NomDeLEquipe]` (ex: `team:Alpha Wolves`).
   * Les boutons d'accès de l'interface possèdent une animation de pulsation violette distinctive.
 * **Chat inter-équipes (⚔️)** : Permet à deux équipes distinctes de s'envoyer des défis ou de discuter.

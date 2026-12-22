@@ -734,21 +734,21 @@ async def execute_tool(name: str, arguments: Dict[str, Any], user_id: int = 0, o
         elif name == "ping_host":
             if on_client_call:
                 return await _execute_client_tool("ping_host", arguments, on_client_call)
-            return ia_network.ping_host(arguments)
+            return await asyncio.to_thread(ia_network.ping_host, arguments)
         elif name == "traceroute_host":
             if on_client_call:
                 return await _execute_client_tool("traceroute_host", arguments, on_client_call)
-            return ia_network.traceroute_host(arguments)
+            return await asyncio.to_thread(ia_network.traceroute_host, arguments)
         elif name == "dns_lookup":
             if on_client_call:
                 return await _execute_client_tool("dns_lookup", arguments, on_client_call)
-            return ia_network.dns_lookup(arguments)
+            return await asyncio.to_thread(ia_network.dns_lookup, arguments)
         elif name == "check_server_health":
-            return ia_network.server_health()
+            return await asyncio.to_thread(ia_network.server_health)
         elif name == "scan_local_network":
             if on_client_call:
                 return await _execute_client_tool("scan_local_network", arguments, on_client_call)
-            return ia_network.scan_arp_table()
+            return await asyncio.to_thread(ia_network.scan_arp_table)
         elif name == "get_game_rules":
             return _tool_get_game_rules(db, models, arguments)
         elif name == "block_user_from_ia":
@@ -776,7 +776,7 @@ async def execute_tool(name: str, arguments: Dict[str, Any], user_id: int = 0, o
         elif name == "get_tournament_bracket_path":
             return _tool_get_tournament_bracket_path(db, models, arguments, user_id)
         elif name == "send_notification_to_player":
-            return _tool_send_notification_to_player(db, models, arguments)
+            return _tool_send_notification_to_player(db, models, arguments, user_id)
         elif name == "announce_to_all":
             return _tool_announce_to_all(db, models, arguments, user_id)
         elif name == "call_admin":
@@ -1879,7 +1879,7 @@ def _tool_get_tournament_bracket_path(db, models, args: dict, user_id: int) -> s
     }, ensure_ascii=False)
 
 
-def _tool_send_notification_to_player(db, models, args: dict) -> str:
+def _tool_send_notification_to_player(db, models, args: dict, user_id: int = 0) -> str:
     """Send a notification to a specific player."""
     username = args.get("username", "").strip()
     content = args.get("content", "").strip()
@@ -1896,7 +1896,13 @@ def _tool_send_notification_to_player(db, models, args: dict) -> str:
     dest_user = user_map[best_username]
     
     from .routers.notifications import localized_text
-    title, content, meta = localized_text(db, "notif_organizer_message_title", body=content)
+    # Only an organiser's (or the server's own) notification reads "Message from the organiser";
+    # a player's carries the player's name, so it cannot pass for the organisers
+    caller = db.query(models.User).filter(models.User.id == user_id).first() if user_id else None
+    if caller and not caller.is_admin:
+        title, content, meta = localized_text(db, "notif_player_message_title", params={"player": caller.username}, body=content)
+    else:
+        title, content, meta = localized_text(db, "notif_organizer_message_title", body=content)
     notif = models.Notification(
         user_id=dest_user.id,
         type="admin_message",
