@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### 🔒 Security
+- **A password reset also ends Pilote's links**: PCs set up by Pilote kept their link and report tokens after an admin reset the player's password. They now have to be set up again.
+- **Revoking a device closes its live connection**: a revoked companion device kept receiving the player's private events until it disconnected.
+- **Team locking follows the captain rule for every mode**: a tournament whose lock setting was not one of the three known values (such as `captain_only`) let any player lock or unlock any team.
+
+### 🐛 Fixes
+- **Docs demo data**: the "Night Shift" team captain is a registered player, as teams need registration since 1.57.4.
+
 ## [1.57.4] - 2026-12-22
 
 ### 🔒 Security

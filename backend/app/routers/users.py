@@ -420,6 +420,10 @@ async def admin_reset_password(user_id: int, data: dict, db: Session = Depends(d
     target.token_version = (target.token_version or 0) + 1
     db.query(models.Device).filter(models.Device.user_id == target.id).delete()
     db.query(models.PushSubscription).filter(models.PushSubscription.user_id == target.id).delete()
+    # PCs set up by Pilote come back without a code: they must be set up again
+    db.query(models.LanCommanderPcLink).filter(models.LanCommanderPcLink.user_id == target.id).delete()
+    from .lancommander import forget_pilote_tokens
+    forget_pilote_tokens(target.id)
     db.commit()
     await ws_manager.close_user(target.id)
     return {"status": "password_reset", "username": target.username}

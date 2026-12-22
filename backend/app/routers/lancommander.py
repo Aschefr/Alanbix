@@ -43,6 +43,12 @@ _LINKS_PER_PLAYER = 5
 PILOTE_STEPS = ("network", "launcher", "games")
 PILOTE_STATES = ("running", "done", "failed", "skipped", "removed")   # removed: taken back by the cleaning after the LAN
 _pilote_tokens: dict[str, int] = {}   # report token -> user id
+
+
+def forget_pilote_tokens(user_id: int):
+    """End the Pilote report tokens of an account (password reset)."""
+    for token in [t for t, uid in _pilote_tokens.items() if uid == user_id]:
+        _pilote_tokens.pop(token, None)
 _pilote_progress: dict[int, dict] = {}  # user id -> {steps, updated_at}
 
 
