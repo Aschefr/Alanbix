@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.57.4] - 2026-12-22
 
 ### 🔒 Security
 Found by a security audit of the server (routes and modules) and of the interface; each fix comes with a test where one player tries to reach what belongs to another.
