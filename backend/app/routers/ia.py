@@ -21,6 +21,7 @@ from starlette.requests import Request as StarletteRequest
 from ..ia_compression import run_truncation, truncation_index, split_kept, message_line
 from ..ia_title_utils import _is_default_title, _build_title_prompt, _clean_title
 from ..clock import utcnow
+from ..ia_access import conversation_for, message_for, chat_image_file, checked_image_path, send_to_owner_and_admins
 
 router = APIRouter(prefix="/ia", tags=["IA"])
 
@@ -460,6 +461,7 @@ ALLOWED_MIME = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 @router.post("/upload-image")
 async def upload_image(conversation_id: int = Form(...), file: UploadFile = File(...), db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     """Upload an image for a chat message. Returns the relative path."""
+    conversation_for(db, conversation_id, user)
     if file.content_type not in ALLOWED_MIME:
         raise HTTPException(400, detail="Type de fichier non supporté. JPEG, PNG, GIF, WebP uniquement.")
     data = await file.read()
@@ -492,7 +494,7 @@ def delete_conversation(conv_id: int, db: Session = Depends(database.get_db), us
 
 @router.get("/conversations/{conv_id}/messages")
 def get_messages(conv_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    conv = db.query(models.Conversation).filter(models.Conversation.id == conv_id).first()
+    conv = conversation_for(db, conv_id, user)
     messages = db.query(models.ChatMessage).filter(models.ChatMessage.conversation_id == conv_id).order_by(models.ChatMessage.timestamp.asc()).all()
     old_last_read = conv.player_last_read_message_id or 0
     if messages:
@@ -532,9 +534,7 @@ class CompressRequest(BaseModel):
 
 @router.post("/compress/{conv_id}")
 async def compress_context(conv_id: int, req: CompressRequest, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    conv = db.query(models.Conversation).filter(models.Conversation.id == conv_id).first()
-    if not conv:
-        raise HTTPException(404)
+    conv = conversation_for(db, conv_id, user)
         
     history = db.query(models.ChatMessage).filter(models.ChatMessage.conversation_id == conv_id).order_by(models.ChatMessage.timestamp.asc()).all()
 
@@ -644,7 +644,7 @@ async def compress_context(conv_id: int, req: CompressRequest, db: Session = Dep
 
 @router.delete("/compress/{conv_id}")
 async def revert_compression(conv_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    conv = db.query(models.Conversation).filter(models.Conversation.id == conv_id).first()
+    conv = conversation_for(db, conv_id, user)
     if conv:
         conv.compression_mode = None
         conv.auto_compression_mode = None
@@ -657,6 +657,7 @@ async def revert_compression(conv_id: int, db: Session = Depends(database.get_db
 async def delete_message(msg_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     msg = db.query(models.ChatMessage).filter(models.ChatMessage.id == msg_id).first()
     if msg:
+        conversation_for(db, msg.conversation_id, user)
         if msg.role == "admin" and not user.is_admin:
             raise HTTPException(status_code=403, detail="Vous n'êtes pas autorisé à supprimer un message de l'administrateur.")
         
@@ -675,9 +676,7 @@ class MessageEdit(BaseModel):
 
 @router.put("/message/{msg_id}")
 async def edit_message(msg_id: int, body: MessageEdit, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    msg = db.query(models.ChatMessage).filter(models.ChatMessage.id == msg_id).first()
-    if not msg:
-        raise HTTPException(404, "Message not found")
+    msg = message_for(db, msg_id, user)
     msg.content = body.content
     db.commit()
     return {"status": "ok"}
@@ -687,15 +686,14 @@ class CompressedContextEdit(BaseModel):
 
 @router.put("/compress/{conv_id}/edit")
 async def edit_compressed_context(conv_id: int, body: CompressedContextEdit, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    conv = db.query(models.Conversation).filter(models.Conversation.id == conv_id).first()
-    if not conv:
-        raise HTTPException(404)
+    conv = conversation_for(db, conv_id, user)
     conv.compressed_context = body.context
     db.commit()
     return {"status": "ok"}
 
 @router.post("/regenerate/{conv_id}")
 async def regenerate_last(conv_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
+    conversation_for(db, conv_id, user)
     last_assistant = db.query(models.ChatMessage).filter(models.ChatMessage.conversation_id == conv_id, models.ChatMessage.role == "bot").order_by(models.ChatMessage.timestamp.desc()).first()
     if last_assistant:
         db.delete(last_assistant)
@@ -798,9 +796,8 @@ class QueryRequest(BaseModel):
 
 @router.post("/stream")
 async def stream_query(request: QueryRequest, raw_request: StarletteRequest, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
-    conv = db.query(models.Conversation).filter(models.Conversation.id == request.conversation_id).first()
-    if not conv:
-        raise HTTPException(404)
+    conv = conversation_for(db, request.conversation_id, user)
+    image_path = checked_image_path(request.image_path, conv.id, CHAT_IMAGES_DIR)
     
     # Block user if admin has banned them from AI
     if user.ia_blocked:
@@ -813,11 +810,11 @@ async def stream_query(request: QueryRequest, raw_request: StarletteRequest, db:
     if conv.admin_override:
         if not request.skip_save_user:
             # Still save the user message so admin can see it
-            user_msg = models.ChatMessage(conversation_id=request.conversation_id, role="user", content=request.prompt, image_path=request.image_path)
+            user_msg = models.ChatMessage(conversation_id=request.conversation_id, role="user", content=request.prompt, image_path=image_path)
             db.add(user_msg)
             db.commit()
         # Notify admin via WS that user sent a message
-        await ws_manager.broadcast({
+        await send_to_owner_and_admins(db, ws_manager, conv.user_id, {
             "type": "user_message_during_override",
             "conversation_id": request.conversation_id,
             "user_id": conv.user_id,
@@ -857,7 +854,7 @@ async def stream_query(request: QueryRequest, raw_request: StarletteRequest, db:
     
     user_msg_id = None
     if not request.skip_save_user:
-        user_msg = models.ChatMessage(conversation_id=request.conversation_id, role="user", content=request.prompt, image_path=request.image_path)
+        user_msg = models.ChatMessage(conversation_id=request.conversation_id, role="user", content=request.prompt, image_path=image_path)
         db.add(user_msg)
         db.commit()
         user_msg_id = user_msg.id
@@ -934,11 +931,10 @@ async def stream_query(request: QueryRequest, raw_request: StarletteRequest, db:
     # Inject conversation history (include images as base64 for vision models)
     for m in history:
         msg_entry = {"role": "user" if m.role == "user" else "assistant", "content": m.content}
-        if m.image_path:
-            img_full = os.path.join(os.path.dirname(CHAT_IMAGES_DIR), m.image_path)
-            if os.path.isfile(img_full):
-                with open(img_full, "rb") as imgf:
-                    msg_entry["images"] = [base64.b64encode(imgf.read()).decode("utf-8")]
+        img_full = chat_image_file(m.image_path, m.conversation_id, CHAT_IMAGES_DIR)
+        if img_full:
+            with open(img_full, "rb") as imgf:
+                msg_entry["images"] = [base64.b64encode(imgf.read()).decode("utf-8")]
         ollama_messages.append(msg_entry)
     
     # Current user message (with image if attached)
@@ -947,11 +943,10 @@ async def stream_query(request: QueryRequest, raw_request: StarletteRequest, db:
     # (sent to the model only, the stored message stays as typed)
     if prompt_lang != lan_lang and prompt_lang in LANG_NAMES:
         current_msg["content"] += f"\n\n(Reply in {LANG_NAMES[prompt_lang]}.)"
-    if request.image_path:
-        img_full = os.path.join(os.path.dirname(CHAT_IMAGES_DIR), request.image_path)
-        if os.path.isfile(img_full):
-            with open(img_full, "rb") as imgf:
-                current_msg["images"] = [base64.b64encode(imgf.read()).decode("utf-8")]
+    img_full = chat_image_file(image_path, conv.id, CHAT_IMAGES_DIR)
+    if img_full:
+        with open(img_full, "rb") as imgf:
+            current_msg["images"] = [base64.b64encode(imgf.read()).decode("utf-8")]
     ollama_messages.append(current_msg)
     
     # ── Enqueue into AI Queue (G-52) ──
@@ -1269,14 +1264,14 @@ async def admin_intervene(conv_id: int, body: AdminInterveneRequest, db: Session
         conversation_id=conv_id,
         role="admin",
         content=f"[{admin.username}] {body.content}",
-        image_path=body.image_path
+        image_path=checked_image_path(body.image_path, conv_id, CHAT_IMAGES_DIR)
     )
     db.add(msg)
     # Auto-enable admin override
     conv.admin_override = True
     db.commit()
     # Broadcast to all connected clients so user sees it in real-time
-    await ws_manager.broadcast({
+    await send_to_owner_and_admins(db, ws_manager, conv.user_id, {
         "type": "admin_message",
         "conversation_id": conv_id,
         "user_id": conv.user_id,

@@ -79,6 +79,7 @@ Local GPUs (which run Ollama) can only process a restricted number of requests i
 If a player chats with the AI and it starts getting confused, the administrator can open that conversation from **Administration › AI Chats** and click **Take control**. **Hand back control to AI** returns it.
 * The admin **answers in person** instead of the AI.
 * On the player side, the message appears in the conversation, marked as coming from an administrator, for immediate human support.
+* A conversation is only visible to its player and to the administrators, messages sent during a takeover included. An attached picture can only come from that conversation.
 
 ![AI Takeover](../../../screenshots/en/admin_conversations.png)
 
