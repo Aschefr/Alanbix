@@ -85,8 +85,10 @@ def test_get_user_id_from_token(db_session):
     db_session.commit()
     db_session.refresh(user)
 
-    token_valid = create_access_token({"sub": "presence_test_user"})
-    assert get_user_id_from_token(token_valid, db=db_session) == user.id
+    from app.auth import session_token
+    assert get_user_id_from_token(session_token(user), db=db_session) == user.id
+    # A token naming the account without its id and session value (made before 1.57.4) no longer opens it
+    assert get_user_id_from_token(create_access_token({"sub": "presence_test_user"}), db=db_session) is None
 
 
 @pytest.mark.asyncio

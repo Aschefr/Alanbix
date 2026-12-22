@@ -156,6 +156,7 @@ async def delete_my_account(db: Session = Depends(database.get_db), current_user
     db.commit()
     # Files only once the database rows are gone
     _remove_files(files, folders)
+    await ws_manager.close_user(current_user.id)
     await ws_manager.broadcast({"type": "users_updated"})
     return {"status": "deleted", "id": current_user.id}
 
@@ -408,7 +409,7 @@ async def admin_update_user(user_id: int, data: dict, db: Session = Depends(data
     return {"status": "updated", "id": target.id, "username": target.username, "team_name": target.team_name, "seat_id": target.seat_id, "points": round(float(target.points), 1) if target.points is not None else 0, "is_admin": target.is_admin, "ia_blocked": target.ia_blocked or False, "avatar_url": target.avatar_url, "avatar_shape": target.avatar_shape}
 
 @router.post("/admin/users/{user_id}/reset-password")
-def admin_reset_password(user_id: int, data: dict, db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
+async def admin_reset_password(user_id: int, data: dict, db: Session = Depends(database.get_db), admin: models.User = Depends(auth.get_current_admin)):
     """Admin resets a user's password."""
     target = db.query(models.User).filter(models.User.id == user_id).first()
     if not target:
@@ -418,7 +419,9 @@ def admin_reset_password(user_id: int, data: dict, db: Session = Depends(databas
     # The reset locks out whoever held the old password: open sessions and companion devices end
     target.token_version = (target.token_version or 0) + 1
     db.query(models.Device).filter(models.Device.user_id == target.id).delete()
+    db.query(models.PushSubscription).filter(models.PushSubscription.user_id == target.id).delete()
     db.commit()
+    await ws_manager.close_user(target.id)
     return {"status": "password_reset", "username": target.username}
 
 @router.delete("/admin/users/{user_id}")
@@ -442,6 +445,7 @@ async def admin_delete_user(user_id: int, db: Session = Depends(database.get_db)
     db.query(models.TournamentParticipant).filter(models.TournamentParticipant.user_id == user_id).delete()
     db.delete(target)
     db.commit()
+    await ws_manager.close_user(user_id)
     await ws_manager.broadcast({"type": "users_updated"})
     return {"status": "deleted", "id": user_id}
 

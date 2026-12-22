@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### 🔒 Security
-Found by a security audit of every server route; each fix comes with a test where one player tries to reach what belongs to another.
+Found by a security audit of the server (routes and modules); each fix comes with a test where one player tries to reach what belongs to another.
 - **Private and team messages could be read through a reply**: a reply named its quoted message by number without any check, so a player could read the start of any private or team message. A reply now only quotes a message of the same conversation, and older replies to another conversation no longer show it.
 - **Team chat history stays with the team**: anyone can type an existing team name in their profile, which opened that team's whole chat history. A player who joins a team now only sees the messages written after they joined.
 - **An avatar can no longer be a web page**: the avatar kept the file name sent by the browser, so a page stored as `.html` ran inside Alanbix and could take over the account of anyone who opened it, organisers included. The file type now comes from the image itself, and files under `/data` are never run as pages (`nosniff`, sandboxed), including ones stored before this version.
@@ -12,6 +12,11 @@ Found by a security audit of every server route; each fix comes with a test wher
 - **A password reset ends the old sessions**: after an admin reset a password, open sessions kept working and could be renewed forever, and companion device tokens never expired. A reset now signs out the player's sessions and devices, a device unused for 30 days stops working, and a player keeps at most 10 devices.
 - **The AI queue can no longer be flooded**: conversation title suggestions skipped the one-request-per-player limit and ran before every chat, so one player could stop the assistant for everyone. Each player now has at most one title suggestion waiting, and a player whose AI access is suspended can no longer use title suggestions, summaries or picture uploads.
 - **Uploads stop at the size limit**: chat picture uploads were read whole into memory before their size was checked.
+- **A session only opens its own account**: a session named its account by username only, so a session of a deleted or renamed account opened any later account that took the name. Sessions now carry the account and a random value of its own, so every player signs in once more after this update.
+- **A crafted page can no longer freeze the server**: the link preview read page titles with regular expressions that a crafted page could keep busy for minutes, blocking Alanbix for everyone. Pages are now read in one pass.
+- **The assistant no longer sends "Message from the organiser" for a player**: when a player asked Alanbix to notify someone, the notification read as coming from the organisers. It now carries the player's name; only organisers send organiser messages.
+- **Signing out reaches open tabs**: after a password reset or an account deletion, open tabs kept receiving the player's private events and the browser kept getting push notifications. They are now closed and the push subscriptions removed.
+- **Network tools no longer pause the server**: ping, traceroute and DNS lookups asked through the assistant ran on the server's main loop and paused every other request while they ran.
 
 ## [1.57.3] - 2026-12-22
 

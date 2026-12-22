@@ -118,6 +118,12 @@ class ConnectionManager:
             await self._detach_user_socket(websocket, user_id)
         self.connection_clients.pop(websocket, None)
 
+    async def close_user(self, user_id: int):
+        """Close every socket of an account (password reset, deletion): it stops receiving its private events."""
+        for ws in list(self.user_connections.get(user_id, ())):
+            await _close_quietly(ws)
+            await self.disconnect(ws)
+
     def is_user_online(self, user_id: int) -> bool:
         """Check if user currently has at least one active non-push websocket connection."""
         sockets = self.user_connections.get(user_id, set())

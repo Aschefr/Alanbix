@@ -74,14 +74,15 @@ def _live_device(db: Session, token: str):
 
 
 def _token_current(payload: dict, user) -> bool:
-    """A password reset bumps token_version: sessions opened before it stop working."""
-    return payload.get("tv", 0) == (user.token_version or 0)
+    """The session belongs to this very account (uid: a deleted or renamed account's
+    name can be taken again), and was opened after the last password reset (tv)."""
+    return payload.get("uid") == user.id and payload.get("tv", 0) == (user.token_version or 0)
 
 
 def session_token(user) -> str:
     """A player session (JWT) bound to the account's current token_version."""
     return create_access_token(
-        {"sub": user.username, "tv": user.token_version or 0},
+        {"sub": user.username, "uid": user.id, "tv": user.token_version or 0},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 

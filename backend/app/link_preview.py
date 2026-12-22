@@ -11,10 +11,9 @@ The server fetches a page that a player posted, so the fetch is guarded:
 """
 import asyncio
 import ipaddress
-import re
 import socket
 from collections import OrderedDict
-from html import unescape
+from html.parser import HTMLParser
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
@@ -93,37 +92,47 @@ async def _fetch_head(url: str) -> Optional[tuple[str, str]]:
     return None
 
 
-def _meta(html_text: str, *patterns: str) -> Optional[str]:
-    for pattern in patterns:
-        m = re.search(pattern, html_text, re.I)
-        if m:
-            return unescape(m.group(1).strip())
-    return None
+class _HeadReader(HTMLParser):
+    """Collects <title> and <meta> values in one linear pass (regular expressions on
+    a crafted page could take minutes and freeze the server)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta = {}
+        self.title = ""
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "title":
+            self._in_title = True
+        elif tag == "meta":
+            a = {k.lower(): (v or "") for k, v in attrs if k}
+            key = (a.get("property") or a.get("name") or "").lower()
+            if key and a.get("content") and key not in self.meta:
+                self.meta[key] = a["content"].strip()
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title and len(self.title) < 500:
+            self.title += data
 
 
 def _parse(final_url: str, html_text: str) -> Optional[dict]:
-    title = _meta(
-        html_text,
-        r'<meta[^>]*property=["\']og:title["\'][^>]*content=["\']([^"\']+)["\']',
-        r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*property=["\']og:title["\']',
-    )
-    if not title:
-        m_tag = re.search(r'<title[^>]*>(.*?)</title>', html_text, re.I | re.S)
-        if m_tag:
-            title = unescape(m_tag.group(1).strip())
-    desc = _meta(
-        html_text,
-        r'<meta[^>]*property=["\']og:description["\'][^>]*content=["\']([^"\']+)["\']',
-        r'<meta[^>]*name=["\']description["\'][^>]*content=["\']([^"\']+)["\']',
-        r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*name=["\']description["\']',
-    )
+    reader = _HeadReader()
+    try:
+        reader.feed(html_text)
+        reader.close()
+    except Exception:
+        pass
+    meta = reader.meta
+    title = meta.get("og:title") or reader.title.strip() or None
+    desc = meta.get("og:description") or meta.get("description") or None
     if desc and len(desc) > 200:
         desc = desc[:197] + "..."
-    image = _meta(
-        html_text,
-        r'<meta[^>]*property=["\']og:image["\'][^>]*content=["\']([^"\']+)["\']',
-        r'<meta[^>]*content=["\']([^"\']+)["\'][^>]*property=["\']og:image["\']',
-    )
+    image = meta.get("og:image")
     if image:
         image = urljoin(final_url, image)
         if not image.startswith(("http://", "https://")):

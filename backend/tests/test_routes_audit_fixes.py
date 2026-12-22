@@ -14,6 +14,14 @@ from app import auth, models
 from app.auth import get_current_user
 from app.clock import utcnow
 from app.link_preview import _public_ip, extract_link_preview
+
+
+@pytest.fixture(autouse=True)
+def _forget_presence():
+    """get_current_user marks accounts online; later tests expect nobody online."""
+    yield
+    from app.database import ACTIVE_USERS
+    ACTIVE_USERS.clear()
 from app.main import app
 
 
