@@ -2,6 +2,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '$lib/i18nStore';
+	import { escapeHtml } from '$lib/markdown';
 	import { formatPoints, fmtPts } from '$lib/utils';
 
 	export let show = false;
@@ -119,7 +120,7 @@
 											<span>{@html $t('dash_modal_points_bonus', { b: formatPoints(hist.score_pts) })}</span>
 										{/if}
 										{#if hist.team_name}
-											<span class="team-lbl">{@html $t('dash_modal_team_lbl', { name: hist.team_name })}</span>
+											<span class="team-lbl">{@html $t('dash_modal_team_lbl', { name: escapeHtml(hist.team_name) })}</span>
 										{/if}
 									</div>
 								{:else}

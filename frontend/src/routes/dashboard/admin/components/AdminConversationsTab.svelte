@@ -2,7 +2,7 @@
 	import { serverDate } from '$lib/serverDate';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy, tick } from 'svelte';
-	import { marked } from 'marked';
+	import { renderUntrustedMarkdown } from '$lib/markdown';
 	import { api } from '$lib/api';
 	import { API_URL } from '$lib/config';
 	import { t } from '$lib/i18nStore';
@@ -10,8 +10,8 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { fitPane } from '$lib/mobileViewport';
 
-	marked.setOptions({ breaks: true, gfm: true });
-	function parseMd(text) { return text ? marked.parse(text) : ''; }
+	// Players' messages and AI replies: raw HTML and unsafe links never run in the organiser's page
+	function parseMd(text) { return renderUntrustedMarkdown(text); }
 
 	export let toast = (msg, type) => {};
 	export let initialConvId = null;

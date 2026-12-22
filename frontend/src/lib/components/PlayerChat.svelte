@@ -10,6 +10,7 @@
 	import { api } from '$lib/api';
 	import { wsMessageStore, onWsReconnect } from '$lib/ws';
 	import { t } from '$lib/i18nStore';
+	import { escapeHtml } from '$lib/markdown';
 	import Icon from '$lib/components/Icon.svelte';
 	import { EMOJI_CATALOG, EMOJI_CATEGORIES, DEFAULT_RECENT_EMOJIS } from '$lib/emojiCatalog';
 	import { profanityFilterEnabled, toggleProfanityFilter, filterProfanityText } from '$lib/profanity';
@@ -674,10 +675,8 @@
 	// Profanity & formatting
 	function formatMessageText(text) {
 		if (!text) return '';
-		let safe = text
-			.replace(/&/g, '&amp;')
-			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;');
+		// Quotes too: the links below put the text inside href="..."
+		let safe = escapeHtml(text);
 
 		if ($profanityFilterEnabled) {
 			safe = filterProfanityText(safe);
