@@ -259,7 +259,7 @@ def main(base, lang):
 
     teams = tournament("Rocket Duo", "Rocket Duo", names[:12], bracket_type="single_elim", use_teams=True, team_size=2, team_lock_mode="captain_only")
     for team_name, captain in [("Turbo Duo", "PixelHunter"), ("Les Gaulois" if fr else "The Gauls", "LaserCat"), ("Pixel Pair", "ShadowNinja"),
-                               ("Night Shift", "CosmicDust"), ("Dream Team", "BlazeRunner"), ("GG EZ", "NightHawk")]:
+                               ("Night Shift", "CyberWolf"), ("Dream Team", "BlazeRunner"), ("GG EZ", "NightHawk")]:
         api.call("POST", f"/tournaments/{teams}/teams", {"name": team_name}, as_user=captain)
     api.call("POST", f"/tournaments/{teams}/teams/randomize", {})
 
