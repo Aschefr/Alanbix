@@ -1013,7 +1013,7 @@ async def toggle_team_lock(
         raise HTTPException(status_code=403, detail="Le verrouillage d'équipe est désactivé sur ce tournoi")
     elif lock_mode == "admin" and not user.is_admin:
         raise HTTPException(status_code=403, detail="Seul un administrateur peut verrouiller les équipes")
-    elif lock_mode == "captain":
+    elif lock_mode != "admin":  # "captain" and any other value: the captain (never anyone)
         if not _manages_team(db, team, user):
             raise HTTPException(status_code=403, detail="Seul le référent de l'équipe ou un administrateur peut verrouiller cette équipe")
             

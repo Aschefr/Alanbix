@@ -150,8 +150,9 @@ def test_a_pc_without_a_code_waits_for_the_players_agreement(client, db_session,
     assert client.post(f"/lancommander/approval/{asked['request']}", json={"approve": True}).status_code == 401
 
     _as(_player(db_session))
-    assert client.get(f"/lancommander/approval/{asked['request']}").json() == {"word": asked["word"]}
-    assert client.post(f"/lancommander/approval/{asked['request']}", json={"approve": True}).json() == {"state": "approved"}
+    # the page never shows the word: the player types the one Pilote's window shows
+    assert client.get(f"/lancommander/approval/{asked['request']}").json() == {"pending": True, "word_length": lc_router.APPROVAL_WORD_LENGTH}
+    assert client.post(f"/lancommander/approval/{asked['request']}", json={"approve": True, "word": asked["word"].lower()}).json() == {"state": "approved"}
     assert "Player1" in server.users   # their LANCommander account is open before the script comes back
     _script()
     setup = client.post("/lancommander/setup", json={"request": asked["request"]})
@@ -200,3 +201,22 @@ def test_one_address_cannot_pile_requests_up(client, db_session, server):
 def test_without_the_link_there_is_nothing_to_ask(client, db_session, server):
     _script()
     assert client.post("/lancommander/approval").status_code == 404
+
+
+def test_a_click_alone_cannot_agree_to_someone_elses_pc(client, db_session, server):
+    """Someone starts Pilote on their own PC and sends the approval link to a player: without the word on that
+    PC's screen, the player cannot agree, and a few guesses end the request."""
+    _enable(client)
+    _script()
+    asked = client.post("/lancommander/approval").json()
+    _as(_player(db_session))
+    url = f"/lancommander/approval/{asked['request']}"
+    assert client.post(url, json={"approve": True}).status_code == 400
+    wrong = "".join("A" if c != "A" else "B" for c in asked["word"])
+    for left in range(lc_router.APPROVAL_WORD_TRIES - 2, 0, -1):
+        answer = client.post(url, json={"approve": True, "word": wrong})
+        assert answer.status_code == 400 and answer.json()["detail"]["left"] == left
+    assert client.post(url, json={"approve": True, "word": wrong}).status_code == 404
+    # ended: even the right word comes too late, and the PC hears it was refused
+    assert client.post(url, json={"approve": True, "word": asked["word"]}).status_code == 404
+    assert "Player1" not in server.users

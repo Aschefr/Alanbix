@@ -66,3 +66,38 @@ def test_password_reset_closes_sockets_and_push_subscriptions(client, db_session
         assert client.post(f"/admin/users/{p1.id}/reset-password", json={"password": "new"}).status_code == 200
     close_user.assert_awaited_once_with(p1.id)
     assert db_session.query(models.PushSubscription).filter_by(user_id=p1.id).count() == 0
+
+
+# --- Cross-unit pass ------------------------------------------------------------
+
+def test_password_reset_ends_pilote_links(client, db_session):
+    from app.routers import lancommander as lc
+    p1 = db_session.query(models.User).filter_by(username="Player1").first()
+    db_session.add(models.LanCommanderPcLink(user_id=p1.id, token_hash="h"))
+    db_session.commit()
+    lc._pilote_tokens["report-x"] = p1.id
+    assert client.post(f"/admin/users/{p1.id}/reset-password", json={"password": "new"}).status_code == 200
+    assert db_session.query(models.LanCommanderPcLink).filter_by(user_id=p1.id).count() == 0
+    assert "report-x" not in lc._pilote_tokens
+
+
+def test_revoking_a_device_closes_its_sockets(client, db_session):
+    p1 = db_session.query(models.User).filter_by(username="admin").first()
+    db_session.add(models.Device(user_id=p1.id, token="dev_gone", platform="android"))
+    db_session.commit()
+    with patch("app.websockets.manager.close_user", new_callable=AsyncMock) as close_user:
+        assert client.post("/devices/revoke-token", json={"token": "dev_gone"}).status_code == 200
+    close_user.assert_awaited_once_with(p1.id)
+
+
+def test_unknown_team_lock_mode_needs_the_captain(client, db_session):
+    from app.main import app
+    t = models.Tournament(name="Cup", status="OPEN", config={"use_teams": True, "team_lock_mode": "captain_only"})
+    db_session.add(t)
+    db_session.commit()
+    team = models.TournamentTeam(tournament_id=t.id, name="T", created_by=1, captain_id=1)
+    db_session.add(team)
+    db_session.commit()
+    p5 = db_session.query(models.User).filter_by(username="Player5").first()
+    app.dependency_overrides[auth.get_current_user] = lambda: p5
+    assert client.put(f"/tournaments/{t.id}/teams/{team.id}/lock", json={"is_locked": True}).status_code == 403
