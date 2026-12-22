@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.57.3] - 2026-12-22
 
 ### 🔒 Security
 - **AI conversations are private again**: any signed-in player could read, write in, edit or delete another player's conversation with the assistant through its number, and the text exchanged during an organiser takeover was sent live to every connected player. A conversation, its messages and its live updates now reach only its player and the organisers.
