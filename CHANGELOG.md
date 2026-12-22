@@ -5,6 +5,7 @@
 ### 🔒 Security
 - **A password reset also ends Pilote's links**: PCs set up by Pilote kept their link and report tokens after an admin reset the player's password. They now have to be set up again.
 - **Revoking a device closes its live connection**: a revoked companion device kept receiving the player's private events until it disconnected.
+- **Pilote approval needs the word typed**: the approval page no longer shows Pilote's word. The player types the word shown in Pilote's window, so an approval link sent by someone else, from a PC they started Pilote on, can no longer link their PC to the player's account with one click. Five wrong words refuse the request.
 - **Team locking follows the captain rule for every mode**: a tournament whose lock setting was not one of the three known values (such as `captain_only`) let any player lock or unlock any team.
 
 ### 🐛 Fixes
