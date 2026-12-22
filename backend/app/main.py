@@ -594,6 +594,19 @@ async def watch_proxies(request, call_next):
     return await call_next(request)
 
 @app.middleware("http")
+async def uploaded_files_stay_files(request, call_next):
+    # Files under /data come from players: the browser keeps the announced type
+    # (nosniff), and a page stored there before 1.57.4 (avatar named .html) runs
+    # sandboxed, without access to the app or its session
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/data/"):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if path.startswith(("/data/avatars/", "/data/chat_images/", "/data/game_images/")):
+            response.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+    return response
+
+@app.middleware("http")
 async def spa_page_navigation(request, call_next):
     if (request.method == "GET"
             and request.url.path.rstrip("/") in SPA_PAGES_SHARING_API_PATH

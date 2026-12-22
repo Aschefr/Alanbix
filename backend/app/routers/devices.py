@@ -8,6 +8,7 @@ from .. import models, auth, database
 from ..clock import utcnow
 
 router = APIRouter(prefix="/devices", tags=["Devices"])
+MAX_DEVICES = 10
 
 
 class DeviceRegisterRequest(BaseModel):
@@ -51,6 +52,12 @@ async def register_device(
         last_seen=utcnow()
     )
     db.add(device)
+    db.flush()
+    # At most MAX_DEVICES per player: the least recently used ones go
+    stale = (db.query(models.Device).filter(models.Device.user_id == user.id)
+             .order_by(models.Device.last_seen.desc(), models.Device.id.desc()).offset(MAX_DEVICES).all())
+    for old in stale:
+        db.delete(old)
     db.commit()
     db.refresh(device)
 

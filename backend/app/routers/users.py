@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, UploadFi
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from datetime import timedelta
 import os
 from .. import models, schemas, auth, database
 from ..websockets import manager as ws_manager
@@ -12,6 +11,30 @@ router = APIRouter(tags=["Users"])
 
 # --- Rate-limiting for check-username (anti-spam) ---
 import time as _time
+from ..clock import utcnow
+
+
+AVATAR_FORMATS = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp", "GIF": "gif"}
+
+
+def avatar_extension(content: bytes):
+    """File extension for an avatar picture, from its real format; None if it is not one."""
+    from io import BytesIO
+    from PIL import Image
+    try:
+        with Image.open(BytesIO(content)) as img:
+            img.verify()
+            return AVATAR_FORMATS.get(img.format)
+    except Exception:
+        return None
+
+
+def set_team(user: models.User, team_name):
+    """Change a player's team. The team chat shows them only what is written after
+    they join (team_joined_at), since anyone can type an existing team's name."""
+    if team_name != user.team_name:
+        user.team_name = team_name
+        user.team_joined_at = utcnow()
 _check_username_last_call: dict[str, float] = {}
 _CHECK_USERNAME_COOLDOWN = 0.2  # 200ms
 
@@ -108,20 +131,12 @@ async def login_for_access_token(request: Request, form_data: OAuth2PasswordRequ
             headers={"WWW-Authenticate": "Bearer"},
         )
     _login_failures.pop((client_ip, form_data.username), None)
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = auth.create_access_token(
-        data={"sub": user.username}, expires_delta=access_token_expires
-    )
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": auth.session_token(user), "token_type": "bearer"}
 
 @router.post("/token/refresh")
 async def refresh_access_token(current_user: models.User = Depends(auth.get_current_user)):
     """A fresh session for a player still using the app, so only inactivity logs out."""
-    access_token = auth.create_access_token(
-        data={"sub": current_user.username},
-        expires_delta=timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES),
-    )
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": auth.session_token(current_user), "token_type": "bearer"}
 
 @router.get("/me", response_model=schemas.User)
 async def read_users_me(current_user: models.User = Depends(auth.get_current_user)):
@@ -212,8 +227,14 @@ def _user_owned_files(db: Session, user: models.User, data_dir: str):
 @router.put("/me/profile")
 async def update_profile(data: dict, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     if "team_name" in data:
-        user.team_name = data["team_name"]
+        team_name = data["team_name"]
+        if team_name is not None and not isinstance(team_name, str):
+            raise HTTPException(status_code=400, detail="Nom d'équipe invalide")
+        team_name = (team_name or "").strip()[:50] or None
+        set_team(user, team_name)
     if "avatar_shape" in data:
+        if data["avatar_shape"] not in ("circle", "rounded", "square"):
+            raise HTTPException(status_code=400, detail="Forme d'avatar invalide")
         user.avatar_shape = data["avatar_shape"]
     db.commit()
     db.refresh(user)
@@ -361,7 +382,7 @@ async def admin_update_user(user_id: int, data: dict, db: Session = Depends(data
             raise HTTPException(status_code=400, detail="Username already taken")
         target.username = data["username"].strip()
     if "team_name" in data:
-        target.team_name = data["team_name"].strip() if data["team_name"] else None
+        set_team(target, data["team_name"].strip() if data["team_name"] else None)
     if "seat_id" in data:
         seat_id = data["seat_id"].strip() if data["seat_id"] else None
         if seat_id and seat_id != target.seat_id:
@@ -394,6 +415,9 @@ def admin_reset_password(user_id: int, data: dict, db: Session = Depends(databas
         raise HTTPException(status_code=404, detail="User not found")
     new_password = data.get("password", "lan2025")
     target.hashed_password = auth.get_password_hash(new_password)
+    # The reset locks out whoever held the old password: open sessions and companion devices end
+    target.token_version = (target.token_version or 0) + 1
+    db.query(models.Device).filter(models.Device.user_id == target.id).delete()
     db.commit()
     return {"status": "password_reset", "username": target.username}
 
@@ -548,6 +572,7 @@ async def admin_create_user(data: dict, db: Session = Depends(database.get_db), 
         username=username,
         hashed_password=auth.get_password_hash(password),
         team_name=team_name,
+        team_joined_at=utcnow() if team_name else None,
         is_admin=False
     )
     db.add(new_user)
@@ -771,11 +796,12 @@ async def upload_my_avatar(
             raise HTTPException(status_code=400, detail="L'image est trop grande (max 10 Mo)")
     await file.seek(0)
 
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Le fichier doit être une image")
-
-    ext = file.filename.split(".")[-1] if "." in file.filename else "png"
-    ext = "".join(c for c in ext if c.isalnum())[:5]
+    # The file is served from /data/avatars with a type taken from its extension, so
+    # the extension comes from the real image format, never from the client's name
+    content = await file.read()
+    ext = avatar_extension(content)
+    if not ext:
+        raise HTTPException(status_code=400, detail="Le fichier doit être une image (PNG, JPG, WEBP ou GIF)")
 
     DATA_DIR = os.path.dirname(os.getenv("DATABASE_PATH", "/app/data/alanbix.db"))
     avatars_dir = os.path.join(DATA_DIR, "avatars")
@@ -793,7 +819,6 @@ async def upload_my_avatar(
     filename = f"{user.id}_avatar.{ext}"
     filepath = os.path.join(avatars_dir, filename)
     with open(filepath, "wb") as f:
-        content = await file.read()
         f.write(content)
 
     import time

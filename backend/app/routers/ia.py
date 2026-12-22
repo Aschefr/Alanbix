@@ -462,9 +462,11 @@ ALLOWED_MIME = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 async def upload_image(conversation_id: int = Form(...), file: UploadFile = File(...), db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     """Upload an image for a chat message. Returns the relative path."""
     conversation_for(db, conversation_id, user)
+    if user.ia_blocked:
+        raise HTTPException(403, detail="Votre accès à l'IA a été suspendu par un administrateur.")
     if file.content_type not in ALLOWED_MIME:
         raise HTTPException(400, detail="Type de fichier non supporté. JPEG, PNG, GIF, WebP uniquement.")
-    data = await file.read()
+    data = await file.read(MAX_IMAGE_SIZE + 1)  # never more than the limit in memory
     if len(data) > MAX_IMAGE_SIZE:
         raise HTTPException(400, detail="Image trop volumineuse (max 8 Mo).")
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else "jpg"
@@ -535,6 +537,8 @@ class CompressRequest(BaseModel):
 @router.post("/compress/{conv_id}")
 async def compress_context(conv_id: int, req: CompressRequest, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     conv = conversation_for(db, conv_id, user)
+    if user.ia_blocked:
+        raise HTTPException(403, detail="Votre accès à l'IA a été suspendu par un administrateur.")
         
     history = db.query(models.ChatMessage).filter(models.ChatMessage.conversation_id == conv_id).order_by(models.ChatMessage.timestamp.asc()).all()
 
@@ -725,6 +729,8 @@ def rename_conversation(conv_id: int, body: RenameRequest, db: Session = Depends
 @router.post("/conversations/{conv_id}/suggest-title")
 async def suggest_title(conv_id: int, db: Session = Depends(database.get_db), user: models.User = Depends(auth.get_current_user)):
     """Fire-and-forget title suggestion via the IA queue. Returns immediately; result pushed via WebSocket."""
+    if user.ia_blocked:
+        raise HTTPException(403, detail="Votre accès à l'IA a été suspendu par un administrateur.")
     conv = db.query(models.Conversation).filter(
         models.Conversation.id == conv_id,
         models.Conversation.user_id == user.id
@@ -756,6 +762,11 @@ async def suggest_title(conv_id: int, db: Session = Depends(database.get_db), us
         model = instance["model"]
 
     from ..ia_queue import queue_manager, QueueEntry
+    # A title job runs before players' chats and outside the 1-per-user limit,
+    # so each player gets at most one waiting or running at a time
+    title_jobs = list(queue_manager._pending.values()) + list(queue_manager._active.values())
+    if any(e.task_type == "title_suggestion" and (e.payload or {}).get("user_id") == user.id for e in title_jobs):
+        return {"status": "pending"}
     import time
     entry = QueueEntry(
         priority=5,           # between admin (0) and player (10) — doesn't block chat

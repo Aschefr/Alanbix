@@ -12,6 +12,8 @@ class User(Base):
     is_admin = Column(Boolean, default=False)
     seat_id = Column(String, nullable=True) # Mapping Poste 2D
     team_name = Column(String, nullable=True) # Nom d'équipe
+    team_joined_at = Column(DateTime, nullable=True) # When team_name last changed: team chat history starts there
+    token_version = Column(Integer, default=0) # Bumped on password reset: older sessions stop working
     ia_blocked = Column(Boolean, default=False) # Admin can block user from AI chat
     points = Column(Float, default=0) # Accumulated tournament points
     avatar_url = Column(String, nullable=True) # URL / path of user avatar
