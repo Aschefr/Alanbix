@@ -1096,21 +1096,21 @@ class IAQueueManager:
         try:
             suggestion, status = await self._request_title(ollama_host, model, excerpt, payload.get("num_ctx"))
             if suggestion:
-                await ws_manager.broadcast({
+                await ws_manager.send_to_user(user_id, {
                     "type": "title_suggestion_ready",
                     "conversation_id": conv_id,
                     "user_id": user_id,
                     "suggestion": suggestion
                 })
                 return
-            await ws_manager.broadcast({
+            await ws_manager.send_to_user(user_id, {
                 "type": "title_suggestion_ready",
                 "conversation_id": conv_id,
                 "user_id": user_id,
                 "error": f"HTTP {status}"
             })
         except Exception as e:
-            await ws_manager.broadcast({
+            await ws_manager.send_to_user(user_id, {
                 "type": "title_suggestion_ready",
                 "conversation_id": conv_id,
                 "user_id": user_id,
@@ -1135,7 +1135,7 @@ class IAQueueManager:
                     if c and _is_default_title(c.title):
                         c.title = title_text
                         db.commit()
-                        await ws_manager.broadcast({
+                        await ws_manager.send_to_user(c.user_id, {
                             "type": "conv_title_updated",
                             "conversation_id": conv_id,
                             "title": title_text,

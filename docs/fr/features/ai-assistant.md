@@ -79,6 +79,7 @@ Les GPU locaux (sur lesquels tourne Ollama) ne peuvent traiter qu'un nombre rest
 Si un joueur discute avec l'IA et que celle-ci commence à s'embrouiller, l'administrateur peut ouvrir cette conversation depuis **Administration › Conversations IA** et cliquer sur **Prendre la main**. **Rendre la main à l'IA** la lui redonne.
 * L'admin **répond lui-même** à la place de l'IA.
 * Côté joueur, le message apparaît dans la conversation, signalé comme venant d'un administrateur, pour un support humain immédiat.
+* Une conversation n'est visible que par son joueur et par les administrateurs, y compris les messages échangés pendant la prise de main. Une image jointe ne peut venir que de cette conversation.
 
 ![AI Takeover](../../../screenshots/fr/admin_conversations.png)
 
