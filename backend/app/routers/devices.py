@@ -106,6 +106,9 @@ async def revoke_device(
 
     db.delete(device)
     db.commit()
+    # Its open sockets stop receiving private events (other tabs reconnect with their own session)
+    from ..websockets import manager as ws_manager
+    await ws_manager.close_user(user.id)
     return {"status": "revoked", "id": device_id}
 
 
@@ -123,5 +126,7 @@ async def revoke_device_by_token(
             models.Device.user_id == user.id
         ).delete()
         db.commit()
+        from ..websockets import manager as ws_manager
+        await ws_manager.close_user(user.id)
     return {"status": "ok"}
 
