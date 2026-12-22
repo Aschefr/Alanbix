@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### 🔒 Security
-Found by a security audit of the server (routes and modules); each fix comes with a test where one player tries to reach what belongs to another.
+Found by a security audit of the server (routes and modules) and of the interface; each fix comes with a test where one player tries to reach what belongs to another.
 - **Private and team messages could be read through a reply**: a reply named its quoted message by number without any check, so a player could read the start of any private or team message. A reply now only quotes a message of the same conversation, and older replies to another conversation no longer show it.
 - **Team chat history stays with the team**: anyone can type an existing team name in their profile, which opened that team's whole chat history. A player who joins a team now only sees the messages written after they joined.
 - **An avatar can no longer be a web page**: the avatar kept the file name sent by the browser, so a page stored as `.html` ran inside Alanbix and could take over the account of anyone who opened it, organisers included. The file type now comes from the image itself, and files under `/data` are never run as pages (`nosniff`, sandboxed), including ones stored before this version.
@@ -17,6 +17,7 @@ Found by a security audit of the server (routes and modules); each fix comes wit
 - **The assistant no longer sends "Message from the organiser" for a player**: when a player asked Alanbix to notify someone, the notification read as coming from the organisers. It now carries the player's name; only organisers send organiser messages.
 - **Signing out reaches open tabs**: after a password reset or an account deletion, open tabs kept receiving the player's private events and the browser kept getting push notifications. They are now closed and the push subscriptions removed.
 - **Network tools no longer pause the server**: ping, traceroute and DNS lookups asked through the assistant ran on the server's main loop and paused every other request while they ran.
+- **Player text can no longer run code in other players' pages (XSS)**: a link with a quote in the public, private or team chat, a team name in the player card, a seat name on the room plan, and markdown in the AI chat or in the conversations organisers read could carry script that ran in the reader's page, with their session (an organiser's included). Player text is now always escaped, and AI and conversation markdown shows raw HTML as text and drops unsafe links (`javascript:`).
 
 ## [1.57.3] - 2026-12-22
 

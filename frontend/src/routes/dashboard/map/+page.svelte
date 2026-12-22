@@ -1,6 +1,7 @@
 <script>
 	import Icon from '$lib/components/Icon.svelte';
 	import { t } from '$lib/i18nStore';
+	import { escapeHtml } from '$lib/markdown';
 	import { get } from 'svelte/store';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { api } from '$lib/api';
@@ -1192,7 +1193,7 @@
 				{#if editMode}
 					{$t('map_edit_instructions')}
 				{:else if selectedSeat}
-					{@html $t('map_seat_info', { seat: selectedSeat })} 
+					{@html $t('map_seat_info', { seat: escapeHtml(selectedSeat) })} 
 					<button class="btn-link" on:click={releaseSeat}>{$t('map_seat_free')}</button>
 				{:else}
 					{seatingLocked && !user?.is_admin ? $t('map_instructions_view_locked') : $t('map_instructions_view_click') + ' ' + $t('map_instructions_view_pan')}

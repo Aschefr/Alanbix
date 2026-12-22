@@ -15,17 +15,14 @@
 	import CallOrganizer from '$lib/components/CallOrganizer.svelte';
 	import { serverDate } from '$lib/serverDate';
 	import AlanbixFace from '$lib/components/AlanbixFace.svelte';
-	import { marked } from 'marked';
+	import { renderUntrustedMarkdown } from '$lib/markdown';
 	import { wsMessageStore } from '$lib/ws';
 	import { API_URL } from '$lib/config';
 	import { aiUnreadCount } from '$lib/pmStore';
 
-	// Configure marked for safe rendering
-	marked.setOptions({ breaks: true, gfm: true });
-
+	// The AI repeats what players write: raw HTML and unsafe links never run
 	function parseMd(text) {
-		if (!text) return '';
-		return marked.parse(text);
+		return renderUntrustedMarkdown(text);
 	}
 	/**
 	 * Format a message timestamp for display.
