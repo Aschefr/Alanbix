@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.57.3] - 2026-12-22
+
+### 🔒 Security
+- **AI conversations are private again**: any signed-in player could read, write in, edit or delete another player's conversation with the assistant through its number, and the text exchanged during an organiser takeover was sent live to every connected player. A conversation, its messages and its live updates now reach only its player and the organisers.
+- **A chat picture can no longer point at a server file**: the picture attached to an assistant message was a path sent by the browser and read as is, so a player could have the database, the secret key or another player's picture sent to the AI server. Only a picture uploaded to the same conversation is accepted now, and older messages with any other path no longer send it.
+
 ## [1.57.2] - 2026-12-21
 
 ### 🐛 Fixes
