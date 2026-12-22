@@ -123,4 +123,17 @@ Choix d'architecture à respecter :
 
 ---
 
+## 10. Sécurité : règles pour toute nouvelle fonction
+
+**Alanbix est souvent exposé sur Internet avec l'inscription ouverte : n'importe qui peut avoir un compte joueur.** Les failles corrigées en 1.57.1 et 1.57.3 venaient toutes de l'oubli d'une de ces règles.
+
+- **Ne jamais croire le client.** Un identifiant (conversation, message, tournoi, joueur), un chemin de fichier, un rôle ou un score envoyé par le navigateur peut être modifié. Le serveur décide à partir du compte connecté (`user` de `auth.get_current_user`), jamais d'un champ de la requête.
+- **Vérifier le droit sur l'objet, pas seulement la connexion.** Toute route qui lit, modifie ou supprime un objet par son id vérifie que le compte connecté en est le propriétaire (ou un administrateur quand c'est voulu). Cette vérification vit dans une seule fonction partagée (exemple : `conversation_for` dans `app/ia_access.py`), jamais recopiée à la main dans chaque route. Une route sans cette vérification répond 404, pas 403, pour ne pas révéler qu'un objet existe.
+- **Chemins de fichiers.** Un chemin reçu du client n'est jamais joint tel quel. On ne garde qu'un nom de fichier attendu (format fixe), dans le dossier attendu, et on vérifie le chemin réel (`os.path.realpath`) avant de lire. Le contrôle vaut à l'enregistrement et à la lecture, car la base peut contenir d'anciennes valeurs.
+- **N'envoyer que le nécessaire.** Un événement WebSocket qui contient un texte privé part au seul destinataire et aux administrateurs (`send_to_user`, `send_to_users`), jamais à tous (`broadcast`). `broadcast` est réservé aux événements sans contenu privé (« quelque chose a changé, rechargez »). Les fichiers servis sous `/data` restent limités aux dossiers publics de `main.py`.
+- **Tester le tricheur.** Toute fonction qui touche des données personnelles a un test avec deux comptes, où l'un essaie de lire, modifier ou supprimer ce qui appartient à l'autre, et ce test doit échouer sur le code sans la vérification. Le cas normal seul ne suffit pas.
+- **Administrateur.** Une action réservée aux organisateurs utilise `auth.get_current_admin` (ou la dépendance du routeur), jamais un test fait côté interface.
+
+---
+
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
