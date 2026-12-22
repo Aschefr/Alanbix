@@ -2,6 +2,7 @@ from sqlalchemy import BigInteger, Column, Integer, Float, String, Boolean, Fore
 from sqlalchemy.orm import relationship
 from .database import Base
 import datetime
+import secrets
 from .clock import utcnow
 
 class User(Base):
@@ -13,7 +14,9 @@ class User(Base):
     seat_id = Column(String, nullable=True) # Mapping Poste 2D
     team_name = Column(String, nullable=True) # Nom d'équipe
     team_joined_at = Column(DateTime, nullable=True) # When team_name last changed: team chat history starts there
-    token_version = Column(Integer, default=0) # Bumped on password reset: older sessions stop working
+    # Random for each new account (SQLite can give a deleted account's id and name to a new one,
+    # and a session must not open it); bumped on password reset so older sessions stop working
+    token_version = Column(Integer, default=lambda: secrets.randbelow(2**31 - 1) + 1)
     ia_blocked = Column(Boolean, default=False) # Admin can block user from AI chat
     points = Column(Float, default=0) # Accumulated tournament points
     avatar_url = Column(String, nullable=True) # URL / path of user avatar
