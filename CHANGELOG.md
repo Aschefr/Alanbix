@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.57.5] - 2026-12-22
 
 ### 🔒 Security
 - **A password reset also ends Pilote's links**: PCs set up by Pilote kept their link and report tokens after an admin reset the player's password. They now have to be set up again.
