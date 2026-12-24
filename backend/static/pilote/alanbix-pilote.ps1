@@ -119,6 +119,7 @@ if ($NetworkTask) {
             $ipif = Get-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4
             Write-State ([ordered]@{
                 Date = (Get-Date).ToString('s'); Adapter = $lan.Name; Index = $idx; Guid = "$($lan.InterfaceGuid)"; Dhcp = "$($ipif.Dhcp)"
+                AutomaticMetric = "$($ipif.AutomaticMetric)"; Metric = [int]$ipif.InterfaceMetric
                 Addresses = @(Get-NetIPAddress -InterfaceIndex $idx -AddressFamily IPv4 -ErrorAction SilentlyContinue |
                               Where-Object { $_.PrefixOrigin -eq 'Manual' } | ForEach-Object { @{ IP = $_.IPAddress; Prefix = $_.PrefixLength } })
                 Gateway = @(Get-NetRoute -InterfaceIndex $idx -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | ForEach-Object NextHop)
@@ -145,6 +146,8 @@ if ($NetworkTask) {
             }
         }
         Invoke-System ($T.log_dns -f $lan.Name) { Set-DnsClientServerAddress -InterfaceIndex $idx -ResetServerAddresses }
+        # A game's search for matches leaves by the card with the lowest metric: the LAN's card, not a virtual one
+        Invoke-System ($T.log_metric -f $lan.Name) { Set-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4 -InterfaceMetric 1 }
         # NetBIOS gets in the way of games finding matches by broadcast
         Invoke-System ($T.log_netbios -f $lan.Name) {
             $key = "$netbt\Interfaces\Tcpip_$($lan.InterfaceGuid)"
@@ -181,6 +184,9 @@ if ($NetworkTask) {
                 Add-ToState 'DisabledBlockRules' $blocking
             }
         }
+        # Now, and not only with the games' firewall rules: installing them takes long, and a closed window or a
+        # restart must not leave the virtual cards to come back
+        if (@($Request.disable | Where-Object { $_ -and $_ -ne $lan.Name }).Count) { Install-GamesWatch @() -Cards }
     }
 
     # Lets the launcher and the installed games in. Reads the existing rules in two global reads
@@ -223,17 +229,18 @@ if ($NetworkTask) {
     # A game installed later from the launcher would make Windows ask at its first start. A scheduled task,
     # run by the system every minute, gives each new program of the games folders its rule: the firewall
     # knows programs, not folders. The cleaning after the LAN removes it.
-    function Install-GamesWatch([string[]]$Folders) {
+    function Install-GamesWatch([string[]]$Folders, [switch]$Cards) {
         $folders = @($Folders | Where-Object { $_ })
-        if (-not $folders.Count) { return }
-        Invoke-System ($T.log_watch_on -f ($folders -join ', ')) {
+        if (-not $folders.Count -and -not $Cards) { return }
+        $what = if ($folders.Count) { $T.log_watch_on -f ($folders -join ', ') } else { $T.log_watch_cards }
+        Invoke-System $what {
             Protect-StateDir
             $watchFile = Join-Path $stateDir 'firewall-watch.ps1'
             Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue   # never a file someone else put there
             Set-Content -LiteralPath $watchFile -Value $WatchScript -Encoding UTF8
             @{ folders = $folders } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stateDir 'firewall-watch.json') -Encoding UTF8
             # the programs just let through are known to it: it only adds the ones that come later
-            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | ForEach-Object { "P|$_" }))
+            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | Where-Object { $_ } | ForEach-Object { "P|$_" }))
             $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchFile`""
             $triggers = @((New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)), (New-ScheduledTaskTrigger -AtStartup))
             $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -RunLevel Highest
@@ -260,6 +267,12 @@ if ($NetworkTask) {
                 }
             }
         }
+        if ($lan -and $state.AutomaticMetric) {   # absent from a state saved by an older Pilote
+            Invoke-System ($T.log_metric_back -f $state.Adapter) {
+                if ($state.AutomaticMetric -eq 'Enabled') { Set-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4 -AutomaticMetric Enabled }
+                else { Set-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4 -InterfaceMetric ([int]$state.Metric) }
+            }
+        }
         $dns = @($state.StaticDns | Where-Object { $_ })
         if ($lan -and $dns.Count) { Invoke-System ($T.log_dns_back -f ($dns -join ', ')) { Set-DnsClientServerAddress -InterfaceIndex $idx -ServerAddresses $dns } }
         if ($lan -and $state.Category -eq 'Public') {
@@ -273,15 +286,15 @@ if ($NetworkTask) {
         if ($null -ne $state.EnableLMHOSTS) {
             Invoke-System ($T.log_lmhosts_back -f $state.EnableLMHOSTS) { Set-ItemProperty -Path $netbt -Name EnableLMHOSTS -Value ([int]$state.EnableLMHOSTS) -Type DWord }
         }
+        if ($Simulation -or (Get-ScheduledTask -TaskName $WatchTask -ErrorAction SilentlyContinue)) {
+            Invoke-System $T.log_watch_off { Stop-ScheduledTask -TaskName $WatchTask -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $WatchTask -Confirm:$false }
+        }
         foreach ($name in @($state.DisabledAdapters)) {
             if ($name) { Invoke-System ($T.log_adapter_on -f $name) { Enable-NetAdapter -Name $name -Confirm:$false -ErrorAction SilentlyContinue } }
         }
         Invoke-System ($T.log_fw_removed -f $FirewallGroup) { Get-NetFirewallRule -Group $FirewallGroup -ErrorAction SilentlyContinue | Remove-NetFirewallRule }
         foreach ($name in @($state.DisabledBlockRules)) {
             if ($name) { Invoke-System ($T.log_fw_block_back -f $name) { Enable-NetFirewallRule -Name $name -ErrorAction SilentlyContinue } }
-        }
-        if ($Simulation -or (Get-ScheduledTask -TaskName $WatchTask -ErrorAction SilentlyContinue)) {
-            Invoke-System $T.log_watch_off { Unregister-ScheduledTask -TaskName $WatchTask -Confirm:$false }
         }
         Invoke-System $T.log_state_removed {
             Remove-Item -LiteralPath $stateFile -Force
@@ -527,7 +540,8 @@ $Work = {
             $static = (Get-NetIPAddress -InterfaceIndex $lan.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object IPAddress) -join ', '
         }
         @{ Skip = $false; LanIndex = $lan.ifIndex; LanName = "$($lan.Name) ($($lan.InterfaceDescription))"; Static = $static
-           Others = @($others | ForEach-Object { @{ Name = $_.Name; Label = "$($_.Name) ($($_.InterfaceDescription))" } }) }
+           Others = @($others | ForEach-Object { @{ Name = $_.Name; Label = "$($_.Name) ($($_.InterfaceDescription))"
+                                                   Virtual = "$($_.InterfaceDescription)" -match 'Hyper-V|VirtualBox|VMware|Hamachi|Radmin|ZeroTier|Tailscale|WireGuard|Wintun|OpenVPN|TAP-|VPN|Tunnel' } }) }
     }
     function Start-NetworkPart {
         $S.NetworkDir = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
@@ -1613,13 +1627,16 @@ function Update-Window {
         $plan = $S.NetworkPlan
         $lines = @($T.net_plan_card -f $plan.LanName)
         if ($plan.Static) { $lines += $T.net_plan_dhcp -f $plan.Static }
+        $lines += $T.net_plan_metric
         $lines += $T.net_plan_other
         $lines += $T.net_plan_share
         $UI.NetLines.Text = ($lines | ForEach-Object { [char]0x2022 + ' ' + $_ }) -join "`n"
         # One box per other card, ticked: the player unticks the ones to keep (a second screen's dock, a VPN for work)
         $UI.NetCards.Children.Clear()
         foreach ($card in @($plan.Others)) {
-            $label = New-Object Windows.Controls.TextBlock; $label.Text = $card.Label; $label.TextWrapping = 'Wrap'
+            $label = New-Object Windows.Controls.TextBlock; $label.TextWrapping = 'Wrap'
+            # a virtual card left on makes some games give the other players an address they cannot reach
+            $label.Text = if ($card.Virtual) { "$($card.Label) - $($T.net_card_virtual)" } else { $card.Label }
             $box = New-Object Windows.Controls.CheckBox; $box.Style = $Window.FindResource('Chk')
             $box.Content = $label; $box.Tag = $card.Name; $box.IsChecked = $card.Name -notin $S.NetworkKeep
             [void]$UI.NetCards.Children.Add($box)
