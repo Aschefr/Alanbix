@@ -13,12 +13,12 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $config = Get-Content -LiteralPath (Join-Path $dir 'firewall-watch.json') -Raw | ConvertFrom-Json
 $knownFile = Join-Path $dir 'firewall-known.txt'
 
-# A virtual card (Hyper-V, WSL, VirtualBox, VMware) makes some games give the other players an address they
+# A virtual card (Hyper-V, WSL, VirtualBox, VMware, a VPN) makes some games give the other players an address they
 # cannot reach, and Windows brings some of them back at each start: those the player agreed to have switched
 # off for the LAN are switched off again. The other cards are left as they are.
 $cut = @((Get-Content -LiteralPath (Join-Path $dir 'network-state.json') -Raw | ConvertFrom-Json).DisabledAdapters | Where-Object { $_ })
 if ($cut.Count) {
-    Get-NetAdapter | Where-Object { $_.Name -in $cut -and $_.Status -ne 'Disabled' -and $_.InterfaceDescription -match 'Hyper-V|VirtualBox|VMware' } |
+    Get-NetAdapter | Where-Object { $_.Name -in $cut -and $_.Status -ne 'Disabled' -and $_.InterfaceDescription -match 'Hyper-V|VirtualBox|VMware|Hamachi|Radmin|ZeroTier|Tailscale|WireGuard|Wintun|OpenVPN|TAP-|VPN|Tunnel' } |
         ForEach-Object { Disable-NetAdapter -Name $_.Name -Confirm:$false }
 }
 

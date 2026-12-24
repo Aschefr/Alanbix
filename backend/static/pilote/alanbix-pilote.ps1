@@ -184,6 +184,9 @@ if ($NetworkTask) {
                 Add-ToState 'DisabledBlockRules' $blocking
             }
         }
+        # Now, and not only with the games' firewall rules: installing them takes long, and a closed window or a
+        # restart must not leave the virtual cards to come back
+        if (@($Request.disable | Where-Object { $_ -and $_ -ne $lan.Name }).Count) { Install-GamesWatch @() -Cards }
     }
 
     # Lets the launcher and the installed games in. Reads the existing rules in two global reads
@@ -226,17 +229,18 @@ if ($NetworkTask) {
     # A game installed later from the launcher would make Windows ask at its first start. A scheduled task,
     # run by the system every minute, gives each new program of the games folders its rule: the firewall
     # knows programs, not folders. The cleaning after the LAN removes it.
-    function Install-GamesWatch([string[]]$Folders) {
+    function Install-GamesWatch([string[]]$Folders, [switch]$Cards) {
         $folders = @($Folders | Where-Object { $_ })
-        if (-not $folders.Count) { return }
-        Invoke-System ($T.log_watch_on -f ($folders -join ', ')) {
+        if (-not $folders.Count -and -not $Cards) { return }
+        $what = if ($folders.Count) { $T.log_watch_on -f ($folders -join ', ') } else { $T.log_watch_cards }
+        Invoke-System $what {
             Protect-StateDir
             $watchFile = Join-Path $stateDir 'firewall-watch.ps1'
             Remove-Item -Path (Join-Path $stateDir 'firewall-*') -Force -ErrorAction SilentlyContinue   # never a file someone else put there
             Set-Content -LiteralPath $watchFile -Value $WatchScript -Encoding UTF8
             @{ folders = $folders } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stateDir 'firewall-watch.json') -Encoding UTF8
             # the programs just let through are known to it: it only adds the ones that come later
-            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | ForEach-Object { "P|$_" }))
+            [IO.File]::WriteAllLines((Join-Path $stateDir 'firewall-known.txt'), [string[]]@($script:Allowed | Where-Object { $_ } | ForEach-Object { "P|$_" }))
             $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchFile`""
             $triggers = @((New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)), (New-ScheduledTaskTrigger -AtStartup))
             $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -RunLevel Highest
@@ -537,7 +541,7 @@ $Work = {
         }
         @{ Skip = $false; LanIndex = $lan.ifIndex; LanName = "$($lan.Name) ($($lan.InterfaceDescription))"; Static = $static
            Others = @($others | ForEach-Object { @{ Name = $_.Name; Label = "$($_.Name) ($($_.InterfaceDescription))"
-                                                   Virtual = "$($_.InterfaceDescription)" -match 'Hyper-V|VirtualBox|VMware' } }) }
+                                                   Virtual = "$($_.InterfaceDescription)" -match 'Hyper-V|VirtualBox|VMware|Hamachi|Radmin|ZeroTier|Tailscale|WireGuard|Wintun|OpenVPN|TAP-|VPN|Tunnel' } }) }
     }
     function Start-NetworkPart {
         $S.NetworkDir = Join-Path $env:TEMP ('AlanbixPilote-' + [guid]::NewGuid().ToString('N'))
