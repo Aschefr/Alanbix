@@ -33,6 +33,8 @@ class Relay:
         self.keep = False          # sharing ticked: keep a copy of each game for the LAN
         self.share_url = None      # where this PC serves its copies, None when it does not
         self.current = ''          # where the game being installed comes from: a player's name, or '' (the server)
+        self.from_file = False     # it comes from a zip the player already had on this PC
+        self.files = {}            # game: (path, sha256, installed size) of the player's own zips, already checked
         self.sent = 0              # copies sent to other PCs since the window opened
         self.sending = 0
         self.error = ''
@@ -47,6 +49,11 @@ class Relay:
 
     def call(self, path, body):
         return http_json(ALANBIX_URL.rstrip('/') + '/lancommander/share' + path, dict(body, token=self.token), timeout=15) or {}
+
+    def use_file(self, game, path, sha256, installed):
+        """A zip of the player's, already checked against the server's hash: the launcher's next download of that
+        game comes from it. Once only: a launcher that tries again gets the game from the LAN, as without it."""
+        self.files[game.lower()] = (path, sha256.lower(), installed)
 
     # ------------------------------------------------------------------ the copies on this PC
     def games(self):
@@ -280,6 +287,16 @@ class ToLauncher(http.server.BaseHTTPRequestHandler):
             shutil.copyfileobj(answer, self.wfile, 1 << 20)
 
     def game_download(self, game):
+        own = RELAY.files.pop(game, None)
+        if own:
+            path, expected, installed = own
+            try:
+                size, file = os.path.getsize(path), open(path, 'rb')
+            except OSError as error:   # gone since: the server
+                RELAY.error = str(error)
+            else:
+                RELAY.from_file, RELAY.current = True, ''
+                return self.receive(file, game, None, None, expected, size, installed)
         answer, transfer, peer, src = None, None, None, {}
         for _ in range(3):
             try:
@@ -338,7 +355,7 @@ class ToLauncher(http.server.BaseHTTPRequestHandler):
 
         part = os.path.join(RELAY.cache, '%s.%d.part' % (game, time.time_ns()))   # its own file: the launcher may retry meanwhile
         digest, got, ok, reason = hashlib.sha256(), 0, False, ''
-        hold = RELAY.HOLD if peer and expected else 0   # from a PC, the last mega-byte waits for the hash
+        hold = RELAY.HOLD if (peer or RELAY.from_file) and expected else 0   # from a PC or a file: the end waits for the hash
         out = open(part, 'wb') if keep else None
         try:
             self.send_response(200)
@@ -387,7 +404,7 @@ class ToLauncher(http.server.BaseHTTPRequestHandler):
             answer.close()
         if not ok:
             self.close_connection = True   # the launcher sees a cut archive and tries again
-        RELAY.current = ''
+        RELAY.current, RELAY.from_file = '', False
         if transfer:
             try:
                 RELAY.call('/done', {'transfer': transfer, 'ok': ok, 'reason': reason})

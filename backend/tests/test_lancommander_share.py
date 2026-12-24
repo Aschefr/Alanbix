@@ -218,3 +218,14 @@ def test_a_lan_address_only(client, db_session, server):
     tokens = _lan(client, db_session, server, ("Player1",))
     client.post("/lancommander/share/state", json={"token": tokens["Player1"], "url": "http://evil.example:80/x"})
     assert share._online == {}
+
+
+def test_a_players_own_zip_is_matched_with_the_size_and_hash_of_the_servers_archive(client, db_session, server):
+    tokens = _lan(client, db_session, server, ("Player1",))
+    ask = {"token": tokens["Player1"], "game": GAME_A}
+    first = client.post("/lancommander/share/reference", json=ask).json()
+    assert first == {"sha256": None, "size": len(ARCHIVE), "installed": 9000}
+    again = client.post("/lancommander/share/reference", json=ask).json()
+    assert again == {"sha256": SHA, "size": len(ARCHIVE), "installed": 9000}
+    assert len([d for d in server.downloads if d[1] == GAME_A]) == 1
+    assert client.post("/lancommander/share/reference", json={**ask, "token": "nope"}).status_code == 404

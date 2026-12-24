@@ -57,6 +57,7 @@ except NameError:   # the file as it sits in the repository, started by hand for
 parser = argparse.ArgumentParser(description='Alanbix Pilote')
 parser.add_argument('--install-root', help='where the launcher goes (default: ~/.local/share/LANCommander/LANCommander.Launcher)')
 parser.add_argument('--games-dir', help='games folder; given, no question is asked')
+parser.add_argument('--zips-dir', help='folder of game zips the player already has; the window also lets them choose it')
 parser.add_argument('--terminal', action='store_true', help='no window, even when one could be shown')
 parser.add_argument('--link', help='an alanbix-pilote:// link, handed over by the desktop')
 # The rest is for tests
@@ -255,6 +256,7 @@ class Pilote:
     def __init__(self):
         self.code = CODE
         self.games_dir = os.path.abspath(ARGS.games_dir) if ARGS.games_dir else None
+        self.zips_dir = os.path.abspath(ARGS.zips_dir) if ARGS.zips_dir else self.read_memory()['zips'] or None
         self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'network-state.json')
         if ARGS.simulation:   # a simulation keeps its own state, away from the real one
             self.state_file = os.path.join(STATE_HOME, 'alanbix-pilote', 'simulation', 'network-state.json')
@@ -417,15 +419,18 @@ class Pilote:
         try:
             with open(os.path.join(PILOTE_HOME, 'state.json'), encoding='utf-8') as f:
                 saved = json.load(f)
-            return {'installed': [i for i in saved.get('installed') or [] if i], 'removed': [i for i in saved.get('removed') or [] if i]}
+            return {'installed': [i for i in saved.get('installed') or [] if i], 'removed': [i for i in saved.get('removed') or [] if i],
+                    'zips': str(saved.get('zips') or '')}
         except (OSError, ValueError, AttributeError):
-            return {'installed': [], 'removed': []}
+            return {'installed': [], 'removed': [], 'zips': ''}
 
     def save_memory(self, memory):
         try:
             os.makedirs(PILOTE_HOME, exist_ok=True)
             with open(os.path.join(PILOTE_HOME, 'state.json'), 'w', encoding='utf-8') as f:
-                json.dump({key: list(dict.fromkeys(memory[key])) for key in ('installed', 'removed')}, f)
+                saved = {key: list(dict.fromkeys(memory[key])) for key in ('installed', 'removed')}
+                saved['zips'] = self.zips_dir or memory.get('zips') or ''
+                json.dump(saved, f)
         except OSError:
             pass   # only a game removed earlier might be offered as new
 
@@ -1049,6 +1054,11 @@ class Pilote:
                 if not fresh and self.game_installed(game['id']):
                     ready += 1
                     continue
+                if RELAY.port:
+                    try:
+                        self.use_local_zip(game, number, len(games))
+                    except Exception:   # whatever goes wrong with the player's own zip, the game comes from the LAN
+                        pass
                 self.launcher('Install', '--GameId', game['id'], while_running=self.install_watch(setup, game, number, len(games)))
                 if self.game_installed(game['id']):
                     ready += 1
@@ -1113,6 +1123,44 @@ class Pilote:
             return self.finish('failed')
         self.finish('ok')
 
+    def use_local_zip(self, game, number, count):
+        """A zip of this game the player already has (taken before the LAN): the relay installs from it. Only the
+        very archive of the server is used: same size, then same SHA-256, which Alanbix computes the first time."""
+        folder = self.zips_dir
+        if not folder or not os.path.isdir(folder):
+            return
+
+        def ask():
+            return http_json('%s/lancommander/share/reference' % ALANBIX_URL.rstrip('/'), {'token': RELAY.token, 'game': game['id']})
+
+        ref = ask()
+        zips = []
+        for root, folders, files in os.walk(folder):
+            if root[len(folder):].count(os.sep) >= 2:
+                folders[:] = []
+            for name in files:
+                path = os.path.join(root, name)
+                if (name.lower().endswith('.zip') and os.path.isfile(path) and os.path.getsize(path) == ref.get('size')
+                        and not os.path.exists(path + '.aria2')):   # not still downloading
+                    zips.append(path)
+        if not zips:
+            return
+        self.step('games', 'running', T['zip_checking'].format(game['name'], number, count))
+        until = time.time() + 600
+        while not ref.get('sha256') and time.time() < until:
+            time.sleep(3)
+            ref = ask()
+        if not ref.get('sha256'):
+            return
+        for path in zips:
+            digest = hashlib.sha256()
+            with open(path, 'rb') as f:
+                for block in iter(lambda: f.read(4 << 20), b''):
+                    digest.update(block)
+            if digest.hexdigest() == ref['sha256']:
+                RELAY.use_file(game['id'], path, ref['sha256'], ref.get('installed') or 0)
+                return
+
     def install_watch(self, setup, game, number, count):
         """How far an install is. The launcher does not say while it works, but it writes the game straight into
         its folder: the room lost on that disk, against the size the server gives, is a fair estimate
@@ -1132,6 +1180,8 @@ class Pilote:
                 percent = int(max(0, min(99, 100 * (free - shutil.disk_usage(folder).free) / size)))
                 self.progress = int(100 * (number - 1 + percent / 100) / count)
                 source = (' ' + T['game_from_peer'].format(RELAY.current)) if RELAY.current else ''
+                if RELAY.from_file:
+                    source = ' ' + T['game_from_zip']
                 self.step('games', 'running', T['game_installing_pct'].format(game['name'], number, count, percent) + source)
             # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
             if percent >= watch['told'] + 10 or time.time() - watch['at'] >= 300:
@@ -1324,6 +1374,9 @@ def run_terminal(app):
                 default = app.default_games_dir()
                 print('\n' + T['folder_question'])
                 app.games_dir = os.path.abspath(os.path.expanduser(answer(T['term_folder'].format(default)) or default))
+                if not app.zips_dir:
+                    picked = answer(T['term_zips'])
+                    app.zips_dir = os.path.abspath(os.path.expanduser(picked)) if picked else None
             if over:
                 return
             time.sleep(0.2)
@@ -1627,6 +1680,28 @@ def run_window(app):
     offer_panel.pack_start(offer_buttons, False, False, 0)
     root.pack_start(offer_panel, False, False, 0)
 
+    # ---- the zips the player already has: offered while games are still to be installed
+    def pick_zips():
+        chooser = Gtk.FileChooserDialog(title=T['zips_question'], transient_for=window, action=Gtk.FileChooserAction.SELECT_FOLDER)
+        chooser.add_buttons(T['btn_cancel'], Gtk.ResponseType.CANCEL, T['btn_choose'], Gtk.ResponseType.ACCEPT)
+        size = (min(900, screen.width - 80), min(560, screen.height - 140))
+        chooser.connect('map', lambda dialog: dialog.resize(*size))
+        chooser.set_current_folder(app.zips_dir or os.path.expanduser('~'))
+        if chooser.run() == Gtk.ResponseType.ACCEPT:
+            app.zips_dir = chooser.get_filename()
+        chooser.destroy()
+
+    zips_panel = box(css='card', spacing=8)
+    zips_panel.set_margin_top(16)
+    zips_text = label('', 'panel-text', 44)
+    zips_text.set_margin_top(8)
+    zips_buttons = box(vertical=False, spacing=8, bottom=8)
+    zips_buttons.set_halign(Gtk.Align.END)
+    zips_buttons.pack_start(button(T['btn_zips'], action=pick_zips), False, False, 0)
+    zips_panel.pack_start(zips_text, False, False, 0)
+    zips_panel.pack_start(zips_buttons, False, False, 0)
+    root.pack_start(zips_panel, False, False, 0)
+
     # ---- "Share my games with the LAN": the relay serves the copies while this window is open, from the LAN's own
     # network (the network step opened the firewall to it; without that step, nothing could reach the PC)
     share_panel = box(css='card', spacing=3)
@@ -1917,6 +1992,8 @@ def run_window(app):
         if app.offered:
             offer_text.set_text(T['offer_text'].format(', '.join(g['name'] for g in app.offered)))
         set_visible(offer_panel, done and not busy and bool(app.offered))
+        zips_text.set_text(T['zips_chosen'].format(app.zips_dir) if app.zips_dir else T['zips_offer'])
+        set_visible(zips_panel, not app.finished and not app.clean and (app.request or {}).get('kind') != 'free-space')
         if not done or busy:
             return True
         if ARGS.cleanup and ui['cleanup'] < 2:
@@ -1946,7 +2023,7 @@ def run_window(app):
 
     window.show_all()
     for widget in (net_panel, clean_panel, code_panel, details_panel, details_link, clean_link, retry_button, open_button,
-                   req_panel, offer_panel, free_link, share_panel, close_panel):
+                   req_panel, offer_panel, zips_panel, free_link, share_panel, close_panel):
         widget.hide()
 
     def safe_tick():
