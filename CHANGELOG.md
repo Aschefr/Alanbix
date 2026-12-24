@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ New
+- **Install from the player's own zips** (thanks Florian): a player who already has the game zips (from a torrent or a USB key) points Alanbix Pilote to their folder, and the games install from those files without being downloaded again. A zip is used only when it is the server's archive itself (same size, then same SHA-256); otherwise the game comes from the LAN as before.
+
+### 🐛 Fixes
+- **Virtual network cards stay off during the LAN** (thanks Florian): some games gave the other players the address of a virtual card (WSL, Hyper-V, a VPN), so nobody could join their match. Alanbix Pilote now keeps the cards the player agreed to switch off switched off, even after a restart, and gives the LAN card priority so that games search for matches on it. "Clean this PC up" puts everything back.
+
 ## [1.57.5] - 2026-12-22
 
 ### 🔒 Security
