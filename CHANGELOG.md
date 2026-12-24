@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.57.6] - 2026-12-24
 
 ### ✨ New
 - **Install from the player's own zips** (thanks Florian): a player who already has the game zips (from a torrent or a USB key) points Alanbix Pilote to their folder, and the games install from those files without being downloaded again. A zip is used only when it is the server's archive itself (same size, then same SHA-256); otherwise the game comes from the LAN as before.
