@@ -20,6 +20,7 @@
 param(
     [string]$InstallRoot,   # where the launcher goes (default: %LOCALAPPDATA%\LANCommander\LANCommander.Launcher)
     [string]$GamesDir,      # games folder; given, no question is asked
+    [string]$ZipsDir,       # folder of game zips the player already has; the window also lets them choose it
     [switch]$NoShortcut,    # tests: no shortcut on the Desktop, no lancommander:// links declared to Windows
     [string]$Capture,       # tests: saves a picture of the window once the work ends, then closes
     [string]$CapturePanel,  # tests: saves a picture of the network agreement panel, then answers 'apply'
@@ -369,7 +370,7 @@ Add-Type -TypeDefinition $RelaySource -ReferencedAssemblies System.Web.Extension
 # so a link from Alanbix finds the launcher signed in instead of asking for the server again ($LauncherDir, above).
 $S = [hashtable]::Synchronized(@{
     AlanbixUrl = $AlanbixUrl.TrimEnd('/'); Code = $Code; T = $T
-    LauncherDir = $LauncherDir; GamesDir = $GamesDir; NoShortcut = [bool]$NoShortcut
+    LauncherDir = $LauncherDir; GamesDir = $GamesDir; ZipsDir = $ZipsDir; NoShortcut = [bool]$NoShortcut
     Steps = [hashtable]::Synchronized(@{}); Progress = -1; Finished = $null; Ask = $null; ReportToken = $null; Setup = $null
     CodeSpent = $false   # the code of the file was refused: it is not sent again
     Approval = $null     # @{ Url; Word } while the player is asked to agree on their page
@@ -499,6 +500,27 @@ $Work = {
 ]*', "`$1 $Address/")
         [IO.File]::WriteAllText($settings, $text, (New-Object Text.UTF8Encoding $false))
     }
+    # A zip of this game the player already has (taken before the LAN): the relay installs from it. Only the very
+    # archive of the server is used: same size, then same SHA-256, which Alanbix computes the first time it is asked.
+    function Use-LocalZip($Game, [string]$Checking) {
+        if (-not $S.ZipsDir -or -not (Test-Path -LiteralPath $S.ZipsDir)) { return }
+        $ask = { Send-Json "$($S.AlanbixUrl)/lancommander/share/reference" @{ token = $S.ReportToken; game = "$($Game.id)" } }
+        $ref = & $ask
+        $zips = @(Get-ChildItem -LiteralPath $S.ZipsDir -Filter *.zip -File -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Length -eq $ref.size -and -not (Test-Path -LiteralPath "$($_.FullName).aria2") })   # not still downloading
+        if (-not $zips.Count) { return }
+        Set-Step 'games' 'running' $Checking
+        $until = (Get-Date).AddMinutes(10)
+        while (-not $ref.sha256 -and (Get-Date) -lt $until) { Start-Sleep -Seconds 3; $ref = & $ask }
+        if (-not $ref.sha256) { return }
+        foreach ($zip in $zips) {
+            if ((Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash -eq $ref.sha256) {
+                [AlanbixPilote.Relay]::UseFile("$($Game.id)", $zip.FullName, "$($ref.sha256)", [long]$ref.installed)
+                return
+            }
+        }
+    }
+
     # ---- network: what would change (read without rights), then the part that runs as administrator
     function Get-NetworkPlan([string]$ServerUrl) {
         $address = $S.NetworkServer
@@ -640,17 +662,19 @@ $Work = {
     # itself: the window offers it.
     $stateFile = Join-Path $S.PiloteHome 'state.json'
     function Read-PiloteState {
-        $state = @{ installed = @(); removed = @() }
+        $state = @{ installed = @(); removed = @(); zips = '' }
         try {
             $saved = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
             $state.installed = @($saved.installed | Where-Object { $_ }); $state.removed = @($saved.removed | Where-Object { $_ })
+            $state.zips = "$($saved.zips)"
         } catch {}
         $state
     }
     function Save-PiloteState($State) {
         try {
             New-Item -ItemType Directory -Force -Path $S.PiloteHome | Out-Null
-            @{ installed = @($State.installed | Select-Object -Unique); removed = @($State.removed | Select-Object -Unique) } |
+            $zips = if ($S.ZipsDir) { "$($S.ZipsDir)" } else { "$($State.zips)" }
+            @{ installed = @($State.installed | Select-Object -Unique); removed = @($State.removed | Select-Object -Unique); zips = $zips } |
                 ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding UTF8
         } catch {}   # only a game removed earlier might be offered as new
     }
@@ -833,6 +857,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
     $lanGames = @{}
     foreach ($game in @($setup.lan_games)) { $lanGames["$($game.id)".ToLower()] = $game }
     $memory = Read-PiloteState
+    if (-not $S.ZipsDir) { $S.ZipsDir = $memory.zips }
     if (Test-Path -LiteralPath $exe) {
         $now = Get-InstalledIds
         $memory.removed = @(@($memory.removed) + @($memory.installed | Where-Object { $_ -notin $now }))
@@ -1045,6 +1070,8 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
             # A game folder left by an earlier launcher is unknown to a launcher installed just now:
             # only a launcher that was already there is trusted on what it has installed
             if (-not $freshLauncher -and (Test-GameInstalled $game.id)) { $ready++; continue }
+            # whatever goes wrong with the player's own zip, the game comes from the LAN as usual
+            if ($relayPort) { try { Use-LocalZip $game ($S.T.zip_checking -f $game.name, $i, $games.Count) } catch {} }
             $size = Get-GameSize $setup $game.id; $drive = Get-GamesDrive
             $watch = @{ Free = $(if ($drive) { $drive.AvailableFreeSpace } else { 0 }); Told = 0; At = Get-Date }
             [void](Invoke-Launcher @('Install', '--GameId', $game.id) {
@@ -1053,7 +1080,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
                     $percent = [int][math]::Floor([math]::Max(0, [math]::Min(99, 100 * ($watch.Free - $drive.AvailableFreeSpace) / $size)))
                     $S.Progress = [int](100 * ($i - 1 + $percent / 100) / $games.Count)
                     $from = [AlanbixPilote.Relay]::Current
-                    Set-Step 'games' 'running' (($S.T.game_installing_pct -f $game.name, $i, $games.Count, $percent) + $(if ($from) { ' ' + ($S.T.game_from_peer -f $from) }))
+                    Set-Step 'games' 'running' (($S.T.game_installing_pct -f $game.name, $i, $games.Count, $percent) + $(if ([AlanbixPilote.Relay]::FromFile) { ' ' + $S.T.game_from_zip } elseif ($from) { ' ' + ($S.T.game_from_peer -f $from) }))
                 }
                 # Alanbix hears about it every ten points, and every five minutes at least: a long install is not a silent one
                 if ($percent -ge $watch.Told + 10 -or ((Get-Date) - $watch.At).TotalSeconds -ge 300) {
@@ -1244,6 +1271,14 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
           </StackPanel>
         </StackPanel>
       </Border>
+      <Border x:Name="ZipsPanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#242B42" BorderThickness="1" Padding="16,11">
+        <StackPanel>
+          <TextBlock x:Name="ZipsText" TextWrapping="Wrap" Foreground="#C3C9DB" FontSize="12.5" LineHeight="19"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button x:Name="ZipsGo" Style="{StaticResource Btn}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <Border x:Name="SharePanel" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="13" Background="#161B2C" BorderBrush="#242B42" BorderThickness="1" Padding="16,9,16,11">
         <StackPanel>
           <CheckBox x:Name="ShareBox" Style="{StaticResource Chk}"><TextBlock x:Name="ShareLabel" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#F3F5FB"/></CheckBox>
@@ -1316,7 +1351,7 @@ foreach ($name in 'Root', 'Subtitle', 'Steps', 'Track', 'Fill', 'ApprovePanel', 
                   'NetPanel', 'NetTitle', 'NetLines', 'NetCardsBlock', 'NetCardsLabel', 'NetCards', 'NetUndo', 'NetSkip', 'NetApply',
                   'Clean', 'CleanPanel', 'CleanTitle', 'CleanChoices', 'CleanNote', 'CleanCancel', 'CleanGo',
                   'Details', 'DetailsPanel', 'DetailsText', 'ReqPanel', 'ReqTitle', 'ReqText', 'ReqChoices', 'ReqNote', 'ReqCancel', 'ReqGo',
-                  'OfferPanel', 'OfferText', 'OfferGo', 'FreeSpace', 'SharePanel', 'ShareBox', 'ShareLabel', 'ShareNote', 'KeepOpen', 'ClosePanel', 'CloseText', 'CloseGo', 'CloseMin') { $UI[$name] = $Window.FindName($name) }
+                  'OfferPanel', 'OfferText', 'OfferGo', 'ZipsPanel', 'ZipsText', 'ZipsGo', 'FreeSpace', 'SharePanel', 'ShareBox', 'ShareLabel', 'ShareNote', 'KeepOpen', 'ClosePanel', 'CloseText', 'CloseGo', 'CloseMin') { $UI[$name] = $Window.FindName($name) }
 $UI.Subtitle.Text = $T.subtitle; $UI.Footer.Text = $T.footer
 $UI.ApproveTitle.Text = $T.approve_title; $UI.ApproveText.Text = $T.approve_text; $UI.OpenPage.Content = $T.btn_open_page
 $UI.Retry.Content = $T.btn_retry; $UI.Open.Content = $T.btn_open; $UI.Close.Content = $T.btn_close
@@ -1648,6 +1683,11 @@ function Update-Window {
         $S.GamesDir = if ($picked -and $picked.TrimEnd('\') -ne $root.TrimEnd('\')) { $picked } else { Join-Path $root $T.games_folder }
     }
 
+    # The zips the player already has: offered while games are still to be installed
+    $UI.ZipsPanel.Visibility = if (-not $S.Finished -and -not $S.Clean -and $script:LastRequest.Kind -ne 'free-space') { 'Visible' } else { 'Collapsed' }
+    $text = if ($S.ZipsDir) { $T.zips_chosen -f $S.ZipsDir } else { $T.zips_offer }
+    if ($UI.ZipsText.Text -ne $text) { $UI.ZipsText.Text = $text }
+
     # What the administrator part did is on offer as soon as it has said something
     $log = @($S.NetworkLog)
     $UI.Details.Visibility = if ($log.Count) { 'Visible' } else { 'Collapsed' }
@@ -1746,6 +1786,14 @@ $UI.Retry.Add_Click({
 $UI.ReqGo.Add_Click({ Invoke-Safely 'request yes' { Send-RequestAnswer $true } })
 $UI.ReqCancel.Add_Click({ Invoke-Safely 'request no' { Send-RequestAnswer $false } })
 $UI.FreeSpace.Add_Click({ Invoke-Safely 'free space' { Start-Work @{ Kind = 'free-space' } } })
+$UI.ZipsGo.Content = $T.btn_zips
+$UI.ZipsGo.Add_Click({
+    Invoke-Safely 'zips' {
+        $start = if ($S.ZipsDir) { $S.ZipsDir } else { [Environment]::GetFolderPath('UserProfile') }
+        $picked = Select-Folder $T.zips_question $start (New-Object Windows.Interop.WindowInteropHelper $Window).Handle
+        if ($picked) { $S.ZipsDir = $picked }
+    }
+})
 $UI.ShareBox.Add_Click({ Invoke-Safely 'share' { Switch-Sharing ([bool]$UI.ShareBox.IsChecked) } })
 $UI.OfferGo.Add_Click({
     Invoke-Safely 'offer' { Start-Work @{ Kind = 'install'; Ids = @($S.Offered | ForEach-Object { "$($_.id)".ToLower() }); Confirmed = $true } }
