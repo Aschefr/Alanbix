@@ -165,3 +165,26 @@ def test_a_pc_on_wifi_does_not_share_its_copies(tmp_path):
     assert relay.wireless("10.0.0.12", str(tmp_path), addresses.get) is True
     assert relay.wireless("10.0.0.11", str(tmp_path), addresses.get) is False   # on a cable: it shares
     assert relay.wireless("10.0.0.11", str(tmp_path / "none"), addresses.get) is False   # no /sys: it shares
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_zip_the_player_already_has_is_served_once_in_place_of_the_server(tmp_path, same):
+    names = _relay([], {})
+    relay = names["RELAY"]
+    archive = tmp_path / "game.zip"
+    archive.write_bytes(GOOD)
+    relay.setup("http://127.0.0.1:9", "token", str(tmp_path / "copies"))   # no server there
+    port = relay.start_launcher()
+    try:
+        # not the hash of the file any more: changed since Alanbix Pilote checked it
+        relay.use_file(GAME, str(archive), hashlib.sha256(GOOD).hexdigest() if same else "0" * 64, 0)
+        got = b""
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/Games/%s/Download" % (port, GAME), timeout=10) as answer:
+                got = answer.read()
+        except (OSError, http.client.HTTPException):
+            pass
+        assert (got == GOOD) == same
+        assert GAME not in relay.files   # once: a launcher that tries again gets the game from the LAN
+    finally:
+        relay.stop_launcher()

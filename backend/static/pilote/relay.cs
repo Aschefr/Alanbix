@@ -45,6 +45,8 @@ namespace AlanbixPilote
         public static bool Keep;           // sharing ticked: keep a copy of each game for the LAN
         public static string ShareUrl;     // where this PC serves its copies, null when it does not
         public static string Current = ""; // where the game being installed comes from: a player's name, or "" (the server)
+        public static bool FromFile;      // it comes from a zip the player already had on this PC
+        static readonly Dictionary<string, object[]> files = new Dictionary<string, object[]>();   // game: path, sha256, installed size
         public static int Sent;            // copies sent to other PCs since the window opened
         public static int Sending;         // copies being sent now
         public static string Error = "";   // the last thing that went wrong, for the window's detail
@@ -376,8 +378,28 @@ namespace AlanbixPilote
             }
         }
 
+        // A zip of the player's, already checked against the server's hash: the launcher's next download of that game
+        // comes from it. Once only: a launcher that tries again gets the game from the LAN, as without the file.
+        public static void UseFile(string game, string path, string sha256, long installed)
+        {
+            lock (files) { files[game.ToLowerInvariant()] = new object[] { path, sha256.ToLowerInvariant(), installed }; }
+        }
+
         static void GameDownload(HttpListenerContext ctx, string game)
         {
+            object[] own = null;
+            lock (files) { if (files.TryGetValue(game, out own)) files.Remove(game); }
+            if (own != null)
+            {
+                FileStream file = null;
+                try { file = File.OpenRead((string)own[0]); } catch (Exception e) { Error = e.Message; }   // gone since: the server
+                if (file != null)
+                {
+                    FromFile = true; Current = "";
+                    using (file) Receive(ctx, file, game, null, null, (string)own[1], file.Length, (long)own[2]);
+                    return;
+                }
+            }
             Dictionary<string, object> src = null;
             HttpWebResponse r = null;
             string transfer = null, peer = null, expected = null;
@@ -426,10 +448,10 @@ namespace AlanbixPilote
                 if (size <= 0) size = r.ContentLength;
             }
             Current = peer ?? "";
-            Receive(ctx, r, game, transfer, peer, expected, size, installed);
+            using (r) Receive(ctx, r.GetResponseStream(), game, transfer, peer, expected, size, installed);
         }
 
-        static void Receive(HttpListenerContext ctx, HttpWebResponse r, string game, string transfer, string peer,
+        static void Receive(HttpListenerContext ctx, Stream body, string game, string transfer, string peer,
                             string expected, long size, long installed)
         {
             // Room first: the game needs its installed size on this disk, and its copy on top when sharing
@@ -455,16 +477,15 @@ namespace AlanbixPilote
             string hash = null;
             try
             {
-                using (r)
-                using (var s = r.GetResponseStream())
+                using (var s = body)
                 using (var outf = keep ? File.Create(part) : null)
                 using (var sha = SHA256.Create())
                 {
                     resp.StatusCode = 200;
                     resp.ContentType = "application/octet-stream";
                     if (size > 0) resp.ContentLength64 = size; else resp.SendChunked = true;
-                    // From a PC, the last mega-byte waits for the hash; from the server, nothing waits
-                    int hold = peer != null && expected != null ? Hold : 0;
+                    // From a PC or a file, the last mega-byte waits for the hash; from the server, nothing waits
+                    int hold = (peer != null || FromFile) && expected != null ? Hold : 0;
                     var held = new byte[Hold];
                     int heldLen = 0;
                     var buf = new byte[1 << 20];
@@ -511,7 +532,7 @@ namespace AlanbixPilote
             }
             catch (Exception e) { Error = e.Message; reason = "unreachable"; ok = false; }
             if (!ok) { try { resp.Abort(); } catch { } }   // the launcher sees a cut archive and tries again
-            Current = "";
+            Current = ""; FromFile = false;
             if (transfer != null) { try { Call("/done", Bag("transfer", transfer, "ok", ok, "reason", reason)); } catch (Exception e) { Error = e.Message; } }
             if (ok && keep)
             {
