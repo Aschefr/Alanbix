@@ -30,6 +30,19 @@ def _game(data: dict, db: Session) -> str:
     return game
 
 
+async def _archive(db: Session, config: dict, user_id: int, game: str, background: BackgroundTasks):
+    """The game's current archive on the server (its sizes), and its hash when Alanbix has it. No hash yet: computed
+    once the answer is sent."""
+    token = await lc.service_token(db, config)
+    known = (await lc.game_sizes(config["url"], token, [game])).get(game) or {}
+    ref = share.reference(db, game, known.get("archive"))
+    if not ref and known.get("archive"):
+        account = db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == user_id).first()
+        tokens = [token] + ([account.access_token] if account and account.access_token else [])
+        background.add_task(share.compute_reference, config["url"], tokens, game, known["archive"])
+    return known, ref
+
+
 async def _changed() -> None:
     """The sharing PCs changed: every player's page counts them again."""
     await ws_manager.broadcast({"type": "lancommander_updated"})
@@ -42,13 +55,7 @@ async def source(data: dict, background: BackgroundTasks, db: Session = Depends(
     config = _enabled_config(db)
     user_id = _pilote(data)
     game = _game(data, db)
-    token = await lc.service_token(db, config)
-    known = (await lc.game_sizes(config["url"], token, [game])).get(game) or {}
-    ref = share.reference(db, game, known.get("archive"))
-    if not ref and known.get("archive"):
-        account = db.query(models.LanCommanderAccount).filter(models.LanCommanderAccount.user_id == user_id).first()
-        tokens = [token] + ([account.access_token] if account and account.access_token else [])
-        background.add_task(share.compute_reference, config["url"], tokens, game, known["archive"])
+    known, ref = await _archive(db, config, user_id, game, background)
     # Sharing turned off by the organiser: the server, every time
     picked = share.pick_source(db, user_id, game, ref if config["share_mode"] != "off" else None)
     peer = None
@@ -58,6 +65,21 @@ async def source(data: dict, background: BackgroundTasks, db: Session = Depends(
     return {
         "transfer": picked["transfer"],
         "peer": peer,
+        "sha256": ref["sha256"] if ref else None,
+        "size": (ref or {}).get("size") or known.get("download") or None,
+        "installed": known.get("installed") or None,
+    }
+
+
+@router.post("/reference")
+async def archive_reference(data: dict, background: BackgroundTasks, db: Session = Depends(database.get_db)):
+    """A player's own zip of a game (taken before the LAN): the size and hash the server's archive has, so that the
+    relay installs from that file, and only from the very same archive. No hash yet: asked again a little later."""
+    config = _enabled_config(db)
+    user_id = _pilote(data)
+    game = _game(data, db)
+    known, ref = await _archive(db, config, user_id, game, background)
+    return {
         "sha256": ref["sha256"] if ref else None,
         "size": (ref or {}).get("size") or known.get("download") or None,
         "installed": known.get("installed") or None,
