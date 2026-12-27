@@ -5,6 +5,10 @@
 ### 🎨 Improvements
 - **Adding an AI server in Settings is as guided as in the setup**: "Add a server" (Settings › AI assistant › Servers) now opens the same form as the guided setup, local server or online service, provider buttons that fill in the address, API key, connection test and model choice, instead of an empty row to fill in. A server is added only once tested with a model chosen. A pencil button on each row opens the same form to change it; a saved API key is kept while the field stays empty.
 
+### 🐛 Fixes
+- **AI server addresses are readable again** (Settings › AI assistant › Servers): the address field took only what the API key and model fields left, so an IP and port were cut off after a few characters. The address now gets the room first, and in a narrow card the buttons go below the fields instead of squeezing them.
+- **Number arrows no longer cover the unit** in the public chat limits (seconds, characters): the field's room for the unit was reset by another style rule.
+
 ## [1.57.6] - 2026-12-24
 
 ### ✨ New
