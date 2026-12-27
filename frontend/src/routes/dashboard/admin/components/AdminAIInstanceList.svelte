@@ -7,7 +7,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import OllamaModelCatalog from '$lib/components/OllamaModelCatalog.svelte';
 
-	let { config = $bindable(), statuses = [], models = [], onsave, onstatuses, onmodels, toast } = $props();
+	let { config = $bindable(), statuses = [], models = [], onsave, onstatuses, onmodels, onedit, toast } = $props();
 
 	// Embedding models cannot chat: a server with only those has no usable model
 	const chatModels = (names) => (names || []).filter(m => !/embed/i.test(m));
@@ -128,6 +128,7 @@
 				<input type="checkbox" bind:checked={inst.enabled} onchange={onsave} />
 				<span class="toggle-slider"></span>
 			</label>
+			<button class="inst-btn-mini" onclick={() => onedit(idx)} title={$t('ai_server_edit_title')} aria-label={$t('ai_server_edit_title')}><Icon name="pencil" size={14} /></button>
 			<button class="inst-btn-mini" onclick={() => testInstance(idx)} title={$t('admin_ai_test_instance')} aria-label={$t('admin_ai_test_instance')}><Icon name="search" size={14} /></button>
 			<button class="inst-btn-mini danger" onclick={() => removeInstance(idx)} title="{$t('admin_tourneys_tooltip_delete')}" aria-label="{$t('admin_tourneys_tooltip_delete')}"><Icon name="x" size={14} /></button>
 		</div>
