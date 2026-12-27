@@ -1449,9 +1449,11 @@
 		align-items: center;
 		width: 100%;
 	}
-	.pca-input-wrapper input {
+	/* Room on the right for the unit, so the number arrows sit before it instead of on it
+	   (.pca-field input below would otherwise reset the padding) */
+	.pca-field .pca-input-wrapper input[type="number"] {
 		width: 100%;
-		padding-right: 2.8rem;
+		padding-right: 3.2rem;
 	}
 	.pca-input-suffix {
 		position: absolute;
