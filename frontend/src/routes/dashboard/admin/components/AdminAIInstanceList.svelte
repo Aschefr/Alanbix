@@ -142,7 +142,7 @@
 {/each}
 
 <style>
-	.inst-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); background: var(--hover-tint); border: 1px solid transparent; transition: all 0.2s; margin-bottom: 0.4rem; }
+	.inst-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: var(--radius-md); background: var(--hover-tint); border: 1px solid transparent; transition: all 0.2s; margin-bottom: 0.4rem; }
 	.inst-row:hover { background: var(--accent-soft); border-color: var(--glass-border); }
 	.inst-row.disabled { opacity: 0.4; }
 	.inst-prio { display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -154,13 +154,15 @@
 	.status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
 	.status-dot.on { background: var(--success); }
 	.inst-ping.avg { color: var(--text-dim); }
-	.inst-main { flex: 1; min-width: 0; }
+	/* In a narrow card the buttons go below rather than squeezing the fields */
+	.inst-main { flex: 1 1 230px; min-width: 0; }
 	.inst-name-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--glass-border); color: var(--text-main); font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0; }
 	.inst-name-input:focus { border-color: var(--accent); outline: none; }
 	.inst-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }
-	.inst-key { display: inline-flex; align-items: center; gap: 0.25rem; flex: 0 1 190px; min-width: 120px; }
+	/* The address comes first: it gets the room an IP and port need, the key field takes what is left */
+	.inst-key { display: inline-flex; align-items: center; gap: 0.25rem; flex: 1 1 130px; min-width: 110px; }
 	.inst-key-input { flex: 1; min-width: 0; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.75rem; }
-	.inst-url-input { flex: 1; min-width: 80px; background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.8125rem; font-family: var(--font-mono, monospace); }
+	.inst-url-input { flex: 2 1 230px; min-width: min(220px, 100%); background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-dim); font-size: 0.8125rem; font-family: var(--font-mono, monospace); }
 	.inst-model-select { background: var(--surface-sunken); border: 1px solid var(--glass-border); border-radius: 6px; padding: 0.2rem 0.4rem; color: var(--text-main); font-size: 0.75rem; max-width: 120px; min-width: 80px; }
 	.inst-model-select option { background: var(--bg-secondary); color: var(--text-main); }
 	.inst-ping { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: color-mix(in srgb, var(--success) 75%, var(--text-main)); font-weight: 700; padding: 0.1rem 0.35rem; background: var(--surface-sunken); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
