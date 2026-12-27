@@ -15,6 +15,7 @@
 	// Same value as RECOMMENDED_TEMPERATURE in backend/app/ia_model_catalog.py
 	const RECOMMENDED_TEMPERATURE = 0.2;
 	import AdminAIInstanceList from './AdminAIInstanceList.svelte';
+	import AdminAIServerModal from './AdminAIServerModal.svelte';
 	import AdminKnowledgeBase from './AdminKnowledgeBase.svelte';
 	import PromptEditorModal from './PromptEditorModal.svelte';
 	import AdminLanLanguage from './AdminLanLanguage.svelte';
@@ -395,10 +396,30 @@
 		try { instanceStatuses = await api.get('/ia/instances/status'); } catch { instanceStatuses = []; }
 	}
 
-	async function addInstance() {
-		const nextPriority = iaConfig.ollama_instances.length;
-		iaConfig.ollama_instances = [...iaConfig.ollama_instances, { url: 'http://', label: '', model: '', enabled: true, priority: nextPriority }];
+	// Adding or changing a server goes through the guided form (same as the setup): a server is saved once tested
+	let serverModal = false;
+	let serverIdx = null; // null: a new server
+	function addInstance() { serverIdx = null; serverModal = true; }
+	function editInstance(idx) { serverIdx = idx; serverModal = true; }
+
+	async function saveServer(server) {
+		const list = iaConfig.ollama_instances;
+		const same = (i) => (i.url || '').replace(/\/+$/, '') === server.url;
+		if (list.some((inst, idx) => idx !== serverIdx && same(inst))) {
+			toast(get(t)('ai_server_already_listed'), 'error');
+			return;
+		}
+		if (serverIdx === null) iaConfig.ollama_instances = [...list, { ...server, enabled: true, priority: list.length }];
+		else iaConfig.ollama_instances = list.map((inst, idx) => idx === serverIdx ? { ...server, enabled: inst.enabled, priority: inst.priority ?? idx } : inst);
+		serverModal = false;
 		await saveIAConfig();
+		// The key went to the server: read the list again, which only says whether a key is saved
+		try {
+			iaConfig = await api.get('/ia/config');
+			if (!iaConfig.ollama_instances) iaConfig.ollama_instances = [];
+		} catch {}
+		loadInstanceStatuses();
+		fetchModels();
 	}
 
 	async function loadQueueAdmin() {
@@ -1070,9 +1091,10 @@
 				<button class="btn-add btn-xs" on:click={addInstance}>{$t('admin_ai_add_instance')}</button>
 			</div>
 			<div class="sc-body">
-				<AdminAIInstanceList bind:config={iaConfig} statuses={instanceStatuses} models={availableModels} onsave={saveIAConfig} onstatuses={loadInstanceStatuses} onmodels={fetchModels} {toast} />
+				<AdminAIInstanceList bind:config={iaConfig} statuses={instanceStatuses} models={availableModels} onsave={saveIAConfig} onstatuses={loadInstanceStatuses} onmodels={fetchModels} onedit={editInstance} {toast} />
 			</div>
 		</div>
+		<AdminAIServerModal bind:show={serverModal} initial={serverIdx === null ? null : iaConfig.ollama_instances[serverIdx]} on:save={(e) => saveServer(e.detail)} />
 
 		{/if}
 

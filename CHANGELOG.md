@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### 🎨 Improvements
+- **Adding an AI server in Settings is as guided as in the setup**: "Add a server" (Settings › AI assistant › Servers) now opens the same form as the guided setup, local server or online service, provider buttons that fill in the address, API key, connection test and model choice, instead of an empty row to fill in. A server is added only once tested with a model chosen. A pencil button on each row opens the same form to change it; a saved API key is kept while the field stays empty.
+
 ## [1.57.6] - 2026-12-24
 
 ### ✨ New
