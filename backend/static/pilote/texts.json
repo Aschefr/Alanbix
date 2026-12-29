@@ -1,9 +1,9 @@
 {
   "fr": {
     "subtitle": "Prépare ce PC pour la LAN",
-    "smart_title": "Smart App Control (contrôle intelligent des applications) est activé sur ce PC.",
+    "smart_title": "Le Contrôle intelligent des applications (Smart App Control) est activé sur ce PC.",
     "smart_why": "Cette protection de Windows 11 bloque le lanceur de jeux et beaucoup de jeux de la LAN, qui ne sont pas signés. Elle n'accepte pas d'exception pour un seul programme.",
-    "smart_how": "C'est à vous de décider : Alanbix Pilote ne change pas ce réglage. Pour jouer : Sécurité Windows > Contrôle des applications et du navigateur > Smart App Control > Désactivé.",
+    "smart_how": "C'est à vous de décider : Alanbix Pilote ne change pas ce réglage. Pour jouer : Sécurité Windows > Contrôle des applications et du navigateur > Paramètres de Contrôle intelligent des applications > Désactivé.",
     "smart_after": "Votre PC est moins protégé tant qu'elle est désactivée : réactivez-la au même endroit après la LAN. Installez d'abord les mises à jour de Windows : sur une version ancienne, la réactiver oblige à réinstaller Windows.",
     "smart_ask": "Entrée = ouvrir la page de Windows, ou continuer une fois la protection désactivée ; Q = quitter",
     "smart_ask_go_on": "Entrée = ouvrir la page de Windows, ou continuer une fois la protection désactivée ; C = continuer sans rien changer ; Q = quitter",

@@ -366,7 +366,7 @@ Les lanceurs déjà réglés sur le port 1337 passent alors par le frontal sans 
 
 ### Les avertissements de Windows
 
-* **Smart App Control** (Windows 11) : si cette protection est activée, elle bloque le lanceur de jeux et beaucoup de jeux, qui ne sont pas signés, et empêche Alanbix Pilote d'ouvrir sa fenêtre. « Mes jeux » explique comment la vérifier. Alanbix Pilote le dit dans sa console, ouvre la page de Windows si le joueur appuie sur Entrée, et continue une fois la protection désactivée. Il ne change jamais ce réglage : le joueur décide, et la réactive après la LAN.
+* **Contrôle intelligent des applications** (Smart App Control, Windows 11) : si cette protection est activée, elle bloque le lanceur de jeux et beaucoup de jeux, qui ne sont pas signés, et empêche Alanbix Pilote d'ouvrir sa fenêtre. « Mes jeux » explique comment la vérifier. Alanbix Pilote le dit dans sa console, ouvre la page de Windows si le joueur appuie sur Entrée, et continue une fois la protection désactivée. Il ne change jamais ce réglage : le joueur décide, et la réactive après la LAN.
 * Au téléchargement, le navigateur peut dire que le fichier « risque d'endommager votre appareil » : choisissez **Conserver**. Il lui faut ensuite quelques secondes avant de proposer de l'ouvrir.
 * Firefox télécharge le fichier sans rien dire, puis demande « Ouvrir un fichier exécutable ? » quand on l'ouvre depuis sa liste de téléchargements : répondez **OK**.
 * Au lancement du fichier, Windows affiche « L'éditeur n'a pas pu être vérifié » (cliquez **Exécuter**) ou « Windows a protégé votre ordinateur » (choisissez **Informations complémentaires**, puis **Exécuter quand même**).
