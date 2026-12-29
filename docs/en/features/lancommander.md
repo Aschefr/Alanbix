@@ -366,6 +366,7 @@ Launchers already set to port 1337 then go through the frontal without changing 
 
 ### Windows warnings
 
+* **Smart App Control** (Windows 11): when on, this protection blocks the game launcher and many games, which are not signed, and keeps Alanbix Pilote from opening its window. "My games" explains how to check it. Alanbix Pilote says so in its console, opens the Windows page if the player presses Enter, and goes on once the protection is off. It never changes the setting: the player decides, and turns it back on after the LAN.
 * When it is downloaded, the browser may say the file "could harm your device": pick **Keep**. It then needs a few seconds before it offers to open it.
 * Firefox downloads the file without a word, then asks "Open executable file?" when it is opened from its downloads list: answer **OK**.
 * When the file is started, Windows shows "The publisher could not be verified" (click **Run**) or "Windows protected your PC" (pick **More info**, then **Run anyway**).

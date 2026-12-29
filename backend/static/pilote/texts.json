@@ -1,6 +1,12 @@
 {
   "fr": {
     "subtitle": "Prépare ce PC pour la LAN",
+    "smart_title": "Smart App Control (contrôle intelligent des applications) est activé sur ce PC.",
+    "smart_why": "Cette protection de Windows 11 bloque le lanceur de jeux et beaucoup de jeux de la LAN, qui ne sont pas signés. Elle n'accepte pas d'exception pour un seul programme.",
+    "smart_how": "C'est à vous de décider : Alanbix Pilote ne change pas ce réglage. Pour jouer : Sécurité Windows > Contrôle des applications et du navigateur > Smart App Control > Désactivé.",
+    "smart_after": "Votre PC est moins protégé tant qu'elle est désactivée : réactivez-la au même endroit après la LAN. Installez d'abord les mises à jour de Windows : sur une version ancienne, la réactiver oblige à réinstaller Windows.",
+    "smart_ask": "Entrée = ouvrir la page de Windows, ou continuer une fois la protection désactivée ; Q = quitter",
+    "smart_ask_go_on": "Entrée = ouvrir la page de Windows, ou continuer une fois la protection désactivée ; C = continuer sans rien changer ; Q = quitter",
     "step_pair": "Connexion à Alanbix",
     "step_launcher": "Lanceur de jeux",
     "step_games": "Jeux de vos tournois",
@@ -181,6 +187,12 @@
   },
   "en": {
     "subtitle": "Gets this PC ready for the LAN",
+    "smart_title": "This PC has Smart App Control turned on.",
+    "smart_why": "This Windows 11 protection blocks the game launcher and many LAN games, which are not signed. It takes no exception for a single program.",
+    "smart_how": "It is up to you: Alanbix Pilote does not change this setting. To play: Windows Security > App & browser control > Smart App Control > Off.",
+    "smart_after": "Your PC is less protected while it is off: turn it back on in the same place after the LAN. Install the Windows updates first: on an older version, turning it back on means reinstalling Windows.",
+    "smart_ask": "Enter = open the Windows page, or go on once the protection is off; Q = quit",
+    "smart_ask_go_on": "Enter = open the Windows page, or go on once the protection is off; C = go on without changing anything; Q = quit",
     "step_pair": "Connecting to Alanbix",
     "step_launcher": "Game launcher",
     "step_games": "Games of your tournaments",
@@ -361,6 +373,12 @@
   },
   "es": {
     "subtitle": "Prepara este PC para la LAN",
+    "smart_title": "Smart App Control (control inteligente de aplicaciones) está activado en este PC.",
+    "smart_why": "Esta protección de Windows 11 bloquea el lanzador de juegos y muchos juegos de la LAN, que no están firmados. No admite excepciones para un solo programa.",
+    "smart_how": "Usted decide: Alanbix Pilote no cambia este ajuste. Para jugar: Seguridad de Windows > Control de aplicaciones y navegador > Smart App Control > Desactivado.",
+    "smart_after": "Su PC está menos protegido mientras esté desactivada: vuelva a activarla en el mismo sitio después de la LAN. Instale antes las actualizaciones de Windows: en una versión antigua, volver a activarla obliga a reinstalar Windows.",
+    "smart_ask": "Intro = abrir la página de Windows, o continuar cuando la protección esté desactivada; Q = salir",
+    "smart_ask_go_on": "Intro = abrir la página de Windows, o continuar cuando la protección esté desactivada; C = continuar sin cambiar nada; Q = salir",
     "step_pair": "Conexión con Alanbix",
     "step_launcher": "Lanzador de juegos",
     "step_games": "Juegos de sus torneos",

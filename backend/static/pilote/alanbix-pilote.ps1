@@ -44,6 +44,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $AlanbixUrl = '__ALANBIX_URL__'
 $Code = '__CODE__'
+# Between the two smart marks: what the .cmd header also runs alone, before anything else, on a PC where Smart App
+# Control is on. Windows then keeps PowerShell in its constrained mode: plain commands only there (no .NET call).
+#smart#
 $Lang = '__LANG__'
 
 # ------------------------------------------------------------------ texts
@@ -51,6 +54,24 @@ $Lang = '__LANG__'
 if (-not $Texts.ContainsKey($Lang)) { $Lang = (Get-Culture).TwoLetterISOLanguageName }
 if (-not $Texts.ContainsKey($Lang)) { $Lang = 'en' }
 $T = $Texts[$Lang]
+if ($env:ALANBIX_SMART) {
+    # Alanbix Pilote never changes this protection: it says what it does, opens the Windows page, and the player decides
+    $policy = 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy'
+    Write-Host ''
+    Write-Host "  $($T.smart_title)" -ForegroundColor Yellow
+    foreach ($line in $T.smart_why, $T.smart_how, $T.smart_after) { Write-Host ''; Write-Host "  $line" }
+    $restricted = "$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage'   # going on would only fail
+    while ($true) {
+        Write-Host ''
+        $answer = Read-Host "  $(if ($restricted) { $T.smart_ask } else { $T.smart_ask_go_on })"
+        if ($answer -eq 'q') { exit 1 }
+        if ($answer -eq 'c' -and -not $restricted) { break }
+        if ((Get-ItemProperty -LiteralPath $policy -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState -ne 1) { break }
+        if ($answer -eq '') { Start-Process 'windowsdefender://appbrowser' }
+    }
+    exit 0
+}
+#smart#
 
 # The rules of the PC's own firewall (Name, and Rule: "|Action=...|Name=...|"), read in the registry: quick, and
 # allowed without administrator rights, where Get-NetFirewallRule is refused to the window (seen in a Windows VM).
