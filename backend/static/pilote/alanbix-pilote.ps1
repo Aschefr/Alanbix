@@ -470,6 +470,32 @@ $Work = {
         }
         $text
     }
+    # Closes this launcher, whose settings or library are about to change. Closing one that downloads or installs
+    # loses the game: it is left to finish. One that writes nothing for 5 s is idle; a busy one is waited for
+    # until it has been quiet for a minute. $OnWait tells the player why nothing moves.
+    function Stop-Launcher([scriptblock]$OnWait) {
+        $mine = @(Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" })
+        if (-not $mine.Count) { return }
+        $written = {
+            $total = [long]0
+            foreach ($p in $mine) {
+                $info = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -ErrorAction SilentlyContinue
+                if ($info) { $total += [long]$info.WriteTransferCount }
+            }
+            $total
+        }
+        $quiet = 0; $needed = 1; $before = & $written
+        while ($quiet -lt $needed) {
+            Start-Sleep -Seconds 5
+            $now = & $written
+            if ($now - $before -gt 1MB) {
+                if ($needed -eq 1) { $needed = 12; & $OnWait }
+                $quiet = 0
+            } else { $quiet++ }
+            $before = $now
+        }
+        $mine | Where-Object { -not $_.HasExited } | ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }
+    }
     function Get-GamesDirs {
         if (-not (Test-Path -LiteralPath $settings)) { return @() }
         $m = [regex]::Match([IO.File]::ReadAllText($settings), '(?m)^\s*InstallDirectories:\s*\r?\n((?:[ \t]*-[ \t]*.+\r?\n?)+)')
@@ -754,8 +780,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
                 Set-Step 'network' 'skipped' $S.T.undo_done; Send-Progress 'network' 'removed' ''
             }
             if ($S.Clean.Games -or $S.Clean.Launcher) {
-                Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
-                    ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }
+                Stop-Launcher { $S.CleanState = $S.T.launcher_busy }
                 # The copies kept for the other PCs go first, and sharing stops
                 $copies = Get-CopiesDir
                 if ($copies -and (Test-Path -LiteralPath $copies)) {
@@ -922,10 +947,9 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
 
     # ---- free up space: the launcher uninstalls each game the player ticked (Alanbix hears it from LANCommander)
     if ($request.Kind -eq 'free-space') {
-        Set-Step 'launcher' 'skipped' $S.T.req_kept
         $gone = @(); $freed = 0
-        Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
-            ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its library is about to change
+        Stop-Launcher { Set-Step 'launcher' 'running' $S.T.launcher_busy }   # its library is about to change
+        Set-Step 'launcher' 'skipped' $S.T.req_kept
         if ('::copies' -in @($S.ConfirmAnswer)) {
             $bytes = [AlanbixPilote.Relay]::CopiesSize()
             $S.Share = $false; [AlanbixPilote.Relay]::StopSharing()   # unticked in the window: nothing left to share
@@ -978,8 +1002,7 @@ $env:ALANBIX_PILOTE_FILE = Join-Path $PSScriptRoot 'Alanbix-Pilote.cmd'
 
     # ---- 3. the launcher, from the LAN's own server
     try {
-        Get-Process 'LANCommander.Launcher' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$($S.LauncherDir)*" } |
-            ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { $_.Kill() } }   # its settings and library are about to change
+        Stop-Launcher { Set-Step 'launcher' 'running' $S.T.launcher_busy; Send-Progress 'launcher' 'running' '' }   # its settings and library are about to change
         $freshLauncher = -not (Test-Path -LiteralPath $exe)
         if (-not $freshLauncher) { Set-Step 'launcher' 'done' $S.T.launcher_present }
         else {

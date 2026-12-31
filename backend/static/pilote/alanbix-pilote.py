@@ -314,8 +314,34 @@ class Pilote:
                 except Exception:   # an estimate of the progress never stops an install
                     pass
 
-    def stop_launcher(self):
-        """Its settings and library are about to change."""
+    def wait_while_launcher_writes(self, pids, on_wait):
+        """Closing a launcher that downloads or installs loses the game: it is left to finish. One that writes
+        nothing for 5 s is idle; a busy one is waited for until it has been quiet for a minute."""
+        def written():
+            total = 0
+            for pid in pids:
+                try:
+                    with open('/proc/%d/io' % pid) as f:
+                        total += int(re.search(r'(?m)^write_bytes:\s*(\d+)', f.read()).group(1))
+                except (OSError, AttributeError):
+                    pass   # gone, or not readable: taken as idle
+            return total
+
+        quiet, needed, before = 0, 1, written()
+        while quiet < needed:
+            time.sleep(5)
+            now = written()
+            if now - before > 1048576:
+                if needed == 1:
+                    needed = 12
+                    on_wait()
+                quiet = 0
+            else:
+                quiet += 1
+            before = now
+
+    def stop_launcher(self, on_wait):
+        """Its settings and library are about to change. on_wait: tells the player why nothing moves."""
         mine = []
         for pid in filter(str.isdigit, os.listdir('/proc')):
             try:
@@ -323,6 +349,8 @@ class Pilote:
                     mine.append(int(pid))
             except OSError:
                 pass
+        if mine:
+            self.wait_while_launcher_writes(mine, on_wait)
         for pid in mine:
             try:
                 os.kill(pid, signal.SIGTERM)
@@ -957,7 +985,10 @@ class Pilote:
 
         # ---- 3. the launcher, from the LAN's own server
         try:
-            self.stop_launcher()
+            def busy():
+                self.step('launcher', 'running', T['launcher_busy'])
+                self.report('launcher', 'running')
+            self.stop_launcher(busy)
             fresh = not os.path.exists(EXE)
             if not fresh:
                 self.step('launcher', 'done', T['launcher_present'])
@@ -1090,8 +1121,8 @@ class Pilote:
 
     def free_space(self, memory):
         """The launcher uninstalls each game the player ticked (Alanbix hears it from LANCommander)."""
+        self.stop_launcher(lambda: self.step('launcher', 'running', T['launcher_busy']))   # its library is about to change
         self.step('launcher', 'skipped', T['req_kept'])
-        self.stop_launcher()   # its library is about to change
         gone, freed = 0, 0
         if '::copies' in self.confirm_answer:
             freed += RELAY.copies_size()
@@ -1203,7 +1234,7 @@ class Pilote:
                 self.step('network', 'skipped', T['undo_done'])   # the step no longer says "ready"
                 self.report('network', 'removed')
             if choice.get('games') or choice.get('launcher'):
-                self.stop_launcher()
+                self.stop_launcher(lambda: setattr(self, 'clean_state', T['launcher_busy']))
                 # The copies kept for the other PCs go first, and sharing stops
                 copies = self.copies_dir()
                 if copies and os.path.isdir(copies):
