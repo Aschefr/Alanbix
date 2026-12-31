@@ -263,6 +263,48 @@ async def test_a_client_that_stops_reading_does_not_hold_broadcasts(monkeypatch)
 
 
 @pytest.mark.asyncio
+async def test_several_silent_clients_are_dropped_together(monkeypatch):
+    """Several phones asleep at once: dropping each one announced it offline to the others, which were
+    still listed and so waited for in turn (5 silent clients held a broadcast 5 timeouts, not 1).
+    They are all set aside first, then disconnected: one timeout in all, and the live client still
+    hears that they went offline."""
+    import time
+    from app import websockets as ws_mod
+    monkeypatch.setattr(ws_mod, "SEND_TIMEOUT", 0.2)
+    mgr = ConnectionManager()
+
+    async def never(_msg):
+        await asyncio.sleep(3600)
+    silent = []
+    for uid in range(1, 6):
+        ws = AsyncMock()
+        ws.send_json = AsyncMock(side_effect=never)
+        await mgr.connect(ws)
+        silent.append((ws, uid))
+    ok = AsyncMock()
+    ok.send_json = AsyncMock()
+    await mgr.connect(ok)
+    # Everyone signs in with working sends, then the phones go to sleep
+    for ws, uid in silent:
+        ws.send_json.side_effect = None
+        await mgr.register_user(ws, uid)
+    await mgr.register_user(ok, 99)
+    for ws, _uid in silent:
+        ws.send_json.side_effect = never
+    ok.send_json.reset_mock()
+
+    started = time.monotonic()
+    await mgr.broadcast({"type": "score_updated"})
+    elapsed = time.monotonic() - started
+    assert elapsed < 0.2 * 2, f"broadcast held {elapsed:.2f} s for 5 silent clients"
+    assert mgr.active_connections == [ok]
+    assert all(not mgr.is_user_connected(uid) for _ws, uid in silent)
+    offline = [c.args[0]["user_id"] for c in ok.send_json.call_args_list
+               if c.args[0].get("type") == "user_presence" and c.args[0].get("is_online") is False]
+    assert sorted(offline) == [1, 2, 3, 4, 5]
+
+
+@pytest.mark.asyncio
 async def test_anonymous_socket_only_receives_public_spectator_events():
     """Unauthenticated sockets (/spectator) must never receive chat, presence, notifications, or private events."""
     mgr = ConnectionManager()

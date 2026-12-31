@@ -7,6 +7,7 @@
 
 ### 🐛 Fixes
 - **AI server addresses are readable again** (Settings › AI assistant › Servers): the address field took only what the API key and model fields left, so an IP and port were cut off after a few characters. The address now gets the room first, and in a narrow card the buttons go below the fields instead of squeezing them.
+- **Several sleeping phones no longer hold the server one after another**: when clients stopped answering (phones asleep), dropping each one announced it offline to the others, which were still listed and so were waited for in turn. With 5 such clients a broadcast took 10 s instead of 2 s. They are now all set aside first, then disconnected: one 2 s timeout in all, and the other players still see them go offline.
 - **Number arrows no longer cover the unit** in the public chat limits (seconds, characters): the field's room for the unit was reset by another style rule.
 
 ## [1.57.6] - 2026-12-24

@@ -168,13 +168,19 @@ class ConnectionManager:
         if not sockets:
             return 0
         results = await asyncio.gather(*(_send(ws, message) for ws in sockets))
-        for ws, ok in zip(sockets, results):
-            if not ok:
-                try:
-                    await self.disconnect(ws)
-                except Exception:
-                    pass
-                asyncio.create_task(_close_quietly(ws))
+        failed = [ws for ws, ok in zip(sockets, results) if not ok]
+        # Set them all aside before any is disconnected: each disconnect announces its user offline,
+        # and that broadcast must not wait for the other failed sockets in turn (5 sleeping phones
+        # held a broadcast 5 timeouts instead of 1).
+        for ws in failed:
+            if ws in self.active_connections:
+                self.active_connections.remove(ws)
+        for ws in failed:
+            try:
+                await self.disconnect(ws)
+            except Exception:
+                pass
+            asyncio.create_task(_close_quietly(ws))
         return sum(results)
 
 manager = ConnectionManager()
