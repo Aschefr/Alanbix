@@ -420,6 +420,11 @@ def test_pilote_comes_with_this_servers_address_and_a_working_code(client, db_se
     # with errors set to stop, an error in one refresh would end the window: the timer goes through the guard
     assert "$Timer.Add_Tick({ Invoke-Safely 'refresh' { Update-Window } })" in content
 
+    # the part the header runs alone when Smart App Control is on: texts included, and no .NET call (constrained PowerShell)
+    header, smart, rest = content.split("#smart#")
+    assert "-split '#sm[a]rt#')[1]" in header and "$T.smart_title" in smart and "$Texts = @{" in smart and "param(" in header
+    assert "[" + "Net." not in smart and "Add-Type" not in smart and "::" not in smart.split("$T = $Texts[$Lang]")[1]
+
     code = content.split("$Code = '")[1].split("'")[0]
     assert client.post("/lancommander/setup", json={"code": code}).status_code == 200
 

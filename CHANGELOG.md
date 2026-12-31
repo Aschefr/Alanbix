@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### 🎨 Improvements
+- **Smart App Control is explained before it gets in the way** (Windows 11): when on, this protection blocks the unsigned game launcher and stops Alanbix Pilote before its window opens, without a clear reason. "My games" now says how to check it, and Alanbix Pilote says so in its console, opens the Windows page on request and goes on once it is off. The player decides: Alanbix never changes the setting, and reminds them to turn it back on after the LAN.
 - **Adding an AI server in Settings is as guided as in the setup**: "Add a server" (Settings › AI assistant › Servers) now opens the same form as the guided setup, local server or online service, provider buttons that fill in the address, API key, connection test and model choice, instead of an empty row to fill in. A server is added only once tested with a model chosen. A pencil button on each row opens the same form to change it; a saved API key is kept while the field stays empty.
 
 ### 🐛 Fixes

@@ -113,6 +113,15 @@
 			{:else if downloaded}
 				<p class="prep-note prep-next"><Icon name="info" size={15} /> {$t(platform === 'linux' ? 'prep_pilote_downloaded_linux' : 'prep_pilote_downloaded')}</p>
 			{/if}
+			{#if platform === 'windows' && !pcReady}
+				<!-- Said here because Smart App Control, when on, blocks Alanbix Pilote itself -->
+				<details class="prep-smart">
+					<summary>{$t('prep_smart_title')}</summary>
+					<p>{$t('prep_smart_why')}</p>
+					<p>{$t('prep_smart_where')}</p>
+					<p>{$t('prep_smart_after')}</p>
+				</details>
+			{/if}
 			{#if piloteSteps.length > 0}
 				<ul class="prep-pilote" aria-label="Alanbix Pilote"> <!-- i18n-ignore: product name -->
 					{#each piloteSteps as item (item.step)}
@@ -168,6 +177,9 @@
 	.prep-action { flex-shrink: 0; text-decoration: none; }
 	.prep-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
 	.prep-next { display: flex; align-items: flex-start; gap: 0.4rem; color: var(--text-main); }
+	.prep-smart { font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; }
+	.prep-smart summary { cursor: pointer; font-weight: 700; color: var(--text-main); }
+	.prep-smart p { margin: 0.4rem 0 0; }
 	.prep-pilote { list-style: none; margin: 0; padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.35rem; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--glass-border); }
 	.prep-pilote li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-muted); min-width: 0; }
 	.prep-pilote li.state-running { color: var(--accent); }
